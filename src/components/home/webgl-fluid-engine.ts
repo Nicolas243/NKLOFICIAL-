@@ -48,8 +48,8 @@ const PRESSURE_DISSIPATION = 0.82;
 const SIM_SPEED_SCALE = 0.55;
 const CURL_STRENGTH = 22;
 const VELOCITY_DISSIPATION = 0.9;
-const DENSITY_DISSIPATION = 2.6;
-const SPLAT_RADIUS_BASE = 0.0014;
+const DENSITY_DISSIPATION = 1.75;
+const SPLAT_RADIUS_BASE = 0.0021;
 
 // Paletas liquidas com +30% mais saturacao: escuras no tema claro, luminosas no tema escuro.
 const DARK_PALETTE: readonly RGB[] = [
@@ -397,11 +397,11 @@ const DISPLAY_SHADER = `
     vec3 normal = normalize(vec3(dx * 2.5, dy * 2.5, 0.32));
     vec3 lightDir = normalize(vec3(0.45, 0.65, 0.62));
     float ndl = clamp(dot(normal, lightDir), 0.0, 1.0);
-    float diffuse = 0.86 + 0.20 * ndl;
-    float sheen = pow(ndl, 6.0) * uSpecularBoost;
+    float diffuse = 0.94 + 0.28 * ndl;
+    float sheen = pow(ndl, 4.5) * uSpecularBoost;
 
     vec3 shaded = clamp(pigment * diffuse + sheen * uSheenColor * density, 0.0, 1.0);
-    float alpha = clamp(smoothstep(0.03, 0.9, density) * uAlphaCap, 0.0, uAlphaCap);
+    float alpha = clamp(smoothstep(0.015, 0.75, density) * uAlphaCap, 0.0, uAlphaCap);
 
     // Saida pre-multiplicada para composicao limpa sobre temas claro e escuro.
     gl_FragColor = vec4(shaded * alpha, alpha);
@@ -1158,8 +1158,8 @@ export class WebGLFluidEngine {
     gl.uniform2f(this.displayProgram.uniforms.texelSize, this.dye.texelSizeX, this.dye.texelSizeY);
     gl.uniform1i(this.displayProgram.uniforms.uTexture, this.dye.read.attach(0));
     gl.uniform1i(this.displayProgram.uniforms.uObstacles, this.attachObstacles(1));
-    gl.uniform1f(this.displayProgram.uniforms.uAlphaCap, this.isDark ? 0.45 : 0.60);
-    gl.uniform1f(this.displayProgram.uniforms.uSpecularBoost, this.isDark ? 0.14 : 0.06);
+    gl.uniform1f(this.displayProgram.uniforms.uAlphaCap, this.isDark ? 0.68 : 0.72);
+    gl.uniform1f(this.displayProgram.uniforms.uSpecularBoost, this.isDark ? 0.34 : 0.18);
     if (this.isDark) {
       gl.uniform3f(this.displayProgram.uniforms.uSheenColor, 0.72, 0.92, 1.0);
     } else {

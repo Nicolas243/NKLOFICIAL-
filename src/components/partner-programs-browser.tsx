@@ -562,87 +562,22 @@ export function PartnerProgramsBrowser({
           {shareMessage}
         </div>
       )}
-      {quickPanels && (
-        <section ref={comoFuncionaRef} id="como-funciona" aria-label="Atalhos e guias rápidos" className="scroll-mt-24 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-border bg-income-surface/75 p-2.5 md:p-3">
-          <div className="flex w-full min-w-0 items-center gap-2 overflow-x-auto scrollbar-none">
-            {[
-              { id: 'stats' as const, label: 'Dados do levantamento' },
-              { id: 'guide' as const, label: 'Mapa prático' },
-              { id: 'compass' as const, label: 'Bússola de Negócios' },
-              { id: 'how-to-choose' as const, label: 'Como escolher' },
-              { id: 'hubs' as const, label: 'Guias de escolha' },
-            ].map((item) => {
-              const isOpen = activeQuickPanel === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => setActiveQuickPanel(isOpen ? null : item.id)}
-                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${isOpen
-                    ? 'border-neon bg-neon text-black'
-                    : 'border-border bg-background/80 opacity-85 hover:border-neon hover:text-neon hover:opacity-100'
-                    }`}
-                >
-                  <span>{item.label}</span>
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                    aria-hidden="true"
-                  />
-                </button>
-              );
-            })}
-            {activeQuickPanel !== null && (
-              <button
-                type="button"
-                aria-label="Fechar painel aberto"
-                onClick={() => setActiveQuickPanel(null)}
-                className="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-background/70 opacity-75 transition hover:border-neon hover:opacity-100"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          <div className={activeQuickPanel === 'stats' ? 'mt-3' : 'hidden'}>
-            {quickPanels.stats}
-          </div>
-          <div className={activeQuickPanel === 'guide' ? 'mt-3' : 'hidden'}>
-            {quickPanels.guide}
-          </div>
-          <div className={activeQuickPanel === 'compass' ? 'mt-3' : 'hidden'}>
-            {quickPanels.compass}
-          </div>
-          <div className={activeQuickPanel === 'how-to-choose' ? 'mt-3' : 'hidden'}>
-            {quickPanels.howToChoose}
-          </div>
-          <div className={activeQuickPanel === 'hubs' ? 'mt-3' : 'hidden'}>
-            {quickPanels.hubs}
-          </div>
-        </section>
-      )}
-
       <section
-        aria-label="Comece sem medo"
+        ref={comoFuncionaRef}
+        id="como-funciona"
+        aria-label="Comece sem medo e guias rápidos"
         data-testid="beginner-fear-free-strip"
-        className="w-full min-w-0 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 md:p-5"
+        className="scroll-mt-24 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-emerald-500/30 bg-income-surface/80 p-3.5 backdrop-blur-sm md:p-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
-              Novo por aqui? Comece sem medo em 1 clique
-            </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-foreground/80 sm:text-sm">
-              Tudo aqui é gratuito para explorar, sem pedir cartão e com passo a passo real dentro de cada card. Escolha 1 caminho simples para testar primeiro:
-            </p>
-          </div>
-          <Link
-            href="/ia/guia-ferramentas"
-            className="inline-flex min-h-9 shrink-0 items-center rounded-xl border border-emerald-600/40 bg-background/85 px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:border-neon hover:text-neon dark:border-emerald-400/35 dark:text-emerald-200"
-          >
-            Guia de Ferramentas de IA →
-          </Link>
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
+            Novo por aqui? Comece sem medo em 1 clique
+          </p>
+          <p className="mt-0.5 text-xs leading-relaxed text-foreground/80 sm:text-sm">
+            Tudo aqui é gratuito para explorar, sem pedir cartão e com passo a passo real dentro de cada card. Escolha 1 caminho simples para testar primeiro:
+          </p>
         </div>
+
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           {[
             {
@@ -675,7 +610,7 @@ export function PartnerProgramsBrowser({
                 className={`flex cursor-pointer flex-col rounded-xl border p-3 text-left transition ${
                   active
                     ? 'border-neon bg-neon text-black'
-                    : 'border-border bg-background/90 hover:border-neon'
+                    : 'border-border bg-background/85 hover:border-neon'
                 }`}
               >
                 <span className="text-xs font-extrabold sm:text-sm">{pathItem.title}</span>
@@ -686,6 +621,66 @@ export function PartnerProgramsBrowser({
             );
           })}
         </div>
+
+        {quickPanels && (
+          <div className="mt-4 border-t border-border/80 pt-3">
+            <div className="flex w-full min-w-0 items-center gap-2 overflow-x-auto scrollbar-none">
+              {[
+                { id: 'stats' as const, label: 'Dados do levantamento' },
+                { id: 'guide' as const, label: 'Mapa prático' },
+                { id: 'compass' as const, label: 'Bússola de Negócios' },
+                { id: 'how-to-choose' as const, label: 'Como escolher' },
+                { id: 'hubs' as const, label: 'Guias de escolha' },
+              ].map((item) => {
+                const isOpen = activeQuickPanel === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setActiveQuickPanel(isOpen ? null : item.id)}
+                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${isOpen
+                      ? 'border-neon bg-neon text-black'
+                      : 'border-border bg-background/80 opacity-85 hover:border-neon hover:text-neon hover:opacity-100'
+                      }`}
+                  >
+                    <span>{item.label}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                );
+              })}
+              {activeQuickPanel !== null && (
+                <button
+                  type="button"
+                  aria-label="Fechar painel aberto"
+                  onClick={() => setActiveQuickPanel(null)}
+                  className="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-background/70 opacity-75 transition hover:border-neon hover:opacity-100"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className={activeQuickPanel === 'stats' ? 'mt-3' : 'hidden'}>
+              {quickPanels.stats}
+            </div>
+            <div className={activeQuickPanel === 'guide' ? 'mt-3' : 'hidden'}>
+              {quickPanels.guide}
+            </div>
+            <div className={activeQuickPanel === 'compass' ? 'mt-3' : 'hidden'}>
+              {quickPanels.compass}
+            </div>
+            <div className={activeQuickPanel === 'how-to-choose' ? 'mt-3' : 'hidden'}>
+              {quickPanels.howToChoose}
+            </div>
+            <div className={activeQuickPanel === 'hubs' ? 'mt-3' : 'hidden'}>
+              {quickPanels.hubs}
+            </div>
+          </div>
+        )}
       </section>
 
       <section
@@ -873,7 +868,7 @@ export function PartnerProgramsBrowser({
                   role="link"
                   tabIndex={0}
                   aria-label={`Abrir ${embeddedResource.title}`}
-                  className="group relative flex min-h-full cursor-pointer flex-col gap-3 rounded-xl border border-border bg-income-card/95 p-4 [container-type:inline-size] transition-colors hover:border-neon/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon md:gap-4 md:p-6"
+                  className="group relative flex min-h-full cursor-pointer flex-col gap-3 rounded-xl border border-border bg-income-card/85 p-4 backdrop-blur-sm [container-type:inline-size] transition-colors hover:border-neon/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon md:gap-4 md:p-6"
                 >
                   <div className="absolute right-3 top-3 z-20 md:right-4 md:top-4" onClick={(event) => event.stopPropagation()}>
                     <Link
@@ -986,7 +981,7 @@ export function PartnerProgramsBrowser({
                 tabIndex={0}
                 data-tutorial={index === 0 ? 'program-card-0' : undefined}
                 style={gridIndex >= 6 ? { contentVisibility: 'auto', containIntrinsicSize: '0 420px' } : undefined}
-                className="group relative flex min-h-full cursor-pointer flex-col gap-3 rounded-xl border border-border bg-income-card/95 p-4 [container-type:inline-size] transition-colors hover:border-neon/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon md:gap-4 md:p-6"
+                className="group relative flex min-h-full cursor-pointer flex-col gap-3 rounded-xl border border-border bg-income-card/85 p-4 backdrop-blur-sm [container-type:inline-size] transition-colors hover:border-neon/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon md:gap-4 md:p-6"
               >
                 <div className="absolute right-3 top-3 z-20 md:right-4 md:top-4" onClick={(event) => event.stopPropagation()}>
                   <SaveProgramButton

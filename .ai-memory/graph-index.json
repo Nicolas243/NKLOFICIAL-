@@ -18,7 +18,7 @@
         "Foco Atual",
         "Pendencias Somente Manuais do Usuario (Contas Externas)"
       ],
-      "excerpt": "- **4 Novos Cards (Mercor, Goodwall, Clipping, Guia IA), `/ia/guia-ferramentas`, Modo Iniciante Sem Medo & Fábrica de Vídeos 9:16 (2026-11-28):** publicados no Supabase `mercor` (`t.mercor.com/uyTVFs`), `goodwall` (`g...",
+      "excerpt": "- **4 Novos Cards (Mercor, Goodwall, Clipping, Guia IA), `/ia/guia-ferramentas`, Card Unificado `#como-funciona`, Selos `Melhor para Começar` & Fluido Mais Luminoso (2026-11-28):** publicados no Supabase `mercor`, `go...",
       "outgoing": [],
       "incoming": [
         "decisionsLog",
@@ -1991,6 +1991,9 @@
     "0016": [
       "systemPatterns"
     ],
+    "0021": [
+      "activeContext"
+    ],
     "0027_partner_editorial_fields": [
       "docs/architecture"
     ],
@@ -2520,7 +2523,6 @@
       "progress"
     ],
     "45n9": [
-      "activeContext",
       "docs/LINKS-AFILIADOS-PENDENTES"
     ],
     "4xx": [
@@ -2577,7 +2579,6 @@
       "docs/superpowers/plans/2026-11-09-light-theme-depth"
     ],
     "804s7svp": [
-      "activeContext",
       "docs/LINKS-AFILIADOS-PENDENTES"
     ],
     "80px": [
@@ -3196,9 +3197,6 @@
       "progress",
       "systemPatterns"
     ],
-    "acolhedor": [
-      "activeContext"
-    ],
     "acompanha": [
       "docs/architecture",
       "docs/engenharia-no-cotidiano/puxar-fio-rapido-vs-devagar",
@@ -3503,7 +3501,6 @@
       "docs/ROADMAP-DEPLOY"
     ],
     "adicionado": [
-      "activeContext",
       "docs/superpowers/plans/2026-11-11-auth-and-ad-prototype",
       "docs/superpowers/specs/2026-11-11-nkl-crescimento-e-entrega-pdf-design",
       "progress"
@@ -5620,6 +5617,7 @@
       "docs/ROADMAP-DEPLOY"
     ],
     "aqui": [
+      "activeContext",
       "decisionsLog",
       "docs/setup",
       "docs/superpowers/specs/2026-11-11-nkl-crescimento-e-entrega-pdf-design"
@@ -7044,6 +7042,9 @@
       "docs/architecture",
       "docs/estado_atual"
     ],
+    "backdrop-blur-sm": [
+      "activeContext"
+    ],
     "backed": [
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics"
     ],
@@ -7187,6 +7188,7 @@
       "docs/superpowers/plans/2026-11-11-auth-and-ad-prototype"
     ],
     "base": [
+      "activeContext",
       "decisionsLog",
       "docs/PADRAO-CARDS-IA",
       "docs/ROADMAP-DEPLOY",
@@ -7329,8 +7331,10 @@
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics"
     ],
     "beginner-fear-free-strip": [
-      "activeContext",
       "progress"
+    ],
+    "beginner_editorial_slugs": [
+      "activeContext"
     ],
     "behavior": [
       "docs/superpowers/plans/2026-11-09-program-catalog-cta",
@@ -7403,6 +7407,9 @@
     ],
     "bfs": [
       "decisionsLog"
+    ],
+    "bg-income-card": [
+      "activeContext"
     ],
     "biblioteca": [
       "docs/EBOOK-50-FORMAS-RENDA-EXTRA-AMAZON",
@@ -7509,7 +7516,6 @@
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf"
     ],
     "bloco": [
-      "activeContext",
       "docs/PADRAO-CARDS-IA",
       "docs/ROADMAP-DEPLOY",
       "docs/estado_atual",
@@ -8396,6 +8402,9 @@
     "calibrada": [
       "progress"
     ],
+    "calibrado": [
+      "activeContext"
+    ],
     "calibrando": [
       "activeContext"
     ],
@@ -8479,7 +8488,6 @@
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design"
     ],
     "caminhos": [
-      "activeContext",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/PUBLICADOR-MULTIPLATAFORMA-VIDEOS",
       "docs/architecture",
@@ -10303,6 +10311,7 @@
       "docs/ai-product-master-prompt"
     ],
     "comecar": [
+      "activeContext",
       "docs/PADRAO-CARDS-IA",
       "docs/ROADMAP-DEPLOY",
       "docs/superpowers/plans/2026-11-09-program-catalog-cta",
@@ -10312,6 +10321,7 @@
       "docs/superpowers/specs/2026-11-11-simplify-income-guide-copy-design"
     ],
     "comece": [
+      "activeContext",
       "docs/engenharia-no-cotidiano-master-prompt",
       "docs/estado_atual",
       "docs/quality",
@@ -14146,6 +14156,9 @@
       "docs/quality",
       "docs/superpowers/specs/2026-11-11-auth-and-ad-prototype-design"
     ],
+    "density_dissipation": [
+      "activeContext"
+    ],
     "densos": [
       "docs/design"
     ],
@@ -16285,9 +16298,6 @@
     "edge": [
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications"
     ],
-    "edge-tts": [
-      "activeContext"
-    ],
     "edicao": [
       "activeContext",
       "decisionsLog",
@@ -18379,7 +18389,6 @@
       "docs/architecture"
     ],
     "executada": [
-      "activeContext",
       "docs/quality",
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design",
       "docs/toolkit-setup"
@@ -18763,6 +18772,7 @@
       "docs/superpowers/plans/2026-11-09-program-offer-disclosure"
     ],
     "expandido": [
+      "activeContext",
       "docs/architecture",
       "progress"
     ],
@@ -20373,6 +20383,7 @@
       "progress"
     ],
     "fluido": [
+      "activeContext",
       "decisionsLog",
       "docs/ROADMAP-DEPLOY",
       "docs/engenharia-no-cotidiano-master-prompt",
@@ -21411,7 +21422,6 @@
       "progress"
     ],
     "gerando": [
-      "activeContext",
       "decisionsLog",
       "docs/engenharia-no-cotidiano-master-prompt",
       "progress"
@@ -24266,9 +24276,6 @@
     "inicializados": [
       "docs/estado_atual"
     ],
-    "iniciante": [
-      "activeContext"
-    ],
     "iniciantes": [
       "docs/architecture",
       "docs/site-flow-and-upload-checklist",
@@ -25414,6 +25421,7 @@
       "docs/superpowers/specs/2026-11-10-nkl-subagent-router-network-design"
     ],
     "jumptask": [
+      "activeContext",
       "progress"
     ],
     "junto": [
@@ -26350,6 +26358,7 @@
       "progress"
     ],
     "link": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/CHECKLIST-OFFLINE-NKL",
@@ -27024,6 +27033,7 @@
       "docs/superpowers/specs/2026-11-09-seo-renda-extra-design"
     ],
     "luminoso": [
+      "activeContext",
       "docs/superpowers/plans/2026-11-09-light-theme-depth",
       "docs/superpowers/specs/2026-11-09-light-theme-depth-design"
     ],
@@ -27749,7 +27759,6 @@
       "techContext"
     ],
     "me": [
-      "activeContext",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/LINKS-AFILIADOS-PENDENTES",
       "docs/architecture",
@@ -27992,6 +28001,7 @@
       "docs/superpowers/specs/2026-11-11-stripe-only-payments-design"
     ],
     "mercado-pago": [
+      "activeContext",
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES",
       "docs/quality"
     ],
@@ -28045,6 +28055,9 @@
     ],
     "mescla": [
       "docs/setup"
+    ],
+    "mesclados": [
+      "activeContext"
     ],
     "mesma": [
       "activeContext",
@@ -28727,7 +28740,6 @@
       "docs/superpowers/plans/2026-11-11-stripe-only-payments"
     ],
     "modo": [
-      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/GUIA-CLOUDFLARE-EMAIL-E-NOTEBOOKLM",
@@ -29548,6 +29560,9 @@
     "neither": [
       "docs/superpowers/plans/2026-11-09-program-catalog-cta",
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf"
+    ],
+    "nele": [
+      "activeContext"
     ],
     "nem": [
       "decisionsLog",
@@ -30522,6 +30537,7 @@
       "docs/superpowers/specs/2026-11-11-nkl-crescimento-e-entrega-pdf-design"
     ],
     "novo": [
+      "activeContext",
       "docs/ROADMAP-DEPLOY",
       "docs/portal-area-registry",
       "docs/setup",
@@ -31152,7 +31168,6 @@
       "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization"
     ],
     "onelink": [
-      "activeContext",
       "docs/LINKS-AFILIADOS-PENDENTES"
     ],
     "onibus": [
@@ -32475,9 +32490,6 @@
     ],
     "partner-logos": [
       "docs/PADRAO-CARDS-IA"
-    ],
-    "partner-program-catalog": [
-      "activeContext"
     ],
     "partner-program-courses": [
       "activeContext",
@@ -34990,7 +35002,6 @@
       "docs/superpowers/specs/2026-11-11-nkl-crescimento-e-entrega-pdf-design"
     ],
     "primeiros": [
-      "activeContext",
       "docs/ROADMAP-DEPLOY",
       "docs/setup",
       "docs/superpowers/specs/2026-11-09-program-catalog-cta-design"
@@ -35776,6 +35787,7 @@
       "docs/site-flow-and-upload-checklist"
     ],
     "prolific": [
+      "activeContext",
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES",
       "docs/ROADMAP-DEPLOY",
       "docs/quality"
@@ -36267,7 +36279,6 @@
       "docs/superpowers/plans/2026-11-11-rifa-livros-campaign"
     ],
     "publica": [
-      "activeContext",
       "docs/NOTEBOOKLM-PIPELINE-ENTREGAVEIS",
       "docs/PUBLICADOR-MULTIPLATAFORMA-VIDEOS",
       "docs/ROADMAP-DEPLOY",
@@ -41031,6 +41042,9 @@
       "docs/superpowers/specs/2026-11-09-program-catalog-cta-design",
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design"
     ],
+    "selos": [
+      "activeContext"
+    ],
     "sem-investimento": [
       "docs/architecture",
       "docs/site-flow-and-upload-checklist",
@@ -42499,6 +42513,7 @@
       "decisionsLog"
     ],
     "splat_radius_base": [
+      "activeContext",
       "progress"
     ],
     "sponsored": [
@@ -45929,6 +45944,9 @@
       "docs/superpowers/specs/2026-11-11-stripe-only-payments-design",
       "techContext"
     ],
+    "ualphacap": [
+      "activeContext"
+    ],
     "ucla": [
       "docs/engenharia-no-cotidiano/puxar-fio-rapido-vs-devagar"
     ],
@@ -46107,6 +46125,7 @@
       "docs/CHECKLIST-MESTRE-NKL"
     ],
     "unificado": [
+      "activeContext",
       "docs/DISTRIBUICAO-LIVRO-MULTIPLATAFORMA",
       "docs/ROADMAP-DEPLOY",
       "docs/setup",
@@ -46745,6 +46764,9 @@
       "docs/superpowers/specs/2026-11-11-personalized-guide-assets-design",
       "techContext"
     ],
+    "uspecularboost": [
+      "activeContext"
+    ],
     "usuario": [
       "activeContext",
       "decisionsLog",
@@ -46851,7 +46873,6 @@
       "progress"
     ],
     "uytvfs": [
-      "activeContext",
       "docs/LINKS-AFILIADOS-PENDENTES"
     ],
     "v1": [
@@ -48238,6 +48259,7 @@
       "progress"
     ],
     "webgl-fluid-engine": [
+      "activeContext",
       "decisionsLog",
       "progress"
     ],

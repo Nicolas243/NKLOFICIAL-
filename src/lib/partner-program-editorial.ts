@@ -9,6 +9,16 @@ const BEGINNER_EDITORIAL_SLUGS = new Set([
   'canal-dark-youtube-notebooklm',
   'quintoandar-indica-ai',
   'utest',
+  'jumptask',
+  'babel-audio',
+  'grass',
+  'honeygain',
+  'mercado-pago',
+  'goodwall',
+  'clipping-videos-remunerado',
+  'guia-ferramentas-ia',
+  'prolific',
+  'mercor',
 ]);
 
 const WITHDRAWAL_TAGS: Record<string, string> = {
