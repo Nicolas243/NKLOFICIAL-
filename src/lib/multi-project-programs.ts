@@ -390,6 +390,71 @@ const RAW_MULTI_PROJECT_GROUPS: Record<string, MultiProjectGroup> = {
       },
     ],
   },
+  mercor: {
+    heading: 'Frentes de projetos remotos na Mercor',
+    cardHint: '4 frentes remotas em dólar para IA',
+    items: [
+      {
+        id: 'mercor-generalista',
+        summaryPtBr: 'Avaliar respostas e prompts de IA',
+        payLabel: 'US$ 20–50/hora',
+        href: 'https://t.mercor.com/uyTVFs',
+        trackingId: 'mercor-generalista',
+        shareUrl: 'https://t.mercor.com/uyTVFs',
+      },
+      {
+        id: 'mercor-audio',
+        summaryPtBr: 'Gravar e revisar áudios para IA',
+        payLabel: 'US$ 20–45/hora',
+        href: 'https://t.mercor.com/uyTVFs',
+        trackingId: 'mercor-audio',
+        shareUrl: 'https://t.mercor.com/uyTVFs',
+      },
+      {
+        id: 'mercor-codigo',
+        summaryPtBr: 'Revisar código e agentes de IA',
+        payLabel: 'US$ 50–120/hora',
+        href: 'https://t.mercor.com/uyTVFs',
+        trackingId: 'mercor-codigo',
+        shareUrl: 'https://t.mercor.com/uyTVFs',
+      },
+      {
+        id: 'mercor-especialista',
+        summaryPtBr: 'Projetos em direito, finanças e saúde',
+        payLabel: 'US$ 60–120+/hora',
+        href: 'https://t.mercor.com/uyTVFs',
+        trackingId: 'mercor-especialista',
+        shareUrl: 'https://t.mercor.com/uyTVFs',
+      },
+    ],
+  },
+  'clipping-videos-remunerado': {
+    heading: 'Plataformas reais de clipping e cortes',
+    cardHint: '3 plataformas para ganhar por views',
+    items: [
+      {
+        id: 'clip-whop',
+        summaryPtBr: 'Campanhas pagas por views na Whop',
+        payLabel: 'US$ 1–5 / 1k views',
+        href: 'https://whop.com/discover/c/content-rewards/',
+        trackingId: 'clip-whop',
+      },
+      {
+        id: 'clip-clipped',
+        summaryPtBr: 'Cortes de criadores na Clipped.gg',
+        payLabel: 'Por 1.000 views',
+        href: 'https://clipped.gg/',
+        trackingId: 'clip-clipped',
+      },
+      {
+        id: 'clip-opusclip',
+        summaryPtBr: 'Recortar vídeos longos rápido com OpusClip',
+        payLabel: 'Ferramenta de IA',
+        href: 'https://www.opus.pro/',
+        trackingId: 'clip-opusclip',
+      },
+    ],
+  },
 };
 
 export function getMultiProjectGroup(slug: string): MultiProjectGroup | null {

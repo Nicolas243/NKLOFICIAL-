@@ -67,7 +67,7 @@ const REVIEW_TAG_GROUPS = [
     tags: ['baixa remuneração', 'poucas tarefas disponíveis', 'pagamento atrasado', 'suporte ruim', 'cadastro demorado', 'requisitos confusos', 'tarefas repetitivas'],
   },
 ];
-const PROGRAMS_PER_PAGE = 60;
+const PROGRAMS_PER_PAGE = 80;
 const EMBEDDED_PORTAL_RESOURCE_SLUGS = [
   'bussola-negocios',
   'ferramenta-ia',
@@ -621,6 +621,72 @@ export function PartnerProgramsBrowser({
           </div>
         </section>
       )}
+
+      <section
+        aria-label="Comece sem medo"
+        data-testid="beginner-fear-free-strip"
+        className="w-full min-w-0 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 md:p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
+              Novo por aqui? Comece sem medo em 1 clique
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-foreground/80 sm:text-sm">
+              Tudo aqui é gratuito para explorar, sem pedir cartão e com passo a passo real dentro de cada card. Escolha 1 caminho simples para testar primeiro:
+            </p>
+          </div>
+          <Link
+            href="/ia/guia-ferramentas"
+            className="inline-flex min-h-9 shrink-0 items-center rounded-xl border border-emerald-600/40 bg-background/85 px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:border-neon hover:text-neon dark:border-emerald-400/35 dark:text-emerald-200"
+          >
+            Guia de Ferramentas de IA →
+          </Link>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {[
+            {
+              title: '1. Testar hoje sem gastar R$ 0',
+              subtitle: 'Opções gratuitas com entrada simples',
+              tag: 'Renda extra sem investimento',
+            },
+            {
+              title: '2. Ganhar sem aparecer (cortes/vídeos)',
+              subtitle: 'Clipping, canais dark e vídeos com IA',
+              tag: 'Ganhar com vídeos sem aparecer',
+            },
+            {
+              title: '3. Ganhar em dólar com IA e tarefas',
+              subtitle: 'Mercor, Micro1, Outlier e testes',
+              tag: 'Treinar e trabalhar com IA',
+            },
+          ].map((pathItem) => {
+            const active = selectedDiscoveryTag === pathItem.tag;
+            return (
+              <button
+                key={pathItem.title}
+                type="button"
+                onClick={() => {
+                  setSelectedDiscoveryTag(active ? null : pathItem.tag);
+                  setQuery('');
+                  setCurrentPage(1);
+                  if (!active) scrollToCards();
+                }}
+                className={`flex cursor-pointer flex-col rounded-xl border p-3 text-left transition ${
+                  active
+                    ? 'border-neon bg-neon text-black'
+                    : 'border-border bg-background/90 hover:border-neon'
+                }`}
+              >
+                <span className="text-xs font-extrabold sm:text-sm">{pathItem.title}</span>
+                <span className={`mt-0.5 text-[11px] leading-snug ${active ? 'text-black/80' : 'text-foreground/70'}`}>
+                  {pathItem.subtitle}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <section
         aria-label="Explore por objetivo"

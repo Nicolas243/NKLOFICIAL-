@@ -79,6 +79,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: absoluteSiteUrl(`/guias/${language}/ebook`), lastModified: staticLastModified, changeFrequency: 'monthly' as const, priority: 0.6 },
     ]),
     { url: absoluteSiteUrl('/ia'), lastModified: staticLastModified, changeFrequency: 'weekly', priority: 0.8 },
+    { url: absoluteSiteUrl('/ia/guia-ferramentas'), lastModified: staticLastModified, changeFrequency: 'weekly', priority: 0.85 },
     { url: absoluteSiteUrl('/ia/oferta'), lastModified: staticLastModified, changeFrequency: 'monthly', priority: 0.8 },
     { url: absoluteSiteUrl(INCOME_PORTAL_ROUTES.advertise), lastModified: staticLastModified, changeFrequency: 'monthly', priority: 0.5 },
     { url: absoluteSiteUrl('/catalogo'), lastModified: staticLastModified, changeFrequency: 'weekly', priority: 0.8 },
