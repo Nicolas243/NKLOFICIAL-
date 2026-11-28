@@ -107,6 +107,29 @@ test.describe('catálogo de oportunidades', () => {
     await expect(page.getByRole('dialog', { name: /Detalhes de/ })).toBeVisible();
   });
 
+  test('abre pop-up com duas opcoes e notificacoes pre-selecionadas ao clicar em Acessar plataforma', async ({ page }) => {
+    await page.goto('/programas');
+
+    const firstAccessButton = page
+      .locator('#programs-grid article')
+      .getByRole('button', { name: 'Acessar plataforma' })
+      .first();
+    await firstAccessButton.click();
+
+    const gateModal = page.getByTestId('access-platform-modal');
+    await expect(gateModal).toBeVisible();
+    await expect(
+      gateModal.getByRole('button', { name: /Acessar plataforma \+ instalar app de renda extra/i }),
+    ).toBeVisible();
+    await expect(
+      gateModal.getByRole('button', { name: /Só acessar a plataforma/i }),
+    ).toBeVisible();
+    await expect(gateModal.locator('input[type="checkbox"]')).toBeChecked();
+
+    await gateModal.getByRole('button', { name: 'Fechar janela' }).click();
+    await expect(gateModal).toHaveCount(0);
+  });
+
   test('salva uma oportunidade no dispositivo sem exigir login', async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.removeItem('nkl-income-wizard-saved');

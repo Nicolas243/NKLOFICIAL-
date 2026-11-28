@@ -7,6 +7,10 @@ import { APP_BRAND_NAME } from '@/config/app-brand';
 import { isIncomePortalPath, isMusicPortalPath } from '@/lib/income-portal';
 import { trackAnalyticsEvent } from '@/lib/analytics';
 import {
+  setDeferredInstallPrompt,
+  type DeferredBeforeInstallPromptEvent,
+} from '@/lib/pwa/deferred-install-prompt';
+import {
   PWA_INSTALLED_EVENT,
   detectInstallPlatform,
   getInstallAction,
@@ -131,7 +135,9 @@ function useInstallState(scope: AppScope): InstallState {
         return;
       }
       event.preventDefault();
-      setPrompt(event as BeforeInstallPromptEvent);
+      const typedEvent = event as DeferredBeforeInstallPromptEvent;
+      setDeferredInstallPrompt(typedEvent);
+      setPrompt(typedEvent);
     };
 
     const updateDisplayMode = (): void => {

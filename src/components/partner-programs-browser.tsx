@@ -10,6 +10,7 @@ import type { PartnerProgramCard } from '@/actions/partner-programs';
 import { submitPartnerReview } from '@/actions/partner-programs';
 import { Pagination } from '@/components/ui/pagination';
 import { OutboundLink } from '@/components/ui/outbound-link';
+import { AccessPlatformButton } from '@/components/income/access-platform-button';
 import { PartnerReferralLeadModal } from '@/components/partner-referral-lead-modal';
 import { MultiProjectSection } from '@/components/income/multi-project-section';
 import { ProgramFirstWithdrawal } from '@/components/income/program-first-withdrawal';
@@ -1076,9 +1077,16 @@ export function PartnerProgramsBrowser({
                         Quero começar
                       </button>
                     ) : (
-                      <OutboundLink href={program.affiliateUrl ?? program.websiteUrl} trackingId={program.slug} sponsored={Boolean(program.affiliateUrl)} onClick={(event) => event.stopPropagation()} className="inline-flex h-11 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-md bg-neon px-3 text-xs font-bold leading-none text-black hover:opacity-90 sm:text-sm">
+                      <AccessPlatformButton
+                        href={program.affiliateUrl ?? program.websiteUrl}
+                        programName={program.name}
+                        trackingId={program.slug}
+                        sponsored={Boolean(program.affiliateUrl)}
+                        stopPropagation
+                        className="inline-flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-md bg-neon px-3 text-xs font-bold leading-none text-black hover:opacity-90 sm:text-sm"
+                      >
                         Acessar plataforma
-                      </OutboundLink>
+                      </AccessPlatformButton>
                     )}
                     <button
                       type="button"
@@ -1188,7 +1196,15 @@ export function PartnerProgramsBrowser({
               {selectedProgram.slug === 'quintoandar-indica-ai' ? (
                 <button type="button" onClick={() => setShowReferralModal(true)} className="inline-flex min-h-11 items-center rounded-md bg-neon px-4 py-2 text-sm font-bold text-black hover:opacity-90">Quero começar</button>
               ) : (
-                <OutboundLink href={selectedProgram.affiliateUrl ?? selectedProgram.websiteUrl} trackingId={selectedProgram.slug} sponsored={Boolean(selectedProgram.affiliateUrl)} className="inline-flex min-h-11 items-center rounded-md bg-neon px-4 py-2 text-sm font-bold text-black hover:opacity-90">Acessar plataforma</OutboundLink>
+                <AccessPlatformButton
+                  href={selectedProgram.affiliateUrl ?? selectedProgram.websiteUrl}
+                  programName={selectedProgram.name}
+                  trackingId={selectedProgram.slug}
+                  sponsored={Boolean(selectedProgram.affiliateUrl)}
+                  className="inline-flex min-h-11 cursor-pointer items-center rounded-md bg-neon px-4 py-2 text-sm font-bold text-black hover:opacity-90"
+                >
+                  Acessar plataforma
+                </AccessPlatformButton>
               )}
             </div>
             <ProgramFirstWithdrawal slug={selectedProgram.slug} programName={selectedProgram.name} paymentMethods={selectedProgram.paymentMethods} defaultOpen />

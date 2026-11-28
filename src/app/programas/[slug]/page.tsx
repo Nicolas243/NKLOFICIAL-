@@ -13,6 +13,7 @@ import { ProgramSecondaryOffer } from '@/components/income/program-secondary-off
 import { EditorialSupportOffers } from '@/components/income/editorial-support-offers';
 import { ProgramStrategies } from '@/components/income/program-strategies';
 import { OutboundLink } from '@/components/ui/outbound-link';
+import { AccessPlatformButton } from '@/components/income/access-platform-button';
 import { TrustBadges } from '@/components/ui/trust-badges';
 import { SocialEmbed } from '@/components/video/social-embed';
 import { PwaInstallButton } from '@/components/pwa';
@@ -327,9 +328,15 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
               </section>
             )}
             <div className="grid gap-3">
-              <OutboundLink href={program.affiliateUrl ?? program.websiteUrl} trackingId={`${program.slug}-detail`} sponsored={Boolean(program.affiliateUrl)} className="inline-flex min-h-12 items-center justify-center rounded-md bg-neon px-5 py-3 text-center text-sm font-bold text-black hover:opacity-90">
+              <AccessPlatformButton
+                href={program.affiliateUrl ?? program.websiteUrl}
+                programName={program.name}
+                trackingId={`${program.slug}-detail`}
+                sponsored={Boolean(program.affiliateUrl)}
+                className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md bg-neon px-5 py-3 text-center text-sm font-bold text-black hover:opacity-90"
+              >
                 Acessar plataforma
-              </OutboundLink>
+              </AccessPlatformButton>
               <Link href="/programas" className="inline-flex min-h-12 items-center justify-center rounded-md border border-border px-5 py-3 text-center text-sm font-bold hover:border-neon hover:text-neon">
                 ← Ver outras oportunidades
               </Link>

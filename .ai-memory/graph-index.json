@@ -18,7 +18,7 @@
         "Foco Atual",
         "Pendencias Somente Manuais do Usuario (Contas Externas)"
       ],
-      "excerpt": "- **4 Novos Cards (Mercor, Goodwall, Clipping, Guia IA), `/ia/guia-ferramentas`, Card Unificado `#como-funciona`, Selos `Melhor para Começar` & Fluido Mais Luminoso (2026-11-28):** publicados no Supabase `mercor`, `go...",
+      "excerpt": "- **Pop-up Inteligente em `Acessar plataforma` (PWA + Notificações pré-selecionadas, 2026-11-28):** criado `src/components/income/access-platform-button.tsx` + `src/lib/pwa/deferred-install-prompt.ts` integrado em `/p...",
       "outgoing": [],
       "incoming": [
         "decisionsLog",
@@ -2951,6 +2951,9 @@
       "docs/superpowers/plans/2026-11-11-stripe-only-payments",
       "docs/superpowers/specs/2026-11-11-stripe-only-payments-design"
     ],
+    "access-platform-button": [
+      "activeContext"
+    ],
     "access-token": [
       "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization"
     ],
@@ -3073,6 +3076,7 @@
       "docs/estado_atual"
     ],
     "acessar": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/PADRAO-CARDS-IA",
@@ -7594,6 +7598,7 @@
       "docs/superpowers/specs/2026-11-11-guest-checkout-and-auth-stabilization-design"
     ],
     "bloqueio": [
+      "activeContext",
       "decisionsLog",
       "docs/ROADMAP-DEPLOY",
       "docs/ai-product-master-prompt",
@@ -9338,6 +9343,7 @@
       "docs/superpowers/plans/2026-11-11-personalized-guide-assets"
     ],
     "checkbox": [
+      "activeContext",
       "docs/superpowers/plans/2026-11-09-light-theme-depth",
       "docs/superpowers/plans/2026-11-09-program-catalog-cta",
       "docs/superpowers/plans/2026-11-09-program-offer-disclosure",
@@ -10788,6 +10794,7 @@
       "docs/superpowers/specs/2026-11-11-rifa-livros-campaign-design"
     ],
     "components": [
+      "activeContext",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/PADRAO-CARDS-IA",
       "docs/ROADMAP-DEPLOY",
@@ -13956,6 +13963,9 @@
     ],
     "defense-in-depth": [
       "docs/superpowers/plans/2026-11-11-rifa-livros-campaign"
+    ],
+    "deferred-install-prompt": [
+      "activeContext"
     ],
     "defina": [
       "docs/PUBLICADOR-MULTIPLATAFORMA-VIDEOS",
@@ -19241,6 +19251,7 @@
       "docs/toolkit-setup"
     ],
     "extra": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/CHECKLIST-OFFLINE-NKL",
@@ -21469,6 +21480,9 @@
     "gestao": [
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES"
+    ],
+    "gesto": [
+      "activeContext"
     ],
     "gestos": [
       "docs/superpowers/specs/2026-11-10-pwa-ux-notifications-design"
@@ -23800,6 +23814,7 @@
       "docs/engenharia-no-cotidiano-master-prompt"
     ],
     "income": [
+      "activeContext",
       "docs/architecture",
       "docs/portal-area-registry",
       "docs/quality",
@@ -24614,6 +24629,7 @@
       "docs/superpowers/specs/2026-11-10-cline-deepseek-mcp-design"
     ],
     "integrado": [
+      "activeContext",
       "progress"
     ],
     "integrados": [
@@ -24666,6 +24682,7 @@
       "docs/ai-product-spec"
     ],
     "inteligente": [
+      "activeContext",
       "docs/ROADMAP-DEPLOY"
     ],
     "intencao": [
@@ -25270,6 +25287,7 @@
       "docs/superpowers/plans/2026-11-11-stripe-only-payments"
     ],
     "ja": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/CHECKLIST-OFFLINE-NKL",
@@ -27426,6 +27444,7 @@
       "docs/superpowers/specs/2026-11-09-program-catalog-cta-design"
     ],
     "marcado": [
+      "activeContext",
       "docs/superpowers/specs/2026-11-11-nkl-crescimento-e-entrega-pdf-design"
     ],
     "marcador": [
@@ -28079,6 +28098,7 @@
       "systemPatterns"
     ],
     "mesmo": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/DISTRIBUICAO-LIVRO-MULTIPLATAFORMA",
@@ -30446,6 +30466,7 @@
       "projectBrief"
     ],
     "notificacoes": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/estado_atual",
@@ -30957,6 +30978,9 @@
       "docs/estado_atual",
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design",
       "docs/superpowers/specs/2026-11-10-pwa-ux-notifications-design"
+    ],
+    "oferecendo": [
+      "activeContext"
     ],
     "oferecer": [
       "docs/superpowers/specs/2026-11-10-pwa-ux-notifications-design",
@@ -33651,6 +33675,7 @@
       "progress"
     ],
     "plataforma": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/DISTRIBUICAO-LIVRO-MULTIPLATAFORMA",
@@ -34433,6 +34458,9 @@
     ],
     "pre-publicacao": [
       "docs/PADRAO-CARDS-IA"
+    ],
+    "pre-selecionadas": [
+      "activeContext"
     ],
     "pre-venda": [
       "docs/superpowers/specs/2026-11-11-nkl-crescimento-e-entrega-pdf-design"
@@ -36520,6 +36548,7 @@
       "docs/superpowers/plans/2026-11-11-personalized-guide-assets"
     ],
     "push": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/CHECKLIST-OFFLINE-NKL",
@@ -36555,6 +36584,7 @@
       "docs/engenharia-no-cotidiano/puxar-fio-rapido-vs-devagar"
     ],
     "pwa": [
+      "activeContext",
       "decisionsLog",
       "docs/ROADMAP-DEPLOY",
       "docs/quality",
@@ -38385,6 +38415,7 @@
       "docs/superpowers/specs/2026-11-09-seo-renda-extra-design"
     ],
     "renda": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/CHECKLIST-OFFLINE-NKL",
@@ -48229,6 +48260,7 @@
       "progress"
     ],
     "web": [
+      "activeContext",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES",
