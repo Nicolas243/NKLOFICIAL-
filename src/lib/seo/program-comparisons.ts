@@ -52,11 +52,11 @@ export const PROGRAM_COMPARISONS: ProgramComparisonDefinition[] = [
     focusKeyword: 'billo vs joinbrands',
   },
   {
-    slug: 'honeygain-vs-grass',
+    slug: 'honeygain-vs-pawns-app',
     leftSlug: 'honeygain',
-    rightSlug: 'grass',
-    title: 'Honeygain vs Grass: qual paga melhor por compartilhamento de rede?',
-    focusKeyword: 'honeygain vs grass',
+    rightSlug: 'pawns-app',
+    title: 'Honeygain vs Pawns.app: qual paga melhor por compartilhamento de rede?',
+    focusKeyword: 'honeygain vs pawns app',
   },
   {
     slug: 'clickworker-vs-oneforma',

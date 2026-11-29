@@ -103,7 +103,6 @@ const HIGH_QUALITY_LOGOS: Record<string, string> = {
   'tiktok-shop': '/NKL/tiktoklogo.png',
   'serp-raters-welocalize-telus': 'https://www.google.com/s2/favicons?domain=welocalize.com&sz=256',
   'babel-audio': 'https://www.google.com/s2/favicons?domain=babel.audio&sz=256',
-  grass: 'https://www.google.com/s2/favicons?domain=getgrass.io&sz=256',
   'micro-saas-vibe-coding': 'https://www.google.com/s2/favicons?domain=lovable.dev&sz=256',
   'otimizacao-google-meu-negocio': 'https://www.google.com/s2/favicons?domain=google.com&sz=256',
   'milhas-cashback-pontos': 'https://www.google.com/s2/favicons?domain=livelo.com.br&sz=256',
@@ -116,7 +115,6 @@ const PROGRAM_EDITORIAL_META: Record<string, { averageEarning: string; languages
   dscout: { averageEarning: 'US$ 50 ± por estudo', languages: ['Português', 'Inglês'] },
   'mercado-pago': { averageEarning: 'R$ 50 ±', languages: ['Português'] },
   honeygain: { averageEarning: 'US$ 20 ±', languages: ['Português', 'Inglês'] },
-  grass: { averageEarning: 'US$ 10 a US$ 45/mês', languages: ['Português', 'Inglês'] },
   'babel-audio': { averageEarning: 'US$ 15 a US$ 35/hora', languages: ['Português', 'Inglês'] },
   'micro-saas-vibe-coding': { averageEarning: 'R$ 800 a R$ 5.000+/mês', languages: ['Português', 'Inglês'] },
   'otimizacao-google-meu-negocio': { averageEarning: 'R$ 500 a R$ 2.500/mês', languages: ['Português'] },
@@ -168,7 +166,6 @@ const PROGRAM_EDITORIAL_META: Record<string, { averageEarning: string; languages
   'trafego-pago-negocios-locais': { averageEarning: 'R$ 600 a R$ 2.000/mês', languages: ['Português'] },
   'edicao-cortes-virais-ia': { averageEarning: 'R$ 400 a R$ 1.800/mês', languages: ['Português', 'Inglês'] },
   'learn-to-earn-bolsas-digitais': { averageEarning: 'US$ 25 a US$ 1.000+', languages: ['Inglês', 'Português'] },
-  'ia-remunerada-curadoria-dados': { averageEarning: 'US$ 5 a US$ 45/mês', languages: ['Inglês', 'Português'] },
 };
 
 function editorialProgramName(slug: string, name: string): string {

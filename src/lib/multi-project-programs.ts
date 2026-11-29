@@ -349,27 +349,6 @@ const RAW_MULTI_PROJECT_GROUPS: Record<string, MultiProjectGroup> = {
       },
     ],
   },
-  'ia-remunerada-curadoria-dados': {
-    heading: 'Redes de dados e curadoria para IA',
-    cardHint: '2 serviços gratuitos de dados para IA',
-    items: [
-      {
-        id: 'data-grass',
-        summaryPtBr: 'Compartilhar banda ociosa dedicada na rede Grass',
-        payLabel: 'US$ 10–45/mês',
-        href: 'https://app.grass.io/register?referralCode=KVCAhtCL6RitKBH',
-        trackingId: 'data-grass',
-        shareUrl: 'https://app.grass.io/register?referralCode=KVCAhtCL6RitKBH',
-      },
-      {
-        id: 'data-toloka',
-        summaryPtBr: 'Executar microtarefas de verificação na Toloka',
-        payLabel: 'US$ 5–30/semana',
-        href: 'https://toloka.ai/',
-        trackingId: 'data-toloka',
-      },
-    ],
-  },
   'learn-to-earn-bolsas-digitais': {
     heading: 'Desafios abertos de estudo remunerado',
     cardHint: '2 plataformas de desafios e prêmios',

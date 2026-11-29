@@ -11,7 +11,6 @@ const BEGINNER_EDITORIAL_SLUGS = new Set([
   'utest',
   'jumptask',
   'babel-audio',
-  'grass',
   'honeygain',
   'mercado-pago',
   'goodwall',

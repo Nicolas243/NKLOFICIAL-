@@ -18,7 +18,7 @@
         "Foco Atual",
         "Pendencias Somente Manuais do Usuario (Contas Externas)"
       ],
-      "excerpt": "- **Pop-up Inteligente em `Acessar plataforma` (PWA + Notificações pré-selecionadas, 2026-11-28):** criado `src/components/income/access-platform-button.tsx` + `src/lib/pwa/deferred-install-prompt.ts` integrado em `/p...",
+      "excerpt": "- **Curadoria Limpa — Remoção de Grass e Toloka (2026-11-28):** despublicados no Supabase (`status = 'draft'`) os cards `grass` e `ia-remunerada-curadoria-dados` (`Grass` descartado por baixa confiabilidade e `Toloka`...",
       "outgoing": [],
       "incoming": [
         "decisionsLog",
@@ -6270,6 +6270,7 @@
       "projectBrief"
     ],
     "ativos": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/GUIA-CLOUDFLARE-EMAIL-E-NOTEBOOKLM",
@@ -6439,6 +6440,7 @@
       "docs/quality"
     ],
     "atualizado": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/superpowers/specs/2026-11-11-personalized-guide-assets-design",
@@ -7074,6 +7076,7 @@
       "docs/PADRAO-CARDS-IA"
     ],
     "baixa": [
+      "activeContext",
       "decisionsLog",
       "docs/ROADMAP-DEPLOY",
       "docs/superpowers/plans/2026-11-09-light-theme-depth"
@@ -10040,6 +10043,9 @@
       "progress",
       "techContext"
     ],
+    "coberta": [
+      "activeContext"
+    ],
     "coberto": [
       "docs/quality",
       "docs/superpowers/plans/2026-11-11-auth-and-ad-prototype"
@@ -11155,6 +11161,9 @@
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design",
       "docs/superpowers/specs/2026-11-11-personalized-guide-assets-design"
+    ],
+    "confiabilidade": [
+      "activeContext"
     ],
     "confianca": [
       "docs/ROADMAP-DEPLOY",
@@ -13370,6 +13379,7 @@
       "docs/CHECKLIST-OFFLINE-NKL"
     ],
     "curadoria": [
+      "activeContext",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/engenharia-no-cotidiano-master-prompt",
       "docs/specs/portal-nkl-base-home/spec",
@@ -14441,6 +14451,7 @@
       "docs/superpowers/specs/2026-11-11-guest-checkout-and-auth-stabilization-design"
     ],
     "descartado": [
+      "activeContext",
       "decisionsLog"
     ],
     "descartados": [
@@ -14673,6 +14684,9 @@
     ],
     "despressurizacao": [
       "docs/engenharia-no-cotidiano-master-prompt"
+    ],
+    "despublicados": [
+      "activeContext"
     ],
     "dessaturada": [
       "docs/quality"
@@ -22758,6 +22772,9 @@
       "decisionsLog",
       "progress"
     ],
+    "honeygain-vs-pawns-app": [
+      "activeContext"
+    ],
     "honeypot": [
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf",
       "docs/superpowers/specs/2026-11-11-nkl-crescimento-e-entrega-pdf-design"
@@ -23048,6 +23065,7 @@
       "progress"
     ],
     "ia-remunerada-curadoria-dados": [
+      "activeContext",
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES"
     ],
     "ia_course": [
@@ -26316,6 +26334,7 @@
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf"
     ],
     "limpa": [
+      "activeContext",
       "docs/ROADMAP-DEPLOY",
       "docs/engenharia-no-cotidiano-master-prompt"
     ],
@@ -28447,6 +28466,7 @@
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications"
     ],
     "mindrift": [
+      "activeContext",
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES",
       "docs/ROADMAP-DEPLOY",
       "docs/quality"
@@ -32515,12 +32535,16 @@
     "partner-logos": [
       "docs/PADRAO-CARDS-IA"
     ],
+    "partner-program-catalog": [
+      "activeContext"
+    ],
     "partner-program-courses": [
       "activeContext",
       "decisionsLog",
       "progress"
     ],
     "partner-program-editorial": [
+      "activeContext",
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics"
     ],
     "partner-program-sorting": [
@@ -32528,6 +32552,7 @@
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics"
     ],
     "partner-programs": [
+      "activeContext",
       "docs/PADRAO-CARDS-IA",
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics",
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf"
@@ -35586,6 +35611,9 @@
       "docs/superpowers/plans/2026-11-11-income-guide-november-offer",
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf"
     ],
+    "program-comparisons": [
+      "activeContext"
+    ],
     "program-first-withdrawal": [
       "docs/architecture",
       "docs/quality",
@@ -38261,6 +38289,7 @@
       "docs/setup"
     ],
     "remocao": [
+      "activeContext",
       "docs/NOTEBOOKLM-PIPELINE-ENTREGAVEIS",
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
       "docs/superpowers/specs/2026-11-09-program-catalog-cta-design",
@@ -38391,6 +38420,7 @@
       "docs/quality"
     ],
     "removidos": [
+      "activeContext",
       "docs/estado_atual",
       "progress"
     ],
@@ -42770,6 +42800,7 @@
       "docs/superpowers/plans/2026-11-09-program-catalog-cta"
     ],
     "status": [
+      "activeContext",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/DISTRIBUICAO-LIVRO-MULTIPLATAFORMA",
       "docs/NOTEBOOKLM-PIPELINE-ENTREGAVEIS",
@@ -45136,6 +45167,7 @@
       "docs/DISTRIBUICAO-LIVRO-MULTIPLATAFORMA"
     ],
     "toloka": [
+      "activeContext",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES"
     ],
