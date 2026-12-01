@@ -10,6 +10,11 @@ updated: 2026-12-01
 Formato fixo de 3 linhas por entrada: Decisao / Motivo / Descartado. Entradas mais
 recentes no topo. Contexto: [[systemPatterns]], [[techContext]], [[projectBrief]].
 
+## ADR-033 (2026-12-01) Combão Único em Todo o Portal, Timer Real 30min (2x + Segunda Chance) e Expansão para 10 Idiomas
+- Decisao: concentrar todas as ofertas B2C (`/guias/*`, `/ia/oferta`, `/ofertas/[slug]/checkout`, Bússola) no componente unificado `GuidePageOffer` (mantendo CTAs/ângulos distintos por página para testes), adicionar timer real de 30 minutos (`src/lib/offer-timer.ts`) que dobra os valores na UI e no Stripe (`priceMultiplier: 2` -> `R$ 78` / `R$ 38/mês` / `R$ 198/ano`) ao expirar com segunda chance probabilística (`40%`, 15 min) no retorno, e expandir o hub de idiomas para 10 trilhas completas adicionando Russo, Japonês, Coreano e Árabe.
+- Motivo: eliminar fragmentação comercial entre produtos avulsos de baixa conversão, criar urgência real verificável no checkout sem timer falso que reseta no F5 e entregar um ativo completo de 10 idiomas no Clube NKL.
+- Descartado: manter preços independentes de R$ 27/47/247/297/397 em páginas paralelas ou usar timer fake que zera a cada reload.
+
 ## ADR-032 (2026-12-01) Oferta Única Clube NKL em 3 Níveis (`R$ 39` / `R$ 19/mês` / `R$ 99/ano`) + Entitlements Automáticos
 - Decisao: unificar `/guias/renda-extra` em 1 única oferta baseada no mecanismo de 3 passos (Trilha validada + Guia de IA + Idioma aplicado) com 3 níveis acessíveis (`Kit Início Rápido` `R$ 39` único + seletor `selectedLanguage`, `Clube NKL Renda Extra` `R$ 19/mês` e `Passe Anual Clube NKL` `R$ 99/ano`), adicionando `billingInterval: 'month' | 'year'` no endpoint `create-guide-subscription` e concedendo/revogando `user_entitlements` automaticamente no `processGuideSubscription` (`webhook.ts`).
 - Motivo: concentrar conversão em uma oferta clara de ticket acessível com recorrência forte (`R$ 19/mês`) e âncora anual realista (`R$ 99/ano` = `R$ 8,25/mês`), garantindo que assinantes logados recebam imediatamente no portal todos os módulos prometidos (Renda Extra, IA, Idiomas e Bússola IA no anual).

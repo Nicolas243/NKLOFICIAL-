@@ -5,12 +5,19 @@ import { BILINGUAL_COLOR_CLASSES, tokenizeBilingualExample, type ExampleToken } 
 import { LANGUAGE_EBOOKS, type LanguageEbookSlug } from '@/lib/guide-offer';
 import { absoluteSiteUrl } from '@/lib/site';
 
-export const YOUGLISH_LANGUAGE_SLUGS: Record<LanguageEbookSlug, 'italian' | 'french' | 'german' | 'spanish' | 'chinese'> = {
+export const YOUGLISH_LANGUAGE_SLUGS: Record<
+  LanguageEbookSlug,
+  'italian' | 'french' | 'german' | 'spanish' | 'chinese' | 'russian' | 'japanese' | 'korean' | 'arabic'
+> = {
   italiano: 'italian',
   frances: 'french',
   alemao: 'german',
   espanhol: 'spanish',
   chines: 'chinese',
+  russo: 'russian',
+  japones: 'japanese',
+  coreano: 'korean',
+  arabe: 'arabic',
 };
 
 const DETAILS: Record<LanguageEbookSlug, { intro: string; examples: [string, string][] }> = {
@@ -19,6 +26,10 @@ const DETAILS: Record<LanguageEbookSlug, { intro: string; examples: [string, str
   alemao: { intro: 'Organize o alemão em pequenas vitórias: pronúncia, ordem da frase, vocabulário e conversas profissionais.', examples: [['Ich möchte heute üben.', 'Eu quero praticar hoje.'], ['Können Sie das erklären?', 'Você pode explicar isso?']] },
   espanhol: { intro: 'Aprenda espanhol observando padrões, diferenças do português e frases que você realmente usará.', examples: [['Quiero practicar todos los días.', 'Eu quero praticar todos os dias.'], ['¿Puedes repetir, por favor?', 'Você pode repetir, por favor?']] },
   chines: { intro: 'Comece no mandarim com tons, pinyin, caracteres e diálogos que podem ser repetidos em poucos minutos.', examples: [['我想每天学习。', 'Eu quero estudar todos os dias.'], ['请再说一遍，好吗？', 'Pode falar novamente, por favor?']] },
+  russo: { intro: 'Destrave o alfabeto cirílico com frases reais do dia a dia, transliteração clara e revisão orientada por IA.', examples: [['Я хочу учиться каждый день.', 'Eu quero estudar todos os dias.'], ['Вы можете повторить медленно?', 'Você pode repetir devagar?']] },
+  japones: { intro: 'Aprenda japonês com hiragana, katakana, partículas em contexto e diálogos naturais para trabalho e cultura.', examples: [['毎日日本語を勉強したいです。', 'Eu quero estudar japonês todos os dias.'], ['もう一度言ってください。', 'Por favor, diga mais uma vez.']] },
+  coreano: { intro: 'Domine a leitura do hangul e avance com expressões reais do cotidiano, tecnologia e comunicação profissional.', examples: [['저는 매일 공부하고 싶어요.', 'Eu quero estudar todos os dias.'], ['천천히 다시 말해 주세요.', 'Por favor, fale novamente devagar.']] },
+  arabe: { intro: 'Comece no árabe moderno padrão com leitura guiada, frases essenciais e prática diária de 15 minutos.', examples: [['أريد أن أتعلم كل يوم.', 'Eu quero aprender todos os dias.'], ['هل يمكنك التكرار ببطء؟', 'Você pode repetir devagar?']] },
 };
 
 function ColoredTokens({ tokens }: { tokens: ExampleToken[] }) {

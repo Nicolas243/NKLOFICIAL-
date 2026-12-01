@@ -54,6 +54,10 @@ export const KIT_LANGUAGE_CHOICES = [
   { id: 'frances', label: 'Francês para ganhar possibilidades' },
   { id: 'alemao', label: 'Alemão para ganhar possibilidades' },
   { id: 'chines', label: 'Mandarim para ganhar possibilidades' },
+  { id: 'russo', label: 'Russo para ganhar possibilidades' },
+  { id: 'japones', label: 'Japonês para ganhar possibilidades' },
+  { id: 'coreano', label: 'Coreano para ganhar possibilidades' },
+  { id: 'arabe', label: 'Árabe para ganhar possibilidades' },
 ] as const;
 
 export type KitLanguageChoiceId = (typeof KIT_LANGUAGE_CHOICES)[number]['id'];
@@ -64,6 +68,10 @@ export const LANGUAGE_EBOOKS = {
   alemao: { offerVariant: 'german-ebook-sales-page', title: 'Alemão para ganhar possibilidades | E-book Portal NKL', language: 'Alemão', slug: 'alemao', priceCents: 4700, comingSoon: false },
   espanhol: { offerVariant: 'spanish-ebook-sales-page', title: 'Espanhol para ganhar possibilidades | E-book Portal NKL', language: 'Espanhol', slug: 'espanhol', priceCents: 4700, comingSoon: false },
   chines: { offerVariant: 'mandarin-ebook-sales-page', title: 'Mandarim para ganhar possibilidades | E-book Portal NKL', language: 'Mandarim', slug: 'chines', priceCents: 4700, comingSoon: false },
+  russo: { offerVariant: 'russian-ebook-sales-page', title: 'Russo para ganhar possibilidades | E-book Portal NKL', language: 'Russo', slug: 'russo', priceCents: 4700, comingSoon: false },
+  japones: { offerVariant: 'japanese-ebook-sales-page', title: 'Japonês para ganhar possibilidades | E-book Portal NKL', language: 'Japonês', slug: 'japones', priceCents: 4700, comingSoon: false },
+  coreano: { offerVariant: 'korean-ebook-sales-page', title: 'Coreano para ganhar possibilidades | E-book Portal NKL', language: 'Coreano', slug: 'coreano', priceCents: 4700, comingSoon: false },
+  arabe: { offerVariant: 'arabic-ebook-sales-page', title: 'Árabe para ganhar possibilidades | E-book Portal NKL', language: 'Árabe', slug: 'arabe', priceCents: 4700, comingSoon: false },
 } as const;
 
 export const ALL_LANGUAGE_OFFER_VARIANTS = [
@@ -73,6 +81,10 @@ export const ALL_LANGUAGE_OFFER_VARIANTS = [
   'german-ebook-sales-page',
   'spanish-ebook-sales-page',
   'mandarin-ebook-sales-page',
+  'russian-ebook-sales-page',
+  'japanese-ebook-sales-page',
+  'korean-ebook-sales-page',
+  'arabic-ebook-sales-page',
 ] as const;
 
 export const ALL_LANGUAGE_OFFER_VARIANTS_WITH_TIERS = [

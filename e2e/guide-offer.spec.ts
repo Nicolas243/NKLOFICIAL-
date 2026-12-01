@@ -155,4 +155,36 @@ test.describe('Oferta /guias/renda-extra (3 precos e checkout unificado)', () =>
       )
       .toBe(true);
   });
+
+  test('exibe timer real de 30 minutos e dobra todos os precos quando o prazo expira', async ({
+    page,
+  }) => {
+    await page.goto('/guias/renda-extra');
+    await expect(page.getByTestId('offer-countdown-banner')).toHaveAttribute('data-timer-phase', 'initial_discount');
+    await expect(page.getByTestId('offer-countdown-clock')).toContainText(/^(29|30):[0-5]\d$/u);
+
+    await page.evaluate(() => {
+      const expiredAt = Date.now() - 10_000;
+      window.localStorage.setItem(
+        'nkl_offer_timer_v1',
+        JSON.stringify({
+          startedAt: expiredAt - 30 * 60 * 1000,
+          expiresAt: expiredAt,
+          secondChanceEvaluated: true,
+          secondChanceGranted: false,
+          secondChanceExpiresAt: null,
+        }),
+      );
+      window.sessionStorage.setItem('nkl_offer_timer_session_v1', '1');
+    });
+
+    await page.reload();
+    await expect(page.getByTestId('offer-countdown-banner')).toHaveAttribute('data-timer-phase', 'expired_full_price');
+    await expect(page.getByTestId('offer-countdown-clock')).toHaveText('00:00');
+    await expect(page.locator('#guide-unified-checkout')).toContainText('R$ 38/mês');
+    await page.getByRole('button', { name: 'Escolher Kit Único (R$ 78)' }).click();
+    await expect(page.locator('#guide-unified-checkout')).toContainText('R$ 78,00');
+    await page.getByRole('button', { name: 'Garantir Passe Anual (R$ 198/ano)' }).click();
+    await expect(page.locator('#guide-unified-checkout')).toContainText('R$ 198/ano');
+  });
 });

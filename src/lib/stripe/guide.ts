@@ -28,6 +28,7 @@ type GuideCheckoutBase = {
   customerEmail?: string;
   selectedLanguage?: KitLanguageChoiceId;
   billingInterval?: GuideSubscriptionInterval;
+  priceMultiplier?: 1 | 2;
 };
 
 export function buildGuidePurchaseCheckoutParams({
@@ -40,6 +41,7 @@ export function buildGuidePurchaseCheckoutParams({
   overrideAmountCents,
   customerEmail,
   selectedLanguage,
+  priceMultiplier = 1,
 }: GuideCheckoutBase & { purchaseId: string }): CreateCheckoutSessionParams {
   const normalizedSiteUrl = siteUrl.replace(/\/$/, '');
   const successUrl = `${normalizedSiteUrl}/guias/renda-extra/sucesso?session_id={CHECKOUT_SESSION_ID}`;
@@ -99,6 +101,7 @@ export function buildGuidePurchaseCheckoutParams({
       ...(offerVariant ? { offer_variant: offerVariant } : {}),
       ...(productSlug ? { productSlug } : {}),
       ...(selectedLanguage ? { selected_language: selectedLanguage } : {}),
+      ...(priceMultiplier === 2 ? { price_multiplier: '2' } : {}),
       ...(discountPercent > 0 ? { loyaltyDiscountPercent: String(discountPercent) } : {}),
     },
     successUrl: guestAccessToken
@@ -116,12 +119,14 @@ export function buildGuideSubscriptionCheckoutParams({
   offerVariant,
   guestAccessToken,
   billingInterval = 'month',
+  priceMultiplier = 1,
 }: GuideCheckoutBase & {
   subscriptionId: string;
   payerEmail: string;
 }): CreateCheckoutSessionParams {
   const normalizedSiteUrl = siteUrl.replace(/\/$/, '');
   const plan = getGuideSubscriptionPlan(billingInterval);
+  const effectiveAmountCents = plan.amountCents * priceMultiplier;
   const successParams = new URLSearchParams({
     plan: billingInterval === 'year' ? 'annual' : 'subscription',
     subscription_id: subscriptionId,
@@ -135,9 +140,11 @@ export function buildGuideSubscriptionCheckoutParams({
     lineItems: [{
       price_data: {
         currency: 'brl',
-        product_data: { name: plan.title },
+        product_data: {
+          name: priceMultiplier === 2 ? `${plan.title} (Valor integral)` : plan.title,
+        },
         recurring: { interval: plan.interval },
-        unit_amount: plan.amountCents,
+        unit_amount: effectiveAmountCents,
       },
       quantity: 1,
     }],
@@ -145,6 +152,7 @@ export function buildGuideSubscriptionCheckoutParams({
       reference: `guide_subscription:${subscriptionId}`,
       ...(offerVariant ? { offer_variant: offerVariant } : {}),
       ...(billingInterval === 'year' ? { billing_interval: 'year' } : {}),
+      ...(priceMultiplier === 2 ? { price_multiplier: '2' } : {}),
     },
     successUrl: `${normalizedSiteUrl}/guias/renda-extra/sucesso?${successParams.toString()}`,
     cancelUrl: `${normalizedSiteUrl}/guias/renda-extra`,

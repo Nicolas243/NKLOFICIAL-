@@ -11,7 +11,11 @@ export type LanguagePlannerSlug =
   | 'frances'
   | 'alemao'
   | 'espanhol'
-  | 'chines';
+  | 'chines'
+  | 'russo'
+  | 'japones'
+  | 'coreano'
+  | 'arabe';
 
 type AgeGroupId = 'criancas' | 'jovens' | 'adultos' | 'maturidade';
 
@@ -98,6 +102,10 @@ const OTHER_LANGUAGE_LINKS: ReadonlyArray<{ slug: LanguagePlannerSlug; label: st
   { slug: 'alemao', label: 'Alemão', href: '/guias/alemao' },
   { slug: 'espanhol', label: 'Espanhol', href: '/guias/espanhol' },
   { slug: 'chines', label: 'Mandarim', href: '/guias/chines' },
+  { slug: 'russo', label: 'Russo', href: '/guias/russo' },
+  { slug: 'japones', label: 'Japonês', href: '/guias/japones' },
+  { slug: 'coreano', label: 'Coreano', href: '/guias/coreano' },
+  { slug: 'arabe', label: 'Árabe', href: '/guias/arabe' },
 ];
 
 function formatIcsLocalDateTime(date: Date): string {

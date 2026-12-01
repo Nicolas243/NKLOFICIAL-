@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Clock, ShieldCheck, Sparkles } from 'lucide-react';
 import { DecoyPricingGrid, type DecoyTierOption } from '@/components/sales/decoy-pricing-grid';
 import { trackBeginCheckout, trackOfferFunnelEvent } from '@/lib/analytics';
 import type { GuideResumeIntent } from '@/lib/auth/return-intent';
@@ -15,90 +15,130 @@ import {
   type GuidePageCtaVariant,
   type KitLanguageChoiceId,
 } from '@/lib/guide-offer';
+import {
+  INITIAL_OFFER_WINDOW_MS,
+  formatOfferCountdown,
+  loadOrInitializeOfferTimer,
+  resolveOfferTimerSnapshot,
+  type OfferPriceMultiplier,
+  type OfferTimerSnapshot,
+} from '@/lib/offer-timer';
 
 export type GuideOfferOptionId = 'complete' | 'subscription' | 'annual';
 
-const RENDA_EXTRA_THREE_OPTIONS: readonly DecoyTierOption<GuideOfferOptionId>[] = [
-  {
-    id: 'complete',
-    badge: 'Compra única',
-    name: 'Kit Início Rápido',
-    priceLabel: 'R$ 39',
-    compareAtLabel: 'R$ 97',
-    priceSuffix: 'pagamento único',
-    subtitle: 'Guia Financeiro de Renda Extra + Guia Prático de IA + 1 idioma à sua escolha em acesso imediato, sem mensalidade.',
-    valueBrl: INCOME_GUIDE_TIER_PRICES_CENTS.complete / 100,
-    ctaLabel: 'Escolher Kit Único (R$ 39)',
-    features: [
-      { label: 'Guia Financeiro de Renda Extra (5 arquivos + Raio-X)', included: true },
-      { label: 'Guia Prático de IA com prompts prontos para tarefas', included: true },
-      { label: '1 e-book de idioma à sua escolha (você escolhe abaixo)', included: true },
-      { label: 'Atualizações mensais de IA, prompts e novas plataformas', included: false },
-      { label: 'Todos os 6 idiomas atuais + próximos até 10 + Bússola IA', included: false },
-    ],
-  },
-  {
-    id: 'subscription',
-    badge: 'Mais vantajoso',
-    name: 'Clube NKL Renda Extra',
-    priceLabel: 'R$ 19',
-    compareAtLabel: 'R$ 39',
-    priceSuffix: '/mês',
-    subtitle: 'A mesma oferta completa pela metade do valor inicial: tudo liberado agora + atualizações mensais de IA e todos os idiomas.',
-    recommended: true,
-    valueBrl: GUIDE_SUBSCRIPTION_PRICE_CENTS / 100,
-    ctaLabel: 'Entrar no Clube por R$ 19/mês',
-    features: [
-      { label: 'Guia Financeiro de Renda Extra (5 arquivos + Raio-X)', included: true },
-      { label: 'Guia Prático de IA + atualizações mensais de ferramentas', included: true },
-      { label: 'Todos os 6 idiomas liberados (+ próximos até 10 idiomas)', included: true },
-      { label: 'Novas oportunidades verificadas e alertas prioritários', included: true },
-      { label: 'Cancele quando quiser · sem fidelidade', included: true },
-    ],
-  },
-  {
-    id: 'annual',
-    badge: 'Melhor economia · R$ 8,25/mês',
-    name: 'Passe Anual Clube NKL',
-    priceLabel: 'R$ 99',
-    compareAtLabel: 'R$ 228',
-    priceSuffix: '/ano',
-    subtitle: 'Economize R$ 129 frente ao plano mensal e leve 12 meses de Clube NKL + Bússola de Negócios IA liberada.',
-    valueBrl: GUIDE_ANNUAL_SUBSCRIPTION_PRICE_CENTS / 100,
-    ctaLabel: 'Garantir Passe Anual (R$ 99/ano)',
-    features: [
-      { label: 'Tudo do Clube NKL por 12 meses (Renda Extra + IA + Idiomas)', included: true },
-      { label: 'Bússola de Negócios IA liberada para escolher sua trilha', included: true },
-      { label: 'Todas as atualizações de IA e próximos idiomas até 10', included: true },
-      { label: 'Planilhas, checklists e templates prontos de execução', included: true },
-      { label: 'Equivale a R$ 8,25/mês (57% OFF sobre 12x R$ 19)', included: true },
-    ],
-  },
-];
+function buildComboOptions(
+  multiplier: OfferPriceMultiplier,
+): readonly DecoyTierOption<GuideOfferOptionId>[] {
+  const isFullPrice = multiplier === 2;
+  const kitBrl = (INCOME_GUIDE_TIER_PRICES_CENTS.complete * multiplier) / 100;
+  const monthlyBrl = (GUIDE_SUBSCRIPTION_PRICE_CENTS * multiplier) / 100;
+  const annualBrl = (GUIDE_ANNUAL_SUBSCRIPTION_PRICE_CENTS * multiplier) / 100;
+  const annualMonthlyEq = (annualBrl / 12).toFixed(2).replace('.', ',');
 
-const OPTION_SUMMARY_COPY: Record<
+  return [
+    {
+      id: 'complete',
+      badge: isFullPrice ? 'Valor integral · compra única' : 'Compra única',
+      name: 'Kit Início Rápido',
+      priceLabel: `R$ ${kitBrl}`,
+      compareAtLabel: isFullPrice ? undefined : 'R$ 78',
+      priceSuffix: 'pagamento único',
+      subtitle:
+        'Guia Financeiro de Renda Extra + Guia Prático de IA + 1 idioma à sua escolha dentre os 10 em acesso imediato.',
+      valueBrl: kitBrl,
+      ctaLabel: `Escolher Kit Único (R$ ${kitBrl})`,
+      features: [
+        { label: 'Guia Financeiro de Renda Extra (5 arquivos + Raio-X)', included: true },
+        { label: 'Guia Prático de IA com prompts prontos para tarefas', included: true },
+        { label: '1 e-book de idioma à sua escolha (dentre os 10 idiomas)', included: true },
+        { label: 'Atualizações mensais de IA, prompts e novas plataformas', included: false },
+        { label: 'Todos os 10 idiomas + Bússola de Negócios IA liberada', included: false },
+      ],
+    },
+    {
+      id: 'subscription',
+      badge: isFullPrice ? 'Valor integral · mensal' : 'Mais vantajoso · Combão',
+      name: 'Clube NKL Renda Extra',
+      priceLabel: `R$ ${monthlyBrl}`,
+      compareAtLabel: isFullPrice ? undefined : 'R$ 38',
+      priceSuffix: '/mês',
+      subtitle:
+        'O Combão completo do Portal NKL: Renda Extra + IA na Prática + todos os 10 idiomas com atualizações contínuas.',
+      recommended: true,
+      valueBrl: monthlyBrl,
+      ctaLabel: `Entrar no Clube por R$ ${monthlyBrl}/mês`,
+      features: [
+        { label: 'Guia Financeiro de Renda Extra (5 arquivos + Raio-X)', included: true },
+        { label: 'Curso + Estúdio IA na Prática com atualizações mensais', included: true },
+        { label: 'Todos os 10 idiomas liberados (Inglês a Árabe)', included: true },
+        { label: 'Novas oportunidades verificadas e alertas prioritários', included: true },
+        { label: 'Cancele quando quiser · sem fidelidade', included: true },
+      ],
+    },
+    {
+      id: 'annual',
+      badge: isFullPrice
+        ? `Valor integral · R$ ${annualMonthlyEq}/mês`
+        : `Melhor economia · R$ ${annualMonthlyEq}/mês`,
+      name: 'Passe Anual Clube NKL',
+      priceLabel: `R$ ${annualBrl}`,
+      compareAtLabel: isFullPrice ? undefined : 'R$ 198',
+      priceSuffix: '/ano',
+      subtitle:
+        '12 meses do Combão Clube NKL (Renda Extra + IA + 10 Idiomas) + Bússola de Negócios IA completa liberada.',
+      valueBrl: annualBrl,
+      ctaLabel: `Garantir Passe Anual (R$ ${annualBrl}/ano)`,
+      features: [
+        { label: 'Tudo do Clube NKL por 12 meses (Renda Extra + IA + 10 Idiomas)', included: true },
+        { label: 'Bússola de Negócios IA liberada para escolher sua trilha', included: true },
+        { label: 'Todas as atualizações de IA, prompts e plataformas', included: true },
+        { label: 'Planilhas, checklists e templates prontos de execução', included: true },
+        {
+          label: isFullPrice
+            ? `Valor integral anual (R$ ${annualMonthlyEq}/mês)`
+            : `Equivale a R$ ${annualMonthlyEq}/mês (57% OFF sobre 12x R$ 19)`,
+          included: true,
+        },
+      ],
+    },
+  ];
+}
+
+function buildOptionSummaryCopy(
+  multiplier: OfferPriceMultiplier,
+): Record<
   GuideOfferOptionId,
   { priceDisplay: string; compareAt: string | null; note: string; submitLabel: string }
-> = {
-  subscription: {
-    priceDisplay: 'R$ 19/mês',
-    compareAt: 'R$ 39',
-    note: 'assinatura mensal · cancele quando quiser',
-    submitLabel: 'Começar por R$ 19/mês',
-  },
-  complete: {
-    priceDisplay: 'R$ 39,00',
-    compareAt: 'R$ 97,00',
-    note: 'pagamento único · Guia + IA + 1 idioma',
-    submitLabel: 'Liberar Kit Início Rápido (R$ 39)',
-  },
-  annual: {
-    priceDisplay: 'R$ 99/ano',
-    compareAt: 'R$ 228/ano',
-    note: 'passe anual (R$ 8,25/mês) · Clube + Bússola IA',
-    submitLabel: 'Liberar Passe Anual (R$ 99/ano)',
-  },
-};
+> {
+  const isFullPrice = multiplier === 2;
+  const kitBrl = (INCOME_GUIDE_TIER_PRICES_CENTS.complete * multiplier) / 100;
+  const monthlyBrl = (GUIDE_SUBSCRIPTION_PRICE_CENTS * multiplier) / 100;
+  const annualBrl = (GUIDE_ANNUAL_SUBSCRIPTION_PRICE_CENTS * multiplier) / 100;
+  const annualMonthlyEq = (annualBrl / 12).toFixed(2).replace('.', ',');
+
+  return {
+    subscription: {
+      priceDisplay: `R$ ${monthlyBrl}/mês`,
+      compareAt: isFullPrice ? null : 'R$ 38/mês',
+      note: isFullPrice
+        ? 'assinatura mensal · valor integral'
+        : 'assinatura mensal · cancele quando quiser',
+      submitLabel: `Começar por R$ ${monthlyBrl}/mês`,
+    },
+    complete: {
+      priceDisplay: `R$ ${kitBrl},00`,
+      compareAt: isFullPrice ? null : 'R$ 78,00',
+      note: 'pagamento único · Guia + IA + 1 idioma',
+      submitLabel: `Liberar Kit Início Rápido (R$ ${kitBrl})`,
+    },
+    annual: {
+      priceDisplay: `R$ ${annualBrl}/ano`,
+      compareAt: isFullPrice ? null : 'R$ 198/ano',
+      note: `passe anual (R$ ${annualMonthlyEq}/mês) · Clube + Bússola IA`,
+      submitLabel: `Liberar Passe Anual (R$ ${annualBrl}/ano)`,
+    },
+  };
+}
 
 const STORAGE_KEY = 'nkl_guide_page_cta_variant_v1';
 const IMPRESSION_KEY_PREFIX = `${STORAGE_KEY}:impression:`;
@@ -110,6 +150,12 @@ type GuidePageOfferProps = {
   subscriptionOfferVariant?: string;
   resumeIntent?: GuideResumeIntent | null;
   forceFallback?: boolean;
+  eyebrow?: string;
+  heading?: string;
+  subheading?: string;
+  defaultLanguage?: KitLanguageChoiceId;
+  defaultOption?: GuideOfferOptionId;
+  prefillEmail?: string | null;
 };
 
 type CheckoutApiResponse = {
@@ -127,7 +173,7 @@ function readStoredVariant(): GuidePageCtaVariant | null {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     return GUIDE_PAGE_CTA_VARIANTS.some((variant) => variant.id === stored)
-      ? stored as GuidePageCtaVariant
+      ? (stored as GuidePageCtaVariant)
       : null;
   } catch {
     return null;
@@ -138,7 +184,10 @@ function persistVariant(variant: GuidePageCtaVariant): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, variant);
   } catch (error) {
-    console.error('[GUIDE_PAGE_CTA] Falha ao persistir variante:', error instanceof Error ? error.message : 'erro desconhecido');
+    console.error(
+      '[GUIDE_PAGE_CTA] Falha ao persistir variante:',
+      error instanceof Error ? error.message : 'erro desconhecido',
+    );
   }
 }
 
@@ -149,32 +198,67 @@ export function GuidePageOffer({
   subscriptionOfferVariant = 'sales-page:subscription',
   resumeIntent = null,
   forceFallback = false,
+  eyebrow = '1 única oferta · Combão Portal NKL',
+  heading = 'Escolha como você quer acessar o Combão Clube NKL',
+  subheading = 'Renda Extra + IA na Prática + 10 Idiomas + Bússola em uma única oferta: comece por R$ 19/mês com tudo liberado, leve o Kit Único por R$ 39 ou trave o Passe Anual por R$ 99/ano.',
+  defaultLanguage = 'ingles',
+  defaultOption,
+  prefillEmail = null,
 }: GuidePageOfferProps) {
   const [variantId, setVariantId] = useState<GuidePageCtaVariant | null>(initialVariant);
   const [selectedOption, setSelectedOption] = useState<GuideOfferOptionId>(
-    resumeIntent === 'purchase' ? 'complete' : 'subscription',
+    defaultOption ?? (resumeIntent === 'purchase' ? 'complete' : 'subscription'),
   );
   const [offerVerified, setOfferVerified] = useState<'checking' | 'approved' | 'unavailable'>('checking');
 
+  const [timerSnapshot, setTimerSnapshot] = useState<OfferTimerSnapshot>(() => ({
+    phase: 'initial_discount',
+    remainingMs: INITIAL_OFFER_WINDOW_MS,
+    priceMultiplier: 1,
+    state: {
+      startedAt: 0,
+      expiresAt: INITIAL_OFFER_WINDOW_MS,
+      secondChanceEvaluated: false,
+      secondChanceGranted: false,
+      secondChanceExpiresAt: null,
+    },
+  }));
+
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(prefillEmail ?? '');
   const [cpf, setCpf] = useState('');
-  const [selectedLanguage, setSelectedLanguage] = useState<KitLanguageChoiceId>('ingles');
+  const [selectedLanguage, setSelectedLanguage] = useState<KitLanguageChoiceId>(defaultLanguage);
   const [cpfConsentConfirmed, setCpfConsentConfirmed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const cpfInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    const initial = loadOrInitializeOfferTimer(Date.now());
+    const frame = window.requestAnimationFrame(() => setTimerSnapshot(initial));
+    const interval = window.setInterval(() => {
+      setTimerSnapshot((current) => {
+        if (current.state.startedAt === 0) return current;
+        return resolveOfferTimerSnapshot(current.state, Date.now(), { isNewVisit: false });
+      });
+    }, 1000);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearInterval(interval);
+    };
+  }, []);
+
   const variant = useMemo(
-    () => GUIDE_PAGE_CTA_VARIANTS.find((item) => item.id === variantId) ?? (
-      forceFallback
+    () =>
+      GUIDE_PAGE_CTA_VARIANTS.find((item) => item.id === variantId) ??
+      (forceFallback
         ? {
-            title: 'Guia Essencial Renda Extra 2027',
-            summary: 'Um pacote organizado para estudar oportunidades de renda extra com mais clareza, sem promessa de resultado.',
+            title: 'Clube NKL Renda Extra',
+            summary:
+              'Uma única oferta reunindo Renda Extra, Guia Prático de IA e os 10 Idiomas do Portal NKL.',
             ctaLabel: 'Começar por R$ 19/mês',
           }
-        : null
-    ),
+        : null),
     [forceFallback, variantId],
   );
 
@@ -184,7 +268,10 @@ export function GuidePageOffer({
       const payload: { verified?: boolean } = await response.json();
       setOfferVerified(response.ok && payload.verified ? 'approved' : 'unavailable');
     } catch (error) {
-      console.error('[GUIDE_OFFER] Falha ao verificar oferta:', error instanceof Error ? error.message : 'erro desconhecido');
+      console.error(
+        '[GUIDE_OFFER] Falha ao verificar oferta:',
+        error instanceof Error ? error.message : 'erro desconhecido',
+      );
       setOfferVerified('unavailable');
     }
   }, []);
@@ -233,7 +320,10 @@ export function GuidePageOffer({
         if (!cancelled) setVariantId(selected);
       } catch (error) {
         if (controller.signal.aborted || cancelled) return;
-        console.error('[GUIDE_PAGE_CTA] Falha ao escolher variante:', error instanceof Error ? error.message : 'erro desconhecido');
+        console.error(
+          '[GUIDE_PAGE_CTA] Falha ao escolher variante:',
+          error instanceof Error ? error.message : 'erro desconhecido',
+        );
         const fallback = randomVariant();
         persistVariant(fallback);
         if (!cancelled) setVariantId(fallback);
@@ -262,6 +352,10 @@ export function GuidePageOffer({
     trackOfferFunnelEvent(`guide-page-cta:${variantId}`, 'impression');
   }, [variantId]);
 
+  const priceMultiplier = timerSnapshot.priceMultiplier;
+  const comboOptions = useMemo(() => buildComboOptions(priceMultiplier), [priceMultiplier]);
+  const summaryCopyMap = useMemo(() => buildOptionSummaryCopy(priceMultiplier), [priceMultiplier]);
+
   if (variant === null) {
     return (
       <aside className="md:sticky md:top-20" aria-live="polite">
@@ -273,12 +367,13 @@ export function GuidePageOffer({
   }
 
   const offerVariant = variantId === null ? purchaseOfferVariant : `guide-page-cta:${variantId}`;
-  const activeOption = RENDA_EXTRA_THREE_OPTIONS.find((option) => option.id === selectedOption) ?? RENDA_EXTRA_THREE_OPTIONS[1]!;
-  const priceCopy = OPTION_SUMMARY_COPY[selectedOption];
+  const activeOption = comboOptions.find((option) => option.id === selectedOption) ?? comboOptions[1]!;
+  const priceCopy = summaryCopyMap[selectedOption];
   const isSubscription = selectedOption === 'subscription' || selectedOption === 'annual';
   const billingInterval: 'month' | 'year' = selectedOption === 'annual' ? 'year' : 'month';
   const resolvedSubscriptionOfferVariant = variantId === null ? subscriptionOfferVariant : offerVariant;
   const resolvedPurchaseOfferVariant = withOfferTier(offerVariant, 'complete');
+  const countdownText = formatOfferCountdown(timerSnapshot.remainingMs);
 
   async function handleCheckoutSubmit(): Promise<void> {
     setMessage(null);
@@ -302,6 +397,7 @@ export function GuidePageOffer({
         ? {
             offerVariant: resolvedSubscriptionOfferVariant,
             billingInterval,
+            priceMultiplier,
             cancelPath: typeof window !== 'undefined' ? window.location.pathname : '/guias/renda-extra',
             fullName,
             email,
@@ -312,6 +408,7 @@ export function GuidePageOffer({
             offerVariant: resolvedPurchaseOfferVariant,
             tier: 'complete',
             selectedLanguage,
+            priceMultiplier,
             cancelPath: typeof window !== 'undefined' ? window.location.pathname : '/guias/renda-extra',
             fullName,
             email,
@@ -328,10 +425,10 @@ export function GuidePageOffer({
       if (!response.ok || !payload.checkoutUrl) {
         setMessage(
           payload.message ??
-          payload.error ??
-          (isSubscription
-            ? 'Não foi possível iniciar a assinatura.'
-            : 'Não foi possível iniciar o checkout.'),
+            payload.error ??
+            (isSubscription
+              ? 'Não foi possível iniciar a assinatura.'
+              : 'Não foi possível iniciar o checkout.'),
         );
         return;
       }
@@ -349,12 +446,79 @@ export function GuidePageOffer({
 
   return (
     <div id={id} className="scroll-mt-24 space-y-6">
+      <div
+        data-testid="offer-countdown-banner"
+        data-timer-phase={timerSnapshot.phase}
+        className={`mx-auto flex flex-col items-start justify-between gap-3 rounded-2xl border px-5 py-4 sm:flex-row sm:items-center ${
+          timerSnapshot.phase === 'expired_full_price'
+            ? 'border-red-500/35 bg-red-500/10 text-red-950 dark:text-red-100'
+            : timerSnapshot.phase === 'second_chance_discount'
+              ? 'border-emerald-500/45 bg-emerald-500/10 text-emerald-950 dark:text-emerald-100'
+              : 'border-orange/45 bg-orange/10 text-foreground'
+        }`}
+      >
+        <div className="flex items-start gap-3">
+          {timerSnapshot.phase === 'second_chance_discount' ? (
+            <Sparkles size={20} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          ) : (
+            <Clock
+              size={20}
+              className={`mt-0.5 shrink-0 ${
+                timerSnapshot.phase === 'expired_full_price'
+                  ? 'text-red-600 dark:text-red-400'
+                  : 'text-orange'
+              }`}
+              aria-hidden="true"
+            />
+          )}
+          <div className="text-sm leading-snug">
+            {timerSnapshot.phase === 'expired_full_price' ? (
+              <>
+                <p className="font-bold">Janela promocional encerrada — valores integrais ativos (2x)</p>
+                <p className="mt-0.5 text-xs opacity-80">
+                  O desconto de 50% expirou após os 30 minutos. Os planos seguem disponíveis no valor integral (R$ 78 único, R$ 38/mês ou R$ 198/ano).
+                </p>
+              </>
+            ) : timerSnapshot.phase === 'second_chance_discount' ? (
+              <>
+                <p className="font-bold">Segunda chance liberada no seu retorno — 50% OFF reativado</p>
+                <p className="mt-0.5 text-xs opacity-80">
+                  Você recebeu uma última janela promocional antes dos valores voltarem definitivamente para o dobro.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="font-bold">Condição promocional de 50% OFF ativa nesta visita</p>
+                <p className="mt-0.5 text-xs opacity-80">
+                  Se o relógio zerar sem concluir, o desconto sai do ar e todos os planos passam para o valor integral (dobro).
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="shrink-0 rounded-xl border border-current/20 bg-background/80 px-4 py-2 text-center font-mono">
+          <span className="block text-[10px] font-bold uppercase tracking-[0.16em] opacity-70">
+            {timerSnapshot.phase === 'expired_full_price' ? 'Tempo esgotado' : 'Tempo restante'}
+          </span>
+          <span
+            data-testid="offer-countdown-clock"
+            className="text-2xl font-extrabold tabular-nums tracking-tight"
+          >
+            {countdownText}
+          </span>
+        </div>
+      </div>
+
       <DecoyPricingGrid
         funnel="renda-extra-guide"
-        eyebrow="1 única oferta · 3 níveis de entrega"
-        heading="Escolha como você quer acessar o Sistema NKL de Renda Extra"
-        subheading="Mesmo método de execução em todos os níveis: comece por R$ 19/mês com tudo liberado e atualizado, leve o Kit Único por R$ 39 ou trave o Passe Anual por R$ 99/ano."
-        options={RENDA_EXTRA_THREE_OPTIONS}
+        eyebrow={eyebrow}
+        heading={heading}
+        subheading={
+          priceMultiplier === 2
+            ? 'Exibindo os valores integrais do Combão Clube NKL (Renda Extra + IA na Prática + 10 Idiomas + Bússola IA).'
+            : subheading
+        }
+        options={comboOptions}
         selectedTier={selectedOption}
         onSelectTier={setSelectedOption}
         offerVariant={offerVariant}
@@ -454,7 +618,7 @@ export function GuidePageOffer({
           {selectedOption === 'complete' && (
             <div>
               <label htmlFor="guide-checkout-language" className="block text-xs font-bold uppercase tracking-[0.12em] text-foreground/70">
-                Idioma incluído no seu Kit Início Rápido
+                Idioma incluído no seu Kit Início Rápido (10 opções)
               </label>
               <select
                 id="guide-checkout-language"

@@ -22,17 +22,31 @@ import {
 const REQUIRED_HREFS = [
   '/musica/naipe_cordas',
   '/programas',
-  '/blog/aprender/ingles',
+  '/idiomas',
   '/ia',
   '/ofertas/pacote-renda-extra',
   '/ofertas/bussola-negocios',
   '/ofertas/ferramenta-ia',
   '/ofertas/curso-ia-pratica',
   '/ofertas/ebook-ingles',
+  '/guias/russo',
+  '/guias/japones',
+  '/guias/coreano',
+  '/guias/arabe',
   '/mural-de-parceiros',
 ] as const;
 
-const COMING_SOON_LANGUAGE_IDS = ['italiano', 'frances', 'alemao', 'espanhol', 'mandarim'] as const;
+const COMING_SOON_LANGUAGE_IDS = [
+  'italiano',
+  'frances',
+  'alemao',
+  'espanhol',
+  'mandarim',
+  'russo',
+  'japones',
+  'coreano',
+  'arabe',
+] as const;
 const EMOJI_PATTERN = /\p{Extended_Pictographic}/u;
 const BANNED_JARGON_PATTERN =
   /(mapa editorial|ecossistemas principais|plataforma multidisciplinar|ecossistema|diagn[oó]stico|produ[cç][aã]o editorial|arquitetura|solu[cç][oõ]es integradas)/iu;
@@ -148,16 +162,15 @@ test('all six language e-book cards are active', () => {
   }
 });
 
-test('languages card describes six languages and not seven', () => {
+test('languages card describes ten active languages', () => {
   const languages = PORTAL_AREA_CARDS.find((card) => card.id === 'idiomas');
   assert.ok(languages);
-  assert.doesNotMatch(languages.description, /mais cinco op/i);
-  assert.match(languages.description, /cinco idiomas/i);
+  assert.match(languages.description, /10 idiomas/i);
   const languageProducts = PORTAL_AREA_CARDS.filter(
     (card) => card.category === 'languages' && card.id !== 'idiomas',
   );
-  assert.equal(languageProducts.length, 6);
-  assert.equal(languages.meta, '6 idiomas');
+  assert.equal(languageProducts.length, 10);
+  assert.equal(languages.meta, '10 idiomas');
 });
 
 test('registry copy has no fixed earnings or guaranteed result promises', () => {

@@ -1,12 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AiOfferCheckout } from '@/components/ai/ai-offer-checkout';
 import { AdaptiveCtaLink } from '@/components/sales/adaptive-cta-link';
-import {
-  AI_ONE_TIME_PRICE_CENTS,
-  AI_SUBSCRIPTION_PRICE_CENTS,
-  AI_VIP_PRICE_CENTS,
-} from '@/lib/ai-product';
+import { GuidePageOffer } from '@/components/sales/guide-page-offer';
 import { getAiCourseModules } from '@/lib/ai-course';
 import { absoluteSiteUrl } from '@/lib/site';
 
@@ -200,68 +195,29 @@ export default function AiOfferPage() {
       </section>
 
       <section id="planos" className="mx-auto max-w-6xl scroll-mt-8 px-4 py-20 sm:px-6 md:py-28">
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-neon">Escolha seu ritmo</p>
+        <div className="mx-auto mb-10 max-w-3xl text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-neon">Oferta única · Combão Portal NKL</p>
           <h2 className="mt-4 font-playfair text-4xl font-bold md:text-6xl">Uma habilidade que continua valendo depois do primeiro prompt.</h2>
-          <p className="mt-5 leading-relaxed opacity-70">Comece com o acesso que faz sentido para você. Sem promessa de dinheiro fácil, sem prova social inventada e sem esconder o que ainda está em configuração.</p>
+          <p className="mt-5 leading-relaxed opacity-70">O curso e o Estúdio IA agora fazem parte do Combão Clube NKL: você leva IA na Prática + Guia de Renda Extra + os 10 Idiomas pelos mesmos 3 preços acessíveis.</p>
+          <ul className="mx-auto mt-6 grid max-w-2xl gap-2 text-left text-xs sm:grid-cols-2">
+            {includedItems.map((item) => (
+              <li key={item} className="flex gap-2">
+                <span className="text-neon">✓</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="mt-10 grid gap-5 lg:grid-cols-3 lg:items-stretch">
-          <article className="flex flex-col justify-between rounded-3xl border border-border bg-surface p-6 md:p-7">
-            <div>
-              <span className="inline-flex rounded-full border border-border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider opacity-75">Entrada recorrente</span>
-              <p className="mt-4 text-sm font-bold opacity-70">Assinatura Mensal Básica</p>
-              <p className="mt-2 font-playfair text-5xl font-bold">R$ {(AI_SUBSCRIPTION_PRICE_CENTS / 100).toFixed(0)}<span className="text-lg">/mês</span></p>
-              <p className="mt-3 text-sm leading-relaxed opacity-70">Para experimentar as aulas semanais enquanto mantiver a assinatura ativa, sem acesso vitalício nem outros guias do portal.</p>
-              <ul className="mt-6 space-y-3 text-xs leading-relaxed">
-                {includedItems.slice(0, 3).map((item) => <li key={item} className="flex gap-2.5"><span className="text-neon">✓</span>{item}</li>)}
-                <li className="flex gap-2.5 opacity-45 line-through"><span>×</span>Acesso vitalício sem mensalidade</li>
-                <li className="flex gap-2.5 opacity-45 line-through"><span>×</span>Demais produtos pagos do Portal NKL</li>
-              </ul>
-            </div>
-            <AiOfferCheckout
-              plan="subscription"
-              label="Assinar plano mensal (R$ 39/mês)"
-              helperText="Cobrança recorrente mensal via Stripe com cancelamento quando quiser."
-            />
-          </article>
-
-          <article className="relative flex flex-col justify-between rounded-3xl border-2 border-neon bg-income-surface p-6 shadow-[0_0_40px_rgba(190,255,0,0.08)] md:p-7">
-            <div>
-              <span className="inline-flex rounded-full bg-neon px-3 py-1 text-xs font-bold uppercase tracking-wider text-black">Mais escolhido</span>
-              <p className="mt-4 text-sm font-bold opacity-80">Acesso Completo Vitalício</p>
-              <p className="mt-2 font-playfair text-5xl font-bold">R$ {(AI_ONE_TIME_PRICE_CENTS / 100).toFixed(0)}</p>
-              <p className="mt-3 text-sm leading-relaxed opacity-75">Pagamento único sem mensalidade: destrave os 7 módulos, o Laboratório de Prompts e as futuras atualizações editoriais de IA.</p>
-              <ul className="mt-6 space-y-3 text-xs leading-relaxed">
-                {includedItems.map((item) => <li key={item} className="flex gap-2.5"><span className="text-neon">✓</span>{item}</li>)}
-                <li className="flex gap-2.5 font-semibold"><span className="text-neon">✓</span>Acesso vitalício em um único pagamento</li>
-                <li className="flex gap-2.5 opacity-45 line-through"><span>×</span>Bússola de Negócios, Pacote Renda Extra e Idiomas</li>
-              </ul>
-            </div>
-            <AiOfferCheckout
-              plan="one_time"
-              label="Garantir Acesso Vitalício (R$ 99)"
-              helperText="Pagamento único via Stripe. Acesso imediato e permanente."
-            />
-          </article>
-
-          <article className="flex flex-col justify-between rounded-3xl border border-orange/40 bg-surface p-6 md:p-7">
-            <div>
-              <span className="inline-flex rounded-full border border-orange/40 bg-orange/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-orange">Passe Total</span>
-              <p className="mt-4 text-sm font-bold opacity-80">Ecossistema Completo NKL</p>
-              <p className="mt-2 font-playfair text-5xl font-bold">R$ {(AI_VIP_PRICE_CENTS / 100).toFixed(0)}</p>
-              <p className="mt-3 text-sm leading-relaxed opacity-70">Para quem quer destravar de uma só vez tudo do curso de IA e mais todos os 6 produtos pagos do Portal NKL na conta.</p>
-              <ul className="mt-6 space-y-3 text-xs leading-relaxed">
-                {includedItems.map((item) => <li key={item} className="flex gap-2.5"><span className="text-orange">✓</span>{item}</li>)}
-                <li className="flex gap-2.5 font-semibold"><span className="text-orange">✓</span>Todos os 6 produtos pagos liberados na hora (Estúdio IA, Curso IA, Bússola, Renda Extra, Idiomas com IA e E-book Inglês)</li>
-              </ul>
-            </div>
-            <AiOfferCheckout
-              plan="vip"
-              label="Liberar Passe Total (R$ 397)"
-              helperText="Pagamento único via Stripe. Libera todos os SKUs em Minha Conta."
-            />
-          </article>
-        </div>
+        <GuidePageOffer
+          id="ia-combo-offer"
+          initialVariant={null}
+          purchaseOfferVariant="ia-offer-cta:0"
+          subscriptionOfferVariant="ia-offer-cta:0"
+          forceFallback
+          eyebrow="Combão Portal NKL · IA + Renda Extra + 10 Idiomas"
+          heading="Escolha seu plano para liberar IA na Prática + todo o ecossistema"
+          subheading="Comece por R$ 19/mês com IA na Prática, Renda Extra e todos os 10 idiomas liberados, leve o Kit Único por R$ 39 ou garanta o Passe Anual por R$ 99/ano."
+        />
       </section>
 
       <section className="mx-auto max-w-4xl px-4 pb-20 sm:px-6 md:pb-28">

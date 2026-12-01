@@ -68,13 +68,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteSiteUrl('/idiomas'), lastModified: staticLastModified, changeFrequency: 'weekly', priority: 0.9 },
     { url: absoluteSiteUrl('/sugerir'), lastModified: staticLastModified, changeFrequency: 'monthly', priority: 0.5 },
     { url: absoluteSiteUrl('/blog/aprender/ingles'), lastModified: staticLastModified, changeFrequency: 'weekly', priority: 0.8 },
-    ...['italiano', 'frances', 'alemao', 'espanhol', 'chines'].map((language) => ({
+    ...['italiano', 'frances', 'alemao', 'espanhol', 'chines', 'russo', 'japones', 'coreano', 'arabe'].map((language) => ({
       url: absoluteSiteUrl(`/blog/aprender/${language}`),
       lastModified: staticLastModified,
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     })),
-    ...['ingles', 'italiano', 'frances', 'alemao', 'espanhol', 'chines'].flatMap((language) => [
+    ...['ingles', 'italiano', 'frances', 'alemao', 'espanhol', 'chines', 'russo', 'japones', 'coreano', 'arabe'].flatMap((language) => [
       { url: absoluteSiteUrl(`/guias/${language}`), lastModified: staticLastModified, changeFrequency: 'monthly' as const, priority: 0.7 },
       { url: absoluteSiteUrl(`/guias/${language}/ebook`), lastModified: staticLastModified, changeFrequency: 'monthly' as const, priority: 0.6 },
     ]),

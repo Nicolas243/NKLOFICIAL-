@@ -6,7 +6,16 @@ import { LanguageDecoyOffer } from '@/components/sales/language-decoy-offer';
 import { absoluteSiteUrl } from '@/lib/site';
 import { getLanguageEbookByOffer } from '@/lib/guide-offer';
 
-export type LanguageGuideSlug = 'italiano' | 'frances' | 'alemao' | 'espanhol' | 'chines';
+export type LanguageGuideSlug =
+  | 'italiano'
+  | 'frances'
+  | 'alemao'
+  | 'espanhol'
+  | 'chines'
+  | 'russo'
+  | 'japones'
+  | 'coreano'
+  | 'arabe';
 
 const CONTENT: Record<LanguageGuideSlug, {
   offerVariant: string;
@@ -19,6 +28,10 @@ const CONTENT: Record<LanguageGuideSlug, {
   alemao: { offerVariant: 'german-ebook-sales-page', title: 'Alemão para ganhar possibilidades', description: 'Um guia claro para construir frases em alemão, reconhecer padrões e praticar com confiança mesmo começando do zero.', topics: ['pronúncia e combinações de letras', 'ordem das palavras e casos essenciais', 'vocabulário de rotina e carreira', 'diálogos profissionais contextualizados', 'plano de 90 dias', 'templates e prompts de correção'] },
   espanhol: { offerVariant: 'spanish-ebook-sales-page', title: 'Espanhol para ganhar possibilidades', description: 'Estude espanhol com frases naturais, diferenças importantes do português e prática orientada para situações do dia a dia.', topics: ['falsos cognatos e pronúncia', 'conversas de viagem e trabalho', 'gramática essencial sem excesso', 'role-plays de situações reais', 'plano de 90 dias', 'áudios, IA e modelos prontos'] },
   chines: { offerVariant: 'mandarin-ebook-sales-page', title: 'Mandarim para ganhar possibilidades', description: 'Comece no mandarim com pinyin, tons, caracteres essenciais e diálogos curtos que você consegue repetir e revisar.', topics: ['tons, pinyin e memorização', 'frases de apresentação e rotina', 'estrutura de perguntas e respostas', 'diálogos com contexto profissional', 'plano de 90 dias', 'áudio, IA e templates de prática'] },
+  russo: { offerVariant: 'russian-ebook-sales-page', title: 'Russo para ganhar possibilidades', description: 'Destrave o alfabeto cirílico em poucos dias e avance com frases reais para estudo, tecnologia, tradução e projetos internacionais.', topics: ['alfabeto cirílico e sons sem trauma', 'frases de apresentação, rotina e trabalho', 'casos essenciais em exemplos curtos', 'diálogos reais com transliteração guiada', 'plano de 90 dias com revisão espaçada', 'áudio, prompts de IA e checklists práticos'] },
+  japones: { offerVariant: 'japanese-ebook-sales-page', title: 'Japonês para ganhar possibilidades', description: 'Domine hiragana, katakana e estruturas naturais do japonês cotidiano com rotina de 15 minutos por dia e apoio de IA.', topics: ['hiragana, katakana e primeiros kanji', 'níveis de polidez no trabalho e dia a dia', 'partículas essenciais sem decoreba', 'diálogos de viagem, cultura e carreira', 'plano de 90 dias com metas curtas', 'áudio nativo, prompts de IA e exercícios'] },
+  coreano: { offerVariant: 'korean-ebook-sales-page', title: 'Coreano para ganhar possibilidades', description: 'Aprenda a ler hangul já na primeira semana e construa frases naturais para cultura, tecnologia, estudos e trabalho global.', topics: ['leitura completa do hangul em passos simples', 'frases do cotidiano e apresentações', 'partículas e verbos essenciais em contexto', 'diálogos reais com nível de formalidade', 'plano de 90 dias com revisões guiadas', 'áudio, IA de conversação e templates'] },
+  arabe: { offerVariant: 'arabic-ebook-sales-page', title: 'Árabe para ganhar possibilidades', description: 'Comece no árabe moderno padrão com leitura guiada da direita para a esquerda, transliteração clara e foco em comunicação prática.', topics: ['alfabeto árabe e conexões de letras', 'pronúncia guiada com transliteração', 'cumprimentos, rotina e negócios internacionais', 'estruturas essenciais de frases e perguntas', 'plano de 90 dias para celular', 'áudio, prompts de IA e prática diária'] },
 };
 
 export function getLanguageGuideMetadata(slug: LanguageGuideSlug): Metadata {

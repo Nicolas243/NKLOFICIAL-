@@ -57,7 +57,7 @@ export const PAID_PRODUCTS: readonly PaidProduct[] = [
     pwaThemeColor: '#0f1a2c',
     pwaIcon192: APP_ICONS.bussola[192],
     pwaIcon512: APP_ICONS.bussola[512],
-    priceLabel: 'R$ 39 em pagamento único',
+    priceLabel: 'A partir de R$ 19/mês no Clube NKL (ou R$ 39 único / R$ 99/ano)',
     billingNote: 'Liberação individual e imediata da Bússola de Negócios IA após confirmação.',
     hidePriceOnOfferPage: true,
     deliverables: [
@@ -94,7 +94,7 @@ export const PAID_PRODUCTS: readonly PaidProduct[] = [
     pwaThemeColor: '#13254a',
     pwaIcon192: APP_ICONS.ferramentaIa[192],
     pwaIcon512: APP_ICONS.ferramentaIa[512],
-    priceLabel: 'R$ 99 acesso completo ou R$ 39/mês',
+    priceLabel: 'A partir de R$ 19/mês no Clube NKL (ou R$ 39 único / R$ 99/ano)',
     billingNote: 'Acesso individual ao Estúdio IA e aplicativo dedicado no celular.',
     deliverables: [
       'Playbooks editáveis em português para trabalho, estudo e criação',
@@ -123,7 +123,7 @@ export const PAID_PRODUCTS: readonly PaidProduct[] = [
     toolRoute: '/app/pacote-idiomas-ia',
     checkoutRoute: '/ofertas/pacote-idiomas-ia/checkout',
     hasStandalonePwa: false,
-    priceLabel: 'R$ 47 em pagamento único',
+    priceLabel: 'A partir de R$ 19/mês no Clube NKL (ou R$ 39 único / R$ 99/ano)',
     billingNote: 'Pacote digital entregue na sua área do membro com acesso vitalício aos arquivos.',
     deliverables: [
       'E-book completo de Inglês na Prática (100 lições e 500 exemplos coloridos para celular)',
@@ -152,7 +152,7 @@ export const PAID_PRODUCTS: readonly PaidProduct[] = [
     toolRoute: '/app/pacote-renda-extra',
     checkoutRoute: '/ofertas/pacote-renda-extra/checkout',
     hasStandalonePwa: false,
-    priceLabel: 'R$ 39 em pagamento único',
+    priceLabel: 'A partir de R$ 19/mês no Clube NKL (ou R$ 39 único / R$ 99/ano)',
     billingNote: 'Conjunto completo de guias e planilhas liberado na sua área do membro.',
     deliverables: [
       'Guia Essencial Renda Extra 2027 e cadernos práticos complementares',
@@ -181,7 +181,7 @@ export const PAID_PRODUCTS: readonly PaidProduct[] = [
     toolRoute: '/app/ebook-ingles',
     checkoutRoute: '/ofertas/ebook-ingles/checkout',
     hasStandalonePwa: false,
-    priceLabel: 'R$ 47 em pagamento único',
+    priceLabel: 'A partir de R$ 19/mês no Clube NKL (ou R$ 39 único / R$ 99/ano)',
     billingNote: 'Liberação individual do E-book Inglês na sua conta após confirmação.',
     deliverables: [
       '100 lições curtas e 500 exemplos coloridos para leitura confortável no celular',
@@ -210,7 +210,7 @@ export const PAID_PRODUCTS: readonly PaidProduct[] = [
     toolRoute: '/app/curso-ia-pratica',
     checkoutRoute: '/ofertas/curso-ia-pratica/checkout',
     hasStandalonePwa: false,
-    priceLabel: 'R$ 99 acesso avulso ou R$ 39/mês',
+    priceLabel: 'A partir de R$ 19/mês no Clube NKL (ou R$ 39 único / R$ 99/ano)',
     billingNote: 'Acesso aos 7 módulos e acompanhamento do seu progresso na conta.',
     deliverables: [
       '7 módulos passo a passo em português sem termos complicados',

@@ -5,14 +5,24 @@ import { AdaptiveCtaLink } from '@/components/sales/adaptive-cta-link';
 import { absoluteSiteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Idiomas com IA — 6 Trilhas Práticas',
+  title: 'Idiomas com IA — 10 Trilhas Práticas',
   description:
-    'Escolha seu idioma (Inglês, Italiano, Francês, Alemão, Espanhol ou Mandarim), pratique gratuitamente com áudio e IA ou leve o pacote completo com desconto progressivo.',
+    'Escolha seu idioma (Inglês, Espanhol, Italiano, Francês, Alemão, Mandarim, Russo, Japonês, Coreano ou Árabe), pratique gratuitamente com áudio e IA ou libere os 10 idiomas no Combão Clube NKL.',
   alternates: { canonical: absoluteSiteUrl('/idiomas') },
 };
 
 type LanguageHubCard = {
-  slug: 'ingles' | 'italiano' | 'frances' | 'alemao' | 'espanhol' | 'chines';
+  slug:
+    | 'ingles'
+    | 'italiano'
+    | 'frances'
+    | 'alemao'
+    | 'espanhol'
+    | 'chines'
+    | 'russo'
+    | 'japones'
+    | 'coreano'
+    | 'arabe';
   name: string;
   nativeName: string;
   badge: string;
@@ -89,6 +99,50 @@ const LANGUAGE_CARDS: readonly LanguageHubCard[] = [
     image: '/images/areas/idioma-chines.jpg',
     alt: 'Capa do guia de Mandarim com IA',
   },
+  {
+    slug: 'russo',
+    name: 'Russo',
+    nativeName: 'Русский',
+    badge: 'Cirílico sem trauma · 100 lições',
+    summary:
+      'Domine o alfabeto cirílico nos primeiros dias e avance com frases reais para tecnologia, tradução e projetos remotos.',
+    highlight: 'Diferencial raro em pesquisa, engenharia e projetos internacionais.',
+    image: '/images/areas/idioma-russo.jpg',
+    alt: 'Capa do guia de Russo com IA',
+  },
+  {
+    slug: 'japones',
+    name: 'Japonês',
+    nativeName: '日本語',
+    badge: 'Hiragana + Katakana · 100 lições',
+    summary:
+      'Saia do romaji rápido com partículas em contexto, níveis de polidez e diálogos naturais para cultura e carreira.',
+    highlight: 'Rotina leve de 15 minutos por dia com apoio de IA e leitura graduada.',
+    image: '/images/areas/idioma-japones.jpg',
+    alt: 'Capa do guia de Japonês com IA',
+  },
+  {
+    slug: 'coreano',
+    name: 'Coreano',
+    nativeName: '한국어',
+    badge: 'Hangul na 1ª semana · 100 lições',
+    summary:
+      'Aprenda o alfabeto lógico hangul em blocos simples e destrave conversas cotidianas, tecnologia e cultura coreana.',
+    highlight: 'Leitura fluida em poucos dias com prática guiada por áudio e IA.',
+    image: '/images/areas/idioma-coreano.jpg',
+    alt: 'Capa do guia de Coreano com IA',
+  },
+  {
+    slug: 'arabe',
+    name: 'Árabe',
+    nativeName: 'العربية',
+    badge: 'Leitura guiada · 100 lições',
+    summary:
+      'Comece no árabe moderno padrão da direita para a esquerda com transliteração clara e foco em comunicação prática.',
+    highlight: 'Abre portas em negócios internacionais, tradução e mercados em expansão.',
+    image: '/images/areas/idioma-arabe.jpg',
+    alt: 'Capa do guia de Árabe com IA',
+  },
 ];
 
 export default function LanguagesHubPage() {
@@ -102,19 +156,18 @@ export default function LanguagesHubPage() {
           Escolha o idioma e comece ainda hoje — no guia gratuito ou no pacote completo.
         </h1>
         <p className="mt-5 max-w-3xl text-base leading-relaxed text-foreground/75 md:text-lg">
-          Cada idioma reúne trilha gratuita com 90 dias de estudo, exemplos traduzidos em cores por contexto,
-          guia de inteligência artificial adaptado por idade (crianças, jovens, adultos e 55+) e desconto progressivo automático:
-          <strong className="text-foreground"> 30% OFF no 2º idioma</strong> e{' '}
-          <strong className="text-foreground">50% OFF a partir do 3º</strong>.
+          São <strong className="text-foreground">10 idiomas completos</strong> reunindo trilha gratuita de 90 dias, exemplos traduzidos em cores por contexto,
+          guia de inteligência artificial adaptado por idade (crianças, jovens, adultos e 55+) e acesso unificado no{' '}
+          <strong className="text-foreground">Combão Clube NKL (R$ 19/mês com todos os 10 idiomas, R$ 39 único com 1 idioma ou R$ 99/ano)</strong>.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
           <AdaptiveCtaLink
             experiment="languages-hub-cta"
-            href="/guias/ingles#checkout"
+            href="/guias/renda-extra#guide-offer"
             variants={[
-              { id: '0', label: 'Começar pelo Inglês + Passaporte 6 Idiomas' },
-              { id: '1', label: 'Desbloquear Inglês com tradução por cores' },
-              { id: '2', label: 'Ver opções de E-books (a partir de R$ 27)' },
+              { id: '0', label: 'Liberar os 10 Idiomas no Clube NKL (R$ 19/mês)' },
+              { id: '1', label: 'Quero o Combão 10 Idiomas + IA + Renda Extra' },
+              { id: '2', label: 'Começar hoje (Kit R$ 39 ou Clube R$ 19/mês)' },
             ]}
             className="inline-flex min-h-12 items-center justify-center rounded-xl bg-orange px-6 py-3 text-sm font-bold text-white transition hover:bg-orange-dark"
           />

@@ -29,6 +29,7 @@ const requestSchema = z.object({
   cancelPath: z.string().trim().max(300).optional(),
   offerVariant: z.string().trim().max(64).regex(/^[a-z0-9:-]+$/i).optional(),
   billingInterval: z.enum(['month', 'year']).optional().default('month'),
+  priceMultiplier: z.union([z.literal(1), z.literal(2)]).optional().default(1),
   fullName: z.string().trim().max(160).optional(),
   email: z.string().trim().max(320).optional(),
   cpf: z.string().trim().min(11).max(18),
@@ -81,7 +82,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     const validatedProductSlug: ProductSlug | undefined = rawProductSlug;
 
     const billingInterval = parsedBody.data.billingInterval;
+    const priceMultiplier = parsedBody.data.priceMultiplier;
     const subscriptionPlan = getGuideSubscriptionPlan(billingInterval);
+    const effectiveAmountCents = subscriptionPlan.amountCents * priceMultiplier;
 
     const subscriptionId = crypto.randomUUID();
     const externalReference = `${SUBSCRIPTION_REFERENCE_PREFIX}${subscriptionId}`;
@@ -95,7 +98,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       id: subscriptionId,
       externalReference,
       userId: usesAuthenticatedProfile ? user?.id ?? null : null,
-      amountCents: subscriptionPlan.amountCents,
+      amountCents: effectiveAmountCents,
       offerVariant: offerVariant ?? undefined,
       email: guestData.email,
       guestFullName: guestData.fullName,
@@ -119,6 +122,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       offerVariant: offerVariant ?? undefined,
       guestAccessToken: access.token,
       billingInterval,
+      priceMultiplier,
     });
     const cancelUrl = resolveSafeCheckoutCancelUrl({
       siteUrl: env.NEXT_PUBLIC_SITE_URL,

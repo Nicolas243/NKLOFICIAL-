@@ -17,6 +17,10 @@ const LANGUAGE_EBOOK_OFFER_VARIANTS = [
   'german-ebook-sales-page',
   'spanish-ebook-sales-page',
   'mandarin-ebook-sales-page',
+  'russian-ebook-sales-page',
+  'japanese-ebook-sales-page',
+  'korean-ebook-sales-page',
+  'arabic-ebook-sales-page',
 ] as const;
 
 export type OfferExperimentName =
