@@ -13,6 +13,10 @@ export const GUIDE_ASSET_IDS = [
   'alemao-para-ganhar-possibilidades',
   'espanhol-para-ganhar-possibilidades',
   'mandarim-para-ganhar-possibilidades',
+  'russo-para-ganhar-possibilidades',
+  'japones-para-ganhar-possibilidades',
+  'coreano-para-ganhar-possibilidades',
+  'arabe-para-ganhar-possibilidades',
   'guia-essencial-renda-extra-2027',
   'escudo-black-friday',
   'dinheiro-para-ontem',
@@ -44,6 +48,10 @@ export const GUIDE_ASSETS: readonly GuideAsset[] = [
     ['alemao-para-ganhar-possibilidades', 'alemao-para-ganhar-possibilidades.pdf', 'alemao', 'E-book Alemão para ganhar possibilidades'],
     ['espanhol-para-ganhar-possibilidades', 'espanhol-para-ganhar-possibilidades.pdf', 'espanhol', 'E-book Espanhol para ganhar possibilidades'],
     ['mandarim-para-ganhar-possibilidades', 'chines-para-ganhar-possibilidades.pdf', 'chines', 'E-book Mandarim para ganhar possibilidades'],
+    ['russo-para-ganhar-possibilidades', 'russo-para-ganhar-possibilidades.pdf', 'russo', 'E-book Russo para ganhar possibilidades'],
+    ['japones-para-ganhar-possibilidades', 'japones-para-ganhar-possibilidades.pdf', 'japones', 'E-book Japonês para ganhar possibilidades'],
+    ['coreano-para-ganhar-possibilidades', 'coreano-para-ganhar-possibilidades.pdf', 'coreano', 'E-book Coreano para ganhar possibilidades'],
+    ['arabe-para-ganhar-possibilidades', 'arabe-para-ganhar-possibilidades.pdf', 'arabe', 'E-book Árabe para ganhar possibilidades'],
   ] as const).map(([id, filename, slug, label]) => ({
     id,
     filename,
@@ -93,10 +101,22 @@ export function getGuideAssetsForOffer(offerVariant: string | null | undefined):
   const isVipTier = Boolean(offerVariant?.endsWith(':vip'));
   const baseOffer = offerVariant?.replace(/:(essential|vip)$/u, '');
 
+  const languageAssetPrefixMap: Record<string, string> = {
+    italian: 'italiano',
+    french: 'frances',
+    german: 'alemao',
+    spanish: 'espanhol',
+    mandarin: 'mandarim',
+    russian: 'russo',
+    japanese: 'japones',
+    korean: 'coreano',
+    arabic: 'arabe',
+  };
+
   if (isVipTier) {
     if (
       baseOffer === 'english-ebook-sales-page'
-      || ['italian', 'french', 'german', 'spanish', 'mandarin'].includes(baseOffer?.replace(/-ebook-sales-page$/u, '') ?? '')
+      || Boolean(languageAssetPrefixMap[baseOffer?.replace(/-ebook-sales-page$/u, '') ?? ''])
     ) {
       return GUIDE_ASSETS.filter((asset) =>
         asset.id === 'ingles-para-ganhar-dinheiro'
@@ -110,9 +130,9 @@ export function getGuideAssetsForOffer(offerVariant: string | null | undefined):
   if (baseOffer === 'english-ebook-sales-page') {
     return GUIDE_ASSETS.filter((asset) => asset.id === 'ingles-para-ganhar-dinheiro');
   }
-  const languageAsset = baseOffer?.replace(/-ebook-sales-page$/u, '');
-  if (languageAsset && ['italian', 'french', 'german', 'spanish', 'mandarin'].includes(languageAsset)) {
-    const assetPrefix = languageAsset === 'italian' ? 'italiano' : languageAsset === 'french' ? 'frances' : languageAsset === 'german' ? 'alemao' : languageAsset === 'spanish' ? 'espanhol' : 'mandarim';
+  const languageAsset = baseOffer?.replace(/-ebook-sales-page$/u, '') ?? '';
+  const assetPrefix = languageAssetPrefixMap[languageAsset];
+  if (assetPrefix) {
     return GUIDE_ASSETS.filter((asset) => asset.id === `${assetPrefix}-para-ganhar-possibilidades`);
   }
 

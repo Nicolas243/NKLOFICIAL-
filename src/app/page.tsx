@@ -14,7 +14,7 @@ import { PortalTrackPriorityBanner } from '@/components/home/portal-track-priori
 import { PortalTrackSelector } from '@/components/home/portal-track-selector';
 import { PortalWayfindingBar } from '@/components/home/portal-wayfinding-bar';
 import { PortalHomeGrid } from '@/components/portal-home-grid';
-import { PortalHomeParallax } from '@/components/portal-home-parallax';
+import { PortalHomeParallaxDeferred } from '@/components/home/portal-home-parallax-deferred';
 import { PORTAL_AREA_CARDS, getValidPortalAreaCards } from '@/lib/portal-areas';
 import { absoluteSiteUrl } from '@/lib/site';
 
@@ -102,7 +102,7 @@ export default function HomePage() {
 
   return (
     <div className="portal-home-shell">
-      <PortalHomeParallax />
+      <PortalHomeParallaxDeferred />
 
       <div className="portal-home-container">
         <PortalWayfindingBar />

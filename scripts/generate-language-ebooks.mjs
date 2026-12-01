@@ -26,9 +26,29 @@ const languages = {
     pairs: [['Quiero aprender.', 'Eu quero aprender.'], ['¿Puedo hacer una pregunta?', 'Posso fazer uma pergunta?'], ['Estudio cada día.', 'Eu estudo todos os dias.'], ['Necesito ayuda.', 'Eu preciso de ajuda.'], ['¿Puedes repetir, por favor?', 'Você pode repetir, por favor.']],
   },
   chines: {
-    name: 'Mandarim', slug: 'chines', title: 'Mandarim para ganhar possibilidades', audio: 'mandarin',
+    name: 'Mandarim', slug: 'chines', title: 'Mandarim para ganhar possibilidades', audio: 'chinese',
     topics: ['Começar com confiança', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
     pairs: [['我想学习。', 'Eu quero aprender.'], ['我可以问一个问题吗？', 'Posso fazer uma pergunta?'], ['我每天学习。', 'Eu estudo todos os dias.'], ['我需要帮助。', 'Eu preciso de ajuda.'], ['请再说一遍，好吗？', 'Você pode repetir, por favor.']],
+  },
+  russo: {
+    name: 'Russo', slug: 'russo', title: 'Russo para ganhar possibilidades', audio: 'russian',
+    topics: ['Alfabeto cirílico', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
+    pairs: [['Я хочу учиться.', 'Eu quero aprender.'], ['Могу я задать вопрос?', 'Posso fazer uma pergunta?'], ['Я учусь каждый день.', 'Eu estudo todos os dias.'], ['Мне нужна помощь.', 'Eu preciso de ajuda.'], ['Повторите, пожалуйста.', 'Você pode repetir, por favor.']],
+  },
+  japones: {
+    name: 'Japonês', slug: 'japones', title: 'Japonês para ganhar possibilidades', audio: 'japanese',
+    topics: ['Hiragana e katakana', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
+    pairs: [['日本語を学びたいです。', 'Eu quero aprender japonês.'], ['質問してもいいですか？', 'Posso fazer uma pergunta?'], ['毎日勉強します。', 'Eu estudo todos os dias.'], ['助けが必要です。', 'Eu preciso de ajuda.'], ['もう一度言ってください。', 'Você pode repetir, por favor.']],
+  },
+  coreano: {
+    name: 'Coreano', slug: 'coreano', title: 'Coreano para ganhar possibilidades', audio: 'korean',
+    topics: ['Alfabeto hangul', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
+    pairs: [['한국어를 배우고 싶어요.', 'Eu quero aprender coreano.'], ['질문해도 될까요?', 'Posso fazer uma pergunta?'], ['매일 공부해요.', 'Eu estudo todos os dias.'], ['도움이 필요해요.', 'Eu preciso de ajuda.'], ['다시 말해 주세요.', 'Você pode repetir, por favor.']],
+  },
+  arabe: {
+    name: 'Árabe', slug: 'arabe', title: 'Árabe para ganhar possibilidades', audio: 'arabic',
+    topics: ['Alfabeto árabe', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
+    pairs: [['أريد أن أتعلم.', 'Eu quero aprender.'], ['هل يمكنني طرح سؤال؟', 'Posso fazer uma pergunta?'], ['أدرس كل يوم.', 'Eu estudo todos os dias.'], ['أحتاج إلى مساعدة.', 'Eu preciso de ajuda.'], ['هل يمكنك التكرار من فضلك؟', 'Você pode repetir, por favor.']],
   },
 };
 
@@ -63,8 +83,14 @@ async function pdfFor(language) {
   }
 }
 
+const onlyIndex = process.argv.indexOf('--only');
+const onlySlugs = onlyIndex !== -1 && process.argv[onlyIndex + 1]
+  ? new Set(process.argv[onlyIndex + 1].split(',').map((item) => item.trim()).filter(Boolean))
+  : null;
+
 await mkdir(outputDir, { recursive: true });
 for (const language of Object.values(languages)) {
+  if (onlySlugs && !onlySlugs.has(language.slug)) continue;
   const base = `${language.slug}-para-ganhar-possibilidades`;
   await writeFile(path.join(outputDir, `${base}.html`), htmlFor(language), 'utf8');
   await writeFile(path.join(outputDir, `${base}.pdf`), await pdfFor(language));
