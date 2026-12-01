@@ -53,10 +53,11 @@ export const STRIPE_CATALOG_SPEC = [
   },
   {
     key: 'guias-assinatura',
-    name: 'Guias para Liberdade Financeira NKL',
-    description: 'Assinatura mensal contínua dos guias e atualizações financeiras NKL.',
+    name: 'Clube NKL Renda Extra',
+    description: 'Assinatura do Clube NKL (Renda Extra + IA + Idiomas) com opção mensal e passe anual.',
     prices: [
-      { priceKey: 'guias-assinatura:monthly', unitAmount: 1900, recurring: { interval: 'month' }, nickname: 'Guias para Liberdade Financeira — Mensal' },
+      { priceKey: 'guias-assinatura:monthly', unitAmount: 1900, recurring: { interval: 'month' }, nickname: 'Clube NKL Renda Extra — Mensal (R$ 19/mês)' },
+      { priceKey: 'guias-assinatura:annual', unitAmount: 9900, recurring: { interval: 'year' }, nickname: 'Passe Anual Clube NKL — Anual (R$ 99/ano)' },
     ],
   },
   {

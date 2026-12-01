@@ -2,13 +2,18 @@
 id: decisionsLog
 tags: [adr, decisoes, descartes, historico]
 links: [projectBrief, techContext, systemPatterns, activeContext]
-updated: 2026-11-28
+updated: 2026-12-01
 ---
 
 # Decisions Log - ADRs Concisos
 
 Formato fixo de 3 linhas por entrada: Decisao / Motivo / Descartado. Entradas mais
 recentes no topo. Contexto: [[systemPatterns]], [[techContext]], [[projectBrief]].
+
+## ADR-032 (2026-12-01) Oferta Única Clube NKL em 3 Níveis (`R$ 39` / `R$ 19/mês` / `R$ 99/ano`) + Entitlements Automáticos
+- Decisao: unificar `/guias/renda-extra` em 1 única oferta baseada no mecanismo de 3 passos (Trilha validada + Guia de IA + Idioma aplicado) com 3 níveis acessíveis (`Kit Início Rápido` `R$ 39` único + seletor `selectedLanguage`, `Clube NKL Renda Extra` `R$ 19/mês` e `Passe Anual Clube NKL` `R$ 99/ano`), adicionando `billingInterval: 'month' | 'year'` no endpoint `create-guide-subscription` e concedendo/revogando `user_entitlements` automaticamente no `processGuideSubscription` (`webhook.ts`).
+- Motivo: concentrar conversão em uma oferta clara de ticket acessível com recorrência forte (`R$ 19/mês`) e âncora anual realista (`R$ 99/ano` = `R$ 8,25/mês`), garantindo que assinantes logados recebam imediatamente no portal todos os módulos prometidos (Renda Extra, IA, Idiomas e Bússola IA no anual).
+- Descartado: manter âncora alta de `R$ 247` desconectada do público de renda extra ou cobrar `R$ 99/mês` sem entrega de consultoria individual.
 
 ## ADR-031 (2026-11-28) Cursos Hotmart Extensíveis, RouteProgressBar sem Intersticial e Saneamento do Catálogo (62 Oportunidades)
 - Decisao: centralizar cursos recomendados em `src/lib/partner-program-courses.ts` (botão `Melhor curso disto` ao lado de `Ver vídeo`, iniciado com `trafego-pago-negocios-locais` -> Hotmart), adotar `RouteProgressBar` global (`3px` no topo) para feedback instantâneo entre páginas em vez de página intermediária de redirecionamento, publicar `public/.well-known/brave-rewards-verification.txt` intacto, remover `repocket` (substituído por `grass` em `honeygain-vs-grass`) e expandir o catálogo com `babel-audio`, `grass` e 4 oportunidades validadas dos salvos do Instagram.

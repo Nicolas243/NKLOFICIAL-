@@ -33,6 +33,7 @@ const checkoutSchema = z.object({
   cancelPath: z.string().trim().max(300).optional(),
   offerVariant: z.string().trim().max(64).regex(/^[a-z0-9:-]+$/i).optional(),
   tier: z.enum(['essential', 'complete', 'vip']).optional(),
+  selectedLanguage: z.enum(['ingles', 'espanhol', 'italiano', 'frances', 'alemao', 'chines']).optional(),
   fullName: z.string().trim().max(160).optional(),
   email: z.string().trim().max(320).optional(),
   cpf: z.string().trim().min(11).max(18),
@@ -157,6 +158,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       discountPercent,
       overrideAmountCents: amountCents,
       customerEmail: guestData.email,
+      selectedLanguage: parsedBody.data.selectedLanguage,
     });
     const cancelUrl = resolveSafeCheckoutCancelUrl({
       siteUrl: env.NEXT_PUBLIC_SITE_URL,

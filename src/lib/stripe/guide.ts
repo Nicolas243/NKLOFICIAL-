@@ -4,15 +4,17 @@ import {
   ENGLISH_EBOOK_PRICE_CENTS,
   ENGLISH_EBOOK_TITLE,
   GUIDE_PRICE_CENTS,
-  GUIDE_SUBSCRIPTION_PRICE_CENTS,
-  GUIDE_SUBSCRIPTION_TITLE,
   GUIDE_TITLE,
   INCOME_GUIDE_TIER_PRICES_CENTS,
+  KIT_LANGUAGE_CHOICES,
   LANGUAGE_EBOOK_TIER_PRICES_CENTS,
   extractOfferTier,
   getGuideCancelPath,
+  getGuideSubscriptionPlan,
   getLanguageEbookByOffer,
   stripOfferTier,
+  type GuideSubscriptionInterval,
+  type KitLanguageChoiceId,
 } from '@/lib/guide-offer';
 import type { CreateCheckoutSessionParams } from './checkout';
 
@@ -24,6 +26,8 @@ type GuideCheckoutBase = {
   discountPercent?: 0 | 30 | 50;
   overrideAmountCents?: number;
   customerEmail?: string;
+  selectedLanguage?: KitLanguageChoiceId;
+  billingInterval?: GuideSubscriptionInterval;
 };
 
 export function buildGuidePurchaseCheckoutParams({
@@ -35,6 +39,7 @@ export function buildGuidePurchaseCheckoutParams({
   discountPercent = 0,
   overrideAmountCents,
   customerEmail,
+  selectedLanguage,
 }: GuideCheckoutBase & { purchaseId: string }): CreateCheckoutSessionParams {
   const normalizedSiteUrl = siteUrl.replace(/\/$/, '');
   const successUrl = `${normalizedSiteUrl}/guias/renda-extra/sucesso?session_id={CHECKOUT_SESSION_ID}`;
@@ -65,12 +70,17 @@ export function buildGuidePurchaseCheckoutParams({
     typeof overrideAmountCents === 'number' && Number.isInteger(overrideAmountCents) && overrideAmountCents > 0
       ? overrideAmountCents
       : baseUnitAmount;
+  const chosenLanguageLabel = selectedLanguage
+    ? KIT_LANGUAGE_CHOICES.find((item) => item.id === selectedLanguage)?.label
+    : undefined;
   const loyaltyDescription =
     discountPercent === 30
       ? 'Desconto fidelidade automático: 30% OFF (2º idioma)'
       : discountPercent === 50
         ? 'Desconto fidelidade automático: 50% OFF (3º+ idioma)'
-        : undefined;
+        : chosenLanguageLabel
+          ? `Idioma escolhido incluído no kit: ${chosenLanguageLabel}`
+          : undefined;
   return {
     mode: 'payment',
     lineItems: [{
@@ -88,6 +98,7 @@ export function buildGuidePurchaseCheckoutParams({
       reference: `guide_purchase:${purchaseId}`,
       ...(offerVariant ? { offer_variant: offerVariant } : {}),
       ...(productSlug ? { productSlug } : {}),
+      ...(selectedLanguage ? { selected_language: selectedLanguage } : {}),
       ...(discountPercent > 0 ? { loyaltyDiscountPercent: String(discountPercent) } : {}),
     },
     successUrl: guestAccessToken
@@ -104,13 +115,15 @@ export function buildGuideSubscriptionCheckoutParams({
   payerEmail,
   offerVariant,
   guestAccessToken,
+  billingInterval = 'month',
 }: GuideCheckoutBase & {
   subscriptionId: string;
   payerEmail: string;
 }): CreateCheckoutSessionParams {
   const normalizedSiteUrl = siteUrl.replace(/\/$/, '');
+  const plan = getGuideSubscriptionPlan(billingInterval);
   const successParams = new URLSearchParams({
-    plan: 'subscription',
+    plan: billingInterval === 'year' ? 'annual' : 'subscription',
     subscription_id: subscriptionId,
   });
   if (guestAccessToken) {
@@ -122,15 +135,16 @@ export function buildGuideSubscriptionCheckoutParams({
     lineItems: [{
       price_data: {
         currency: 'brl',
-        product_data: { name: GUIDE_SUBSCRIPTION_TITLE },
-        recurring: { interval: 'month' },
-        unit_amount: GUIDE_SUBSCRIPTION_PRICE_CENTS,
+        product_data: { name: plan.title },
+        recurring: { interval: plan.interval },
+        unit_amount: plan.amountCents,
       },
       quantity: 1,
     }],
     metadata: {
       reference: `guide_subscription:${subscriptionId}`,
       ...(offerVariant ? { offer_variant: offerVariant } : {}),
+      ...(billingInterval === 'year' ? { billing_interval: 'year' } : {}),
     },
     successUrl: `${normalizedSiteUrl}/guias/renda-extra/sucesso?${successParams.toString()}`,
     cancelUrl: `${normalizedSiteUrl}/guias/renda-extra`,

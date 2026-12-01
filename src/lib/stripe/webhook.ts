@@ -151,16 +151,58 @@ async function processGuideSubscription(
 ): Promise<void> {
   const [row] = await db.select({
     id: guideSubscriptions.id,
+    userId: guideSubscriptions.userId,
+    amountCents: guideSubscriptions.amountCents,
     offerVariant: guideSubscriptions.offerVariant,
   }).from(guideSubscriptions).where(eq(guideSubscriptions.id, reference.id)).limit(1);
   if (!row) return;
 
+  const normalizedStatus = normalizeStripeSubscriptionStatus(subscription.status);
+  const currentPeriodEnd = parseStripePeriodEnd(subscription.items.data[0]?.current_period_end);
+
   await db.update(guideSubscriptions).set({
     gatewaySubscriptionId: subscription.id,
-    status: normalizeStripeSubscriptionStatus(subscription.status),
-    currentPeriodEnd: parseStripePeriodEnd(subscription.items.data[0]?.current_period_end),
+    status: normalizedStatus,
+    currentPeriodEnd,
     updatedAt: new Date(),
   }).where(eq(guideSubscriptions.id, row.id));
+
+  if (row.userId) {
+    const isAnnualPass =
+      subscription.items.data[0]?.price?.recurring?.interval === 'year'
+      || subscription.metadata?.billing_interval === 'year'
+      || row.amountCents >= 9900;
+    const clubSlugs: ProductSlug[] = isAnnualPass
+      ? ['pacote-renda-extra', 'ferramenta-ia', 'curso-ia-pratica', 'pacote-idiomas-ia', 'ebook-ingles', 'bussola-negocios']
+      : ['pacote-renda-extra', 'ferramenta-ia', 'curso-ia-pratica', 'pacote-idiomas-ia', 'ebook-ingles'];
+
+    if (subscription.status === 'active' || subscription.status === 'trialing') {
+      for (const slug of clubSlugs) {
+        await syncEntitlementSafely(
+          () =>
+            grantEntitlementByOrder({
+              userId: row.userId!,
+              productSlug: slug,
+              orderReference: subscription.id,
+              expiresAt: currentPeriodEnd,
+            }),
+          `guide_subscription:${slug}`,
+        );
+      }
+    } else if (normalizedStatus === 'canceled' || normalizedStatus === 'unpaid') {
+      for (const slug of clubSlugs) {
+        await syncEntitlementSafely(
+          () =>
+            revokeEntitlementByProduct({
+              userId: row.userId!,
+              productSlug: slug,
+              nextStatus: normalizedStatus === 'canceled' ? 'revoked' : 'expired',
+            }),
+          `guide_subscription_revoke:${slug}`,
+        );
+      }
+    }
+  }
 
   if (subscription.status !== 'active') return;
   const experiment = getOfferExperiment(row.offerVariant);

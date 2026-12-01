@@ -72,6 +72,29 @@ test('builds a recurring Guide Checkout session with the payer email', () => {
   assert.equal(params.cancelUrl, 'https://nkloficial.com.br/guias/renda-extra');
 });
 
+test('builds the annual Clube NKL subscription at R$99/year and supports selectedLanguage on the R$39 kit', () => {
+  const annual = buildGuideSubscriptionCheckoutParams({
+    subscriptionId: 'annual-sub-id',
+    siteUrl: 'https://nkloficial.com.br',
+    payerEmail: 'anual@example.com',
+    billingInterval: 'year',
+  });
+
+  assert.equal(annual.mode, 'subscription');
+  assert.equal(annual.lineItems[0]?.price_data?.unit_amount, 9900);
+  assert.equal(annual.lineItems[0]?.price_data?.recurring?.interval, 'year');
+  assert.equal(annual.metadata.billing_interval, 'year');
+
+  const kit = buildGuidePurchaseCheckoutParams({
+    purchaseId: 'kit-id',
+    siteUrl: 'https://nkloficial.com.br',
+    offerVariant: 'guide-page-cta:0',
+    selectedLanguage: 'espanhol',
+  });
+  assert.equal(kit.lineItems[0]?.price_data?.unit_amount, 3900);
+  assert.equal(kit.metadata.selected_language, 'espanhol');
+});
+
 test('keeps guest access token only in the success handoff and out of Stripe metadata', () => {
   const purchase = buildGuidePurchaseCheckoutParams({
     purchaseId: 'purchase-id',

@@ -6,69 +6,72 @@ import { DecoyPricingGrid, type DecoyTierOption } from '@/components/sales/decoy
 import { trackBeginCheckout, trackOfferFunnelEvent } from '@/lib/analytics';
 import type { GuideResumeIntent } from '@/lib/auth/return-intent';
 import {
+  GUIDE_ANNUAL_SUBSCRIPTION_PRICE_CENTS,
   GUIDE_PAGE_CTA_VARIANTS,
   GUIDE_SUBSCRIPTION_PRICE_CENTS,
   INCOME_GUIDE_TIER_PRICES_CENTS,
+  KIT_LANGUAGE_CHOICES,
   withOfferTier,
   type GuidePageCtaVariant,
+  type KitLanguageChoiceId,
 } from '@/lib/guide-offer';
 
-export type GuideOfferOptionId = 'complete' | 'subscription' | 'vip';
+export type GuideOfferOptionId = 'complete' | 'subscription' | 'annual';
 
 const RENDA_EXTRA_THREE_OPTIONS: readonly DecoyTierOption<GuideOfferOptionId>[] = [
   {
     id: 'complete',
     badge: 'Compra única',
-    name: 'Pacote Completo (Avulso)',
+    name: 'Kit Início Rápido',
     priceLabel: 'R$ 39',
     compareAtLabel: 'R$ 97',
     priceSuffix: 'pagamento único',
-    subtitle: 'Leve os 5 arquivos atuais de uma só vez, sem novos guias nem atualizações mensais.',
+    subtitle: 'Guia Financeiro de Renda Extra + Guia Prático de IA + 1 idioma à sua escolha em acesso imediato, sem mensalidade.',
     valueBrl: INCOME_GUIDE_TIER_PRICES_CENTS.complete / 100,
-    ctaLabel: 'Escolher Pacote Único (R$ 39)',
+    ctaLabel: 'Escolher Kit Único (R$ 39)',
     features: [
-      { label: 'Guia Essencial Renda Extra 2027 (PDF com CPF)', included: true },
-      { label: 'O Código de Novembro & Dinheiro Para Ontem', included: true },
-      { label: 'Escudo de Black Friday + Planilhas Raio-X (PC e Mobile)', included: true },
-      { label: 'Novos guias e atualizações mensais NKL', included: false },
-      { label: '6 E-books completos de Idiomas NKL', included: false },
+      { label: 'Guia Financeiro de Renda Extra (5 arquivos + Raio-X)', included: true },
+      { label: 'Guia Prático de IA com prompts prontos para tarefas', included: true },
+      { label: '1 e-book de idioma à sua escolha (você escolhe abaixo)', included: true },
+      { label: 'Atualizações mensais de IA, prompts e novas plataformas', included: false },
+      { label: 'Todos os 6 idiomas atuais + próximos até 10 + Bússola IA', included: false },
     ],
   },
   {
     id: 'subscription',
     badge: 'Mais vantajoso',
-    name: 'Assinatura Liberdade Financeira',
+    name: 'Clube NKL Renda Extra',
     priceLabel: 'R$ 19',
     compareAtLabel: 'R$ 39',
     priceSuffix: '/mês',
-    subtitle: 'Todos os 5 materiais liberados agora + novos PDFs e atualizações mensais pela metade do valor avulso.',
+    subtitle: 'A mesma oferta completa pela metade do valor inicial: tudo liberado agora + atualizações mensais de IA e todos os idiomas.',
     recommended: true,
     valueBrl: GUIDE_SUBSCRIPTION_PRICE_CENTS / 100,
-    ctaLabel: 'Assinar por R$ 19/mês',
+    ctaLabel: 'Entrar no Clube por R$ 19/mês',
     features: [
-      { label: 'Guia Essencial Renda Extra 2027 (PDF com CPF)', included: true },
-      { label: 'O Código de Novembro & Dinheiro Para Ontem', included: true },
-      { label: 'Escudo de Black Friday + Planilhas Raio-X (PC e Mobile)', included: true },
-      { label: 'Novos guias e atualizações mensais (cancele quando quiser)', included: true },
-      { label: '6 E-books completos de Idiomas NKL', included: false },
+      { label: 'Guia Financeiro de Renda Extra (5 arquivos + Raio-X)', included: true },
+      { label: 'Guia Prático de IA + atualizações mensais de ferramentas', included: true },
+      { label: 'Todos os 6 idiomas liberados (+ próximos até 10 idiomas)', included: true },
+      { label: 'Novas oportunidades verificadas e alertas prioritários', included: true },
+      { label: 'Cancele quando quiser · sem fidelidade', included: true },
     ],
   },
   {
-    id: 'vip',
-    badge: 'Acervo completo',
-    name: 'Acervo Total NKL (11 Materiais)',
-    priceLabel: 'R$ 247',
-    compareAtLabel: 'R$ 379',
-    priceSuffix: 'pagamento único',
-    subtitle: 'Os 5 arquivos de Renda Extra + todos os 6 E-books de idiomas liberados em acesso vitalício.',
-    valueBrl: INCOME_GUIDE_TIER_PRICES_CENTS.vip / 100,
-    ctaLabel: 'Escolher Acervo Total (R$ 247)',
+    id: 'annual',
+    badge: 'Melhor economia · R$ 8,25/mês',
+    name: 'Passe Anual Clube NKL',
+    priceLabel: 'R$ 99',
+    compareAtLabel: 'R$ 228',
+    priceSuffix: '/ano',
+    subtitle: 'Economize R$ 129 frente ao plano mensal e leve 12 meses de Clube NKL + Bússola de Negócios IA liberada.',
+    valueBrl: GUIDE_ANNUAL_SUBSCRIPTION_PRICE_CENTS / 100,
+    ctaLabel: 'Garantir Passe Anual (R$ 99/ano)',
     features: [
-      { label: 'Guia Essencial Renda Extra 2027 (PDF com CPF)', included: true },
-      { label: 'O Código de Novembro & Dinheiro Para Ontem', included: true },
-      { label: 'Escudo de Black Friday + Planilhas Raio-X (PC e Mobile)', included: true },
-      { label: 'Acesso vitalício sem mensalidade', included: true },
-      { label: '6 E-books completos de Idiomas NKL (Inglês a Mandarim)', included: true },
+      { label: 'Tudo do Clube NKL por 12 meses (Renda Extra + IA + Idiomas)', included: true },
+      { label: 'Bússola de Negócios IA liberada para escolher sua trilha', included: true },
+      { label: 'Todas as atualizações de IA e próximos idiomas até 10', included: true },
+      { label: 'Planilhas, checklists e templates prontos de execução', included: true },
+      { label: 'Equivale a R$ 8,25/mês (57% OFF sobre 12x R$ 19)', included: true },
     ],
   },
 ];
@@ -86,14 +89,14 @@ const OPTION_SUMMARY_COPY: Record<
   complete: {
     priceDisplay: 'R$ 39,00',
     compareAt: 'R$ 97,00',
-    note: 'pagamento único · 5 arquivos',
-    submitLabel: 'Liberar pacote único (R$ 39)',
+    note: 'pagamento único · Guia + IA + 1 idioma',
+    submitLabel: 'Liberar Kit Início Rápido (R$ 39)',
   },
-  vip: {
-    priceDisplay: 'R$ 247,00',
-    compareAt: 'R$ 379,00',
-    note: 'pagamento único · 11 materiais',
-    submitLabel: 'Liberar Acervo Total (R$ 247)',
+  annual: {
+    priceDisplay: 'R$ 99/ano',
+    compareAt: 'R$ 228/ano',
+    note: 'passe anual (R$ 8,25/mês) · Clube + Bússola IA',
+    submitLabel: 'Liberar Passe Anual (R$ 99/ano)',
   },
 };
 
@@ -156,6 +159,7 @@ export function GuidePageOffer({
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [cpf, setCpf] = useState('');
+  const [selectedLanguage, setSelectedLanguage] = useState<KitLanguageChoiceId>('ingles');
   const [cpfConsentConfirmed, setCpfConsentConfirmed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -271,12 +275,10 @@ export function GuidePageOffer({
   const offerVariant = variantId === null ? purchaseOfferVariant : `guide-page-cta:${variantId}`;
   const activeOption = RENDA_EXTRA_THREE_OPTIONS.find((option) => option.id === selectedOption) ?? RENDA_EXTRA_THREE_OPTIONS[1]!;
   const priceCopy = OPTION_SUMMARY_COPY[selectedOption];
-  const isSubscription = selectedOption === 'subscription';
+  const isSubscription = selectedOption === 'subscription' || selectedOption === 'annual';
+  const billingInterval: 'month' | 'year' = selectedOption === 'annual' ? 'year' : 'month';
   const resolvedSubscriptionOfferVariant = variantId === null ? subscriptionOfferVariant : offerVariant;
-  const resolvedPurchaseOfferVariant = withOfferTier(
-    offerVariant,
-    selectedOption === 'vip' ? 'vip' : 'complete',
-  );
+  const resolvedPurchaseOfferVariant = withOfferTier(offerVariant, 'complete');
 
   async function handleCheckoutSubmit(): Promise<void> {
     setMessage(null);
@@ -299,6 +301,7 @@ export function GuidePageOffer({
       const bodyPayload = isSubscription
         ? {
             offerVariant: resolvedSubscriptionOfferVariant,
+            billingInterval,
             cancelPath: typeof window !== 'undefined' ? window.location.pathname : '/guias/renda-extra',
             fullName,
             email,
@@ -307,7 +310,8 @@ export function GuidePageOffer({
           }
         : {
             offerVariant: resolvedPurchaseOfferVariant,
-            tier: selectedOption,
+            tier: 'complete',
+            selectedLanguage,
             cancelPath: typeof window !== 'undefined' ? window.location.pathname : '/guias/renda-extra',
             fullName,
             email,
@@ -347,9 +351,9 @@ export function GuidePageOffer({
     <div id={id} className="scroll-mt-24 space-y-6">
       <DecoyPricingGrid
         funnel="renda-extra-guide"
-        eyebrow="3 formatos claros de acesso"
-        heading="Escolha seu plano para liberar os 5 materiais agora"
-        subheading="A assinatura de R$ 19/mês já libera todos os 5 arquivos na hora pela metade do pacote avulso e ainda inclui novos guias todo mês."
+        eyebrow="1 única oferta · 3 níveis de entrega"
+        heading="Escolha como você quer acessar o Sistema NKL de Renda Extra"
+        subheading="Mesmo método de execução em todos os níveis: comece por R$ 19/mês com tudo liberado e atualizado, leve o Kit Único por R$ 39 ou trave o Passe Anual por R$ 99/ano."
         options={RENDA_EXTRA_THREE_OPTIONS}
         selectedTier={selectedOption}
         onSelectTier={setSelectedOption}
@@ -364,13 +368,17 @@ export function GuidePageOffer({
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange">
-              {isSubscription ? 'Assinatura selecionada' : 'Opção selecionada'}
+              {selectedOption === 'annual'
+                ? 'Passe anual selecionado'
+                : selectedOption === 'subscription'
+                  ? 'Assinatura selecionada'
+                  : 'Kit único selecionado'}
             </p>
             <h2 id="guide-checkout-title" className="mt-2 font-playfair text-2xl font-bold sm:text-3xl">
-              {isSubscription ? 'Guias para Liberdade Financeira' : activeOption.name}
+              {activeOption.name}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-foreground/75">
-              {isSubscription ? variant.summary : activeOption.subtitle}
+              {selectedOption === 'subscription' ? variant.summary : activeOption.subtitle}
             </p>
           </div>
           <div className="shrink-0 text-left sm:text-right">
@@ -442,6 +450,26 @@ export function GuidePageOffer({
               className="mt-1.5 min-h-11 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-orange focus:ring-2 focus:ring-orange/20"
             />
           </div>
+
+          {selectedOption === 'complete' && (
+            <div>
+              <label htmlFor="guide-checkout-language" className="block text-xs font-bold uppercase tracking-[0.12em] text-foreground/70">
+                Idioma incluído no seu Kit Início Rápido
+              </label>
+              <select
+                id="guide-checkout-language"
+                value={selectedLanguage}
+                onChange={(event) => setSelectedLanguage(event.target.value as KitLanguageChoiceId)}
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-orange focus:ring-2 focus:ring-orange/20"
+              >
+                {KIT_LANGUAGE_CHOICES.map((lang) => (
+                  <option key={lang.id} value={lang.id}>
+                    {lang.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <label className="flex items-start gap-2.5 rounded-xl border border-border bg-background/70 p-3 text-xs leading-relaxed text-foreground/75">
             <input

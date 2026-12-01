@@ -18,11 +18,45 @@ export const LANGUAGE_EBOOK_TIER_PRICES_CENTS: Record<OfferTier, number> = {
   vip: 29700,
 } as const;
 
-export const GUIDE_TITLE = 'Guia Essencial Renda Extra 2027 | Portal NKL';
+export const GUIDE_TITLE = 'Kit Início Rápido — Renda Extra + IA + 1 Idioma | Portal NKL';
 export const ENGLISH_EBOOK_TITLE = 'Inglês para ganhar dinheiro | E-book Portal NKL';
 export const GUIDE_SUBSCRIPTION_PRICE_CENTS = 1900;
-export const GUIDE_SUBSCRIPTION_TITLE = 'Guias para Liberdade Financeira NKL';
+export const GUIDE_SUBSCRIPTION_TITLE = 'Clube NKL Renda Extra — Assinatura Mensal';
+export const GUIDE_ANNUAL_SUBSCRIPTION_PRICE_CENTS = 9900;
+export const GUIDE_ANNUAL_SUBSCRIPTION_TITLE = 'Passe Anual Clube NKL — Renda Extra + IA + Idiomas + Bússola';
 export const GUIDE_OFFER_PROVIDER = 'Stripe';
+
+export type GuideSubscriptionInterval = 'month' | 'year';
+
+export function getGuideSubscriptionPlan(interval: GuideSubscriptionInterval = 'month'): {
+  interval: GuideSubscriptionInterval;
+  amountCents: number;
+  title: string;
+} {
+  if (interval === 'year') {
+    return {
+      interval: 'year',
+      amountCents: GUIDE_ANNUAL_SUBSCRIPTION_PRICE_CENTS,
+      title: GUIDE_ANNUAL_SUBSCRIPTION_TITLE,
+    };
+  }
+  return {
+    interval: 'month',
+    amountCents: GUIDE_SUBSCRIPTION_PRICE_CENTS,
+    title: GUIDE_SUBSCRIPTION_TITLE,
+  };
+}
+
+export const KIT_LANGUAGE_CHOICES = [
+  { id: 'ingles', label: 'Inglês para ganhar dinheiro' },
+  { id: 'espanhol', label: 'Espanhol para ganhar possibilidades' },
+  { id: 'italiano', label: 'Italiano para ganhar possibilidades' },
+  { id: 'frances', label: 'Francês para ganhar possibilidades' },
+  { id: 'alemao', label: 'Alemão para ganhar possibilidades' },
+  { id: 'chines', label: 'Mandarim para ganhar possibilidades' },
+] as const;
+
+export type KitLanguageChoiceId = (typeof KIT_LANGUAGE_CHOICES)[number]['id'];
 export const ENGLISH_EBOOK_OFFER_VARIANT = 'english-ebook-sales-page';
 export const LANGUAGE_EBOOKS = {
   italiano: { offerVariant: 'italian-ebook-sales-page', title: 'Italiano para ganhar possibilidades | E-book Portal NKL', language: 'Italiano', slug: 'italiano', priceCents: 4700, comingSoon: false },

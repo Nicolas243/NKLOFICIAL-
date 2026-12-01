@@ -7,8 +7,8 @@ import { db } from '@/db';
 import { guideSubscriptions, userProfiles } from '@/db/schema';
 import { env } from '@/env';
 import {
-  GUIDE_SUBSCRIPTION_PRICE_CENTS,
   getGuideCancelPath,
+  getGuideSubscriptionPlan,
 } from '@/lib/guide-offer';
 import {
   createGuestAccessToken,
@@ -28,6 +28,7 @@ const requestSchema = z.object({
   productSlug: z.string().trim().max(80).optional(),
   cancelPath: z.string().trim().max(300).optional(),
   offerVariant: z.string().trim().max(64).regex(/^[a-z0-9:-]+$/i).optional(),
+  billingInterval: z.enum(['month', 'year']).optional().default('month'),
   fullName: z.string().trim().max(160).optional(),
   email: z.string().trim().max(320).optional(),
   cpf: z.string().trim().min(11).max(18),
@@ -79,6 +80,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
     const validatedProductSlug: ProductSlug | undefined = rawProductSlug;
 
+    const billingInterval = parsedBody.data.billingInterval;
+    const subscriptionPlan = getGuideSubscriptionPlan(billingInterval);
+
     const subscriptionId = crypto.randomUUID();
     const externalReference = `${SUBSCRIPTION_REFERENCE_PREFIX}${subscriptionId}`;
     const access = createGuestAccessToken();
@@ -91,7 +95,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       id: subscriptionId,
       externalReference,
       userId: usesAuthenticatedProfile ? user?.id ?? null : null,
-      amountCents: GUIDE_SUBSCRIPTION_PRICE_CENTS,
+      amountCents: subscriptionPlan.amountCents,
       offerVariant: offerVariant ?? undefined,
       email: guestData.email,
       guestFullName: guestData.fullName,
@@ -114,6 +118,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       payerEmail: guestData.email,
       offerVariant: offerVariant ?? undefined,
       guestAccessToken: access.token,
+      billingInterval,
     });
     const cancelUrl = resolveSafeCheckoutCancelUrl({
       siteUrl: env.NEXT_PUBLIC_SITE_URL,
