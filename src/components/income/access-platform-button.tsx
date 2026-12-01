@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Download, ExternalLink, X } from 'lucide-react';
+import { Bell, CheckCircle2, Download, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { trackAnalyticsEvent } from '@/lib/analytics';
@@ -9,11 +9,14 @@ import {
   PWA_INSTALLED_EVENT,
   detectInstallPlatform,
   getInstallInstructions,
+  hasPersistedPwaInstall,
   isStandaloneDisplayMode,
   markInstallIntent,
   persistPwaInstall,
   type StandaloneNavigator,
 } from '@/lib/pwa/install-state';
+
+const PLATFORM_GATE_SEEN_KEY = 'nkl_platform_gate_seen_v1';
 
 type Props = {
   href: string;
@@ -30,6 +33,26 @@ function decodeBase64Url(value: string): ArrayBuffer {
   const binary = window.atob(`${value.replaceAll('-', '+').replaceAll('_', '/')}${padding}`);
   const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+function shouldSkipPlatformGate(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    if (window.localStorage.getItem(PLATFORM_GATE_SEEN_KEY) === '1') return true;
+    if (isStandaloneDisplayMode(window, navigator as StandaloneNavigator)) return true;
+    if (hasPersistedPwaInstall(window.localStorage, 'income')) return true;
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function markPlatformGateSeen(): void {
+  try {
+    window.localStorage.setItem(PLATFORM_GATE_SEEN_KEY, '1');
+  } catch {
+    // ignore storage quota/privacy mode errors
+  }
 }
 
 async function subscribeIncomePushNotifications(): Promise<void> {
@@ -83,7 +106,6 @@ export function AccessPlatformButton({
   children = 'Acessar plataforma',
 }: Props) {
   const [open, setOpen] = useState(false);
-  const [acceptNotifications, setAcceptNotifications] = useState(true);
   const [installGuide, setInstallGuide] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -107,18 +129,31 @@ export function AccessPlatformButton({
     window.open(href, '_blank', 'noopener,noreferrer');
   }
 
+  function handleTriggerClick(event: React.MouseEvent<HTMLButtonElement>): void {
+    if (stopPropagation) event.stopPropagation();
+    if (shouldSkipPlatformGate()) {
+      openDestinationTab();
+      return;
+    }
+    setInstallGuide(null);
+    setOpen(true);
+  }
+
   function handleOnlyAccess(): void {
+    markPlatformGateSeen();
     trackAnalyticsEvent('platform_gate_only_access', { tracking_id: trackingId });
     openDestinationTab();
     setOpen(false);
     setInstallGuide(null);
   }
 
-  async function handleAccessAndInstall(): Promise<void> {
+  async function handleAccessComplete(): Promise<void> {
+    if (busy) return;
     setBusy(true);
+    markPlatformGateSeen();
     trackAnalyticsEvent('platform_gate_install_and_access', {
       tracking_id: trackingId,
-      accept_notifications: acceptNotifications,
+      accept_notifications: true,
     });
 
     // Abre a plataforma no gesto imediato do clique para nao ser bloqueado pelo navegador.
@@ -126,10 +161,7 @@ export function AccessPlatformButton({
 
     try {
       markInstallIntent(window.localStorage, 'income');
-
-      if (acceptNotifications) {
-        await subscribeIncomePushNotifications();
-      }
+      await subscribeIncomePushNotifications();
 
       const standalone = isStandaloneDisplayMode(window, navigator as StandaloneNavigator);
       if (standalone) {
@@ -189,7 +221,7 @@ export function AccessPlatformButton({
                 id={`access-gate-title-${trackingId}`}
                 className="mt-1 font-playfair text-2xl font-bold text-foreground"
               >
-                Como você prefere continuar?
+                Não perca novas oportunidades
               </h2>
             </div>
             <button
@@ -208,7 +240,7 @@ export function AccessPlatformButton({
           {installGuide ? (
             <div className="mt-4 space-y-4">
               <p className="text-sm leading-relaxed text-foreground/80">
-                A plataforma já foi aberta em outra aba. Para instalar o app de Renda Extra na tela inicial deste dispositivo:
+                A plataforma já foi aberta em outra aba. Para salvar o atalho de Renda Extra na tela inicial:
               </p>
               <ol className="space-y-2 rounded-xl border border-border bg-background/80 p-3.5 text-xs leading-relaxed text-foreground/85">
                 {installGuide.map((step, idx) => (
@@ -229,45 +261,35 @@ export function AccessPlatformButton({
               </button>
             </div>
           ) : (
-            <div className="mt-5 space-y-3">
-              <div className="rounded-xl border border-neon/45 bg-neon/10 p-3.5">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleAccessAndInstall()}
-                  className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-neon px-4 py-3 text-center text-sm font-extrabold leading-snug text-black transition hover:opacity-90 disabled:opacity-60"
-                >
-                  <Download size={16} className="shrink-0" aria-hidden="true" />
-                  <span>
-                    {busy
-                      ? 'Abrindo plataforma e preparando app...'
-                      : 'Acessar plataforma + instalar app de renda extra'}
+            <div className="mt-5 flex flex-col items-center">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleAccessComplete()}
+                className="w-full cursor-pointer rounded-2xl border-2 border-neon bg-neon px-5 py-4 text-left text-black shadow-md transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-65"
+              >
+                <span className="flex items-center justify-between gap-2 text-base font-extrabold leading-tight">
+                  <span>{busy ? 'Abrindo plataforma...' : 'Acessar plataforma completa'}</span>
+                  <Download size={18} className="shrink-0" aria-hidden="true" />
+                </span>
+                <span className="mt-3 block space-y-1.5 border-t border-black/15 pt-2.5 text-xs font-semibold leading-snug text-black/85">
+                  <span className="flex items-center gap-2">
+                    <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
+                    <span>Aceito adicionar o atalho do app de Renda Extra na tela inicial</span>
                   </span>
-                </button>
-                <p className="mt-2 text-xs leading-relaxed text-foreground/75">
-                  Salve o app gratuito de Renda Extra na sua tela inicial para não perder novas oportunidades e guias.
-                </p>
-                <label className="mt-2.5 flex cursor-pointer items-start gap-2 rounded-lg border border-border/80 bg-background/75 p-2.5 text-xs leading-snug text-foreground/85">
-                  <input
-                    type="checkbox"
-                    checked={acceptNotifications}
-                    onChange={(event) => setAcceptNotifications(event.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-orange"
-                  />
-                  <span className="flex items-center gap-1.5">
-                    <Bell size={13} className="shrink-0 text-neon" aria-hidden="true" />
-                    <span>Aceito receber notificações de novas oportunidades de renda extra</span>
+                  <span className="flex items-center gap-2">
+                    <Bell size={14} className="shrink-0" aria-hidden="true" />
+                    <span>Aceito receber notificações de novas oportunidades e guias</span>
                   </span>
-                </label>
-              </div>
+                </span>
+              </button>
 
               <button
                 type="button"
                 onClick={handleOnlyAccess}
-                className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-bold text-foreground transition hover:border-neon hover:text-neon"
+                className="mt-4 cursor-pointer text-xs font-medium text-foreground/70 underline underline-offset-4 transition hover:text-foreground"
               >
-                <span>Só acessar a plataforma</span>
-                <ExternalLink size={14} aria-hidden="true" />
+                Apenas acessar plataforma
               </button>
             </div>
           )}
@@ -281,11 +303,7 @@ export function AccessPlatformButton({
     <>
       <button
         type="button"
-        onClick={(event) => {
-          if (stopPropagation) event.stopPropagation();
-          setInstallGuide(null);
-          setOpen(true);
-        }}
+        onClick={handleTriggerClick}
         className={className}
       >
         {children}

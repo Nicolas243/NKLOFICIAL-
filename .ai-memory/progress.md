@@ -2,7 +2,7 @@
 id: progress
 tags: [progresso, checklist, milestones, pre-deploy]
 links: [activeContext, projectBrief, techContext, decisionsLog]
-updated: 2026-11-28
+updated: 2026-12-01
 ---
 
 # Progress
@@ -67,6 +67,7 @@ gates de qualidade em [quality.md](../docs/quality.md); roteiro executivo em [RO
 - [x] **Expansão Catálogo `/programas`, Afiliados, Cursos Hotmart, RouteProgressBar & Brave Creators (2026-11-28)**: 6 novos cards (`babel-audio`, `grass`, `micro-saas-vibe-coding`, `otimizacao-google-meu-negocio`, `milhas-cashback-pontos`, `sourcing-importacao-revenda`), remoção do `repocket` (`draft` + `honeygain-vs-grass`), atualização de afiliados (`printful`, `skool`, `respondent`, `higgsfield`, `tubebuddy`, `montink`), fix logo `serp-raters-welocalize-telus`, botão `Melhor curso disto` (`partner-program-courses.ts`), multi-plataforma em `producao-videos-ia` e `entrevistas-b2b-respondent-user-interviews`, `RouteProgressBar` global e `public/.well-known/brave-rewards-verification.txt`.
 
 - [x] **4 Novos Cards (Mercor, Goodwall, Clipping, Guia IA), `/ia/guia-ferramentas`, Bloco Sem Medo & Fábrica de Vídeos 9:16 (2026-11-28)**: `mercor`, `goodwall`, `clipping-videos-remunerado` e `guia-ferramentas-ia` publicados no Supabase e catálogo (`66` slugs, `PROGRAMS_PER_PAGE=80`), página pública `/ia/guia-ferramentas` com 16 IAs por objetivo + `docs/LINKS-AFILIADOS-PENDENTES.md`, faixa `beginner-fear-free-strip` em `/programas` e `scripts/video-factory/generate_batch.py` gerando lote inicial de 3 Reels `1080x1920` + legendas em `nkl-video/factory/` (`12/12` unitários + `npm run verify` + `19/19` E2E).
+- [x] **Fix Mobile SW + Popup Único `Acessar plataforma completa` + GSC Dataset `license` + Afiliados User Interviews & Aligner (2026-12-01)**: removido `fetch` quebrado em `public/sw.js` (que retornava `undefined` via `caches.match()` em oscilações móveis), refatorado `AccessPlatformButton` para exibir 1 única vez com botão retangular `Acessar plataforma completa` (atalho + notificações) e linha sublinhada `Apenas acessar plataforma`, adicionado `license: '/termos'` em `schema-graph.ts`, atualizado afiliado `b2b-user-interviews` (`https://www.userinterviews.com/r/jqjtgqamg`) e `aligner.affiliate_url` no Supabase, e auditados DMARC (100% pass), GSC e Stripe Sandbox (`2/2` unitários + `npm run verify` + `20/20` E2E).
 
 ## Proximas acoes manuais (Contas Externas)
 

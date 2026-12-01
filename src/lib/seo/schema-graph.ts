@@ -109,6 +109,7 @@ export function buildProgramsDatasetNode(
     url: absoluteSiteUrl('/programas'),
     inLanguage: 'pt-BR',
     creator: { '@id': SCHEMA_IDS.organization },
+    license: absoluteSiteUrl('/termos'),
     dateModified,
     name: `Levantamento Portal NKL de Renda Extra e Plataformas Digitais (${programCount} programas)`,
     description:
@@ -134,6 +135,7 @@ export function buildStringsDatasetNode(
     url: absoluteSiteUrl('/catalogo'),
     inLanguage: 'pt-BR',
     creator: { '@id': SCHEMA_IDS.organization },
+    license: absoluteSiteUrl('/termos'),
     dateModified,
     name: `Catálogo Técnico Portal NKL de Cordas para Violino (${stringCount} encordoamentos)`,
     description:

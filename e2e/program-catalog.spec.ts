@@ -107,7 +107,11 @@ test.describe('catálogo de oportunidades', () => {
     await expect(page.getByRole('dialog', { name: /Detalhes de/ })).toBeVisible();
   });
 
-  test('abre pop-up com duas opcoes e notificacoes pre-selecionadas ao clicar em Acessar plataforma', async ({ page }) => {
+  test('abre pop-up uma unica vez com opcao completa retangular e linha sublinhada ao clicar em Acessar plataforma', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.removeItem('nkl_platform_gate_seen_v1');
+      window.open = () => null;
+    });
     await page.goto('/programas');
 
     const firstAccessButton = page
@@ -119,15 +123,21 @@ test.describe('catálogo de oportunidades', () => {
     const gateModal = page.getByTestId('access-platform-modal');
     await expect(gateModal).toBeVisible();
     await expect(
-      gateModal.getByRole('button', { name: /Acessar plataforma \+ instalar app de renda extra/i }),
+      gateModal.getByRole('button', { name: /Acessar plataforma completa/i }),
     ).toBeVisible();
     await expect(
-      gateModal.getByRole('button', { name: /Só acessar a plataforma/i }),
+      gateModal.getByText('Aceito adicionar o atalho do app de Renda Extra na tela inicial'),
     ).toBeVisible();
-    await expect(gateModal.locator('input[type="checkbox"]')).toBeChecked();
+    await expect(
+      gateModal.getByText('Aceito receber notificações de novas oportunidades e guias'),
+    ).toBeVisible();
 
-    await gateModal.getByRole('button', { name: 'Fechar janela' }).click();
+    await gateModal.getByRole('button', { name: 'Apenas acessar plataforma' }).click();
     await expect(gateModal).toHaveCount(0);
+
+    // No segundo clique, nao exibe mais o pop-up
+    await firstAccessButton.click();
+    await expect(page.getByTestId('access-platform-modal')).toHaveCount(0);
   });
 
   test('salva uma oportunidade no dispositivo sem exigir login', async ({ page }) => {
