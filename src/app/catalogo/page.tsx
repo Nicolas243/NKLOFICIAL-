@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   alternates: { canonical: absoluteSiteUrl('/catalogo') },
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 function getLatestUpdatedIso(items: StringCatalogEntry[]): string {
   let latest = SITE_CONTENT_LAST_MODIFIED;

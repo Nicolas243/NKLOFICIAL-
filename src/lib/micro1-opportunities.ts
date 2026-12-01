@@ -214,8 +214,8 @@ function opportunitySearchText(opportunity: Micro1Opportunity): string {
 }
 
 export function matchesMicro1QuickFilter(opportunity: Micro1Opportunity, filterSlug: string): boolean {
-  const searchText = opportunitySearchText(opportunity);
   if (filterSlug === 'portugues') {
+    const searchText = opportunitySearchText(opportunity);
     return /\b(portuguese|português|brazil|brasil)\b/iu.test(searchText);
   }
 

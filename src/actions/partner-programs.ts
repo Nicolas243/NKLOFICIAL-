@@ -315,25 +315,25 @@ export async function getPartnerPrograms(): Promise<PartnerProgramCard[]> {
     return [];
   }
 
-  let socialFields: Array<{ id: string; youtubeVideoId: string | null; tiktokVideoId: string | null; zeroInvestmentRequired: boolean | null }> = [];
-  try {
-    socialFields = await db
+  const [socialFields, reviews] = await Promise.all([
+    db
       .select(PROGRAM_SOCIAL_SELECTION)
-      .from(partnerPrograms);
-  } catch (error) {
-    if (!isMissingEditorialColumnsError(error)) throw error;
-    console.warn('[partner-programs] Migração social 0029 ainda não aplicada; usando investimento zero como padrão.');
-  }
+      .from(partnerPrograms)
+      .catch((error: unknown) => {
+        if (!isMissingEditorialColumnsError(error)) throw error;
+        console.warn('[partner-programs] Migração social 0029 ainda não aplicada; usando investimento zero como padrão.');
+        return [] as Array<{ id: string; youtubeVideoId: string | null; tiktokVideoId: string | null; zeroInvestmentRequired: boolean | null }>;
+      }),
+    db
+      .select({
+        programId: partnerProgramReviews.programId,
+        rating: partnerProgramReviews.rating,
+        tags: partnerProgramReviews.tags,
+      })
+      .from(partnerProgramReviews)
+      .where(eq(partnerProgramReviews.status, 'published')),
+  ]);
   const socialByProgram = new Map(socialFields.map((fields) => [fields.id, fields]));
-
-  const reviews = await db
-    .select({
-      programId: partnerProgramReviews.programId,
-      rating: partnerProgramReviews.rating,
-      tags: partnerProgramReviews.tags,
-    })
-    .from(partnerProgramReviews)
-    .where(eq(partnerProgramReviews.status, 'published'));
 
   const reviewByProgram = new Map<string, typeof reviews>();
   for (const review of reviews) {
@@ -358,48 +358,28 @@ export async function getPartnerProgramBySlug(slug: string): Promise<PartnerProg
 
   if (!program) return null;
 
-  let editorialFields: Partial<Pick<ProgramRow, 'pros' | 'cons' | 'requirements' | 'paymentMethods' | 'earningPotential' | 'lastVerifiedAt'>> = {};
-  try {
-    const [fields] = await db
-      .select({
-        pros: partnerPrograms.pros,
-        cons: partnerPrograms.cons,
-        requirements: partnerPrograms.requirements,
-        paymentMethods: partnerPrograms.paymentMethods,
-        earningPotential: partnerPrograms.earningPotential,
-        lastVerifiedAt: partnerPrograms.lastVerifiedAt,
-      })
-      .from(partnerPrograms)
-      .where(eq(partnerPrograms.id, program.id))
-      .limit(1);
-    editorialFields = fields ?? {};
-  } catch (error) {
-    if (!isMissingEditorialColumnsError(error)) throw error;
-    console.warn('[partner-programs] Migração editorial 0027 ainda não aplicada; usando metadados legados.');
-  }
-
-  let socialFields: Partial<Pick<ProgramRow, 'youtubeVideoId' | 'tiktokVideoId' | 'zeroInvestmentRequired'>> = {};
-  try {
-    const [fields] = await db
+  const [socialFields, reviews] = await Promise.all([
+    db
       .select(PROGRAM_SOCIAL_SELECTION)
       .from(partnerPrograms)
       .where(eq(partnerPrograms.id, program.id))
-      .limit(1);
-    socialFields = fields ?? {};
-  } catch (error) {
-    if (!isMissingEditorialColumnsError(error)) throw error;
-    console.warn('[partner-programs] Migração social 0029 ainda não aplicada; omitindo vídeo e mantendo selo padrão.');
-  }
+      .limit(1)
+      .then((rows) => rows[0] ?? {})
+      .catch((error: unknown) => {
+        if (!isMissingEditorialColumnsError(error)) throw error;
+        console.warn('[partner-programs] Migração social 0029 ainda não aplicada; omitindo vídeo e mantendo selo padrão.');
+        return {} as Partial<Pick<ProgramRow, 'youtubeVideoId' | 'tiktokVideoId' | 'zeroInvestmentRequired'>>;
+      }),
+    db
+      .select({
+        rating: partnerProgramReviews.rating,
+        tags: partnerProgramReviews.tags,
+      })
+      .from(partnerProgramReviews)
+      .where(and(eq(partnerProgramReviews.programId, program.id), eq(partnerProgramReviews.status, 'published'))),
+  ]);
 
-  const reviews = await db
-    .select({
-      rating: partnerProgramReviews.rating,
-      tags: partnerProgramReviews.tags,
-    })
-    .from(partnerProgramReviews)
-    .where(and(eq(partnerProgramReviews.programId, program.id), eq(partnerProgramReviews.status, 'published')));
-
-  return toProgramCard({ ...program, ...editorialFields, ...socialFields }, reviews);
+  return toProgramCard({ ...program, ...socialFields }, reviews);
 }
 
 export async function submitPartnerReview(formData: FormData): Promise<void> {

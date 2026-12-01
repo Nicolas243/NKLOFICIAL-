@@ -181,7 +181,7 @@ export default function LanguagesHubPage() {
       </header>
 
       <section aria-label="Grade de idiomas disponíveis" className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {LANGUAGE_CARDS.map((card) => (
+        {LANGUAGE_CARDS.map((card, index) => (
           <Link
             key={card.slug}
             href={`/blog/aprender/${card.slug}`}
@@ -192,6 +192,7 @@ export default function LanguagesHubPage() {
                 src={card.image}
                 alt={card.alt}
                 fill
+                preload={index < 3}
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 className="object-cover transition duration-300 group-hover:scale-[1.02]"
               />

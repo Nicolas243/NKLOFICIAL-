@@ -4979,3 +4979,8 @@ a.portal-card:hover .portal-card-action {
   opacity: 1;
   transform: none;
 }
+
+html[data-navigating="true"] main {
+  opacity: 0.92;
+  transition: opacity 150ms ease-out;
+}

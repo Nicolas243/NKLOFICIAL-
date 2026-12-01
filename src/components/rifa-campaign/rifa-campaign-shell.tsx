@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
@@ -8,8 +9,15 @@ import {
   reserveRifaCampaignSurface,
   type RifaCampaignSurface,
 } from '@/lib/rifa-campaign';
-import { RifaCampaignBanner } from './rifa-campaign-banner';
-import { RifaCampaignExitPopup } from './rifa-campaign-exit-popup';
+
+const RifaCampaignBanner = dynamic(
+  () => import('./rifa-campaign-banner').then((mod) => mod.RifaCampaignBanner),
+  { ssr: false },
+);
+const RifaCampaignExitPopup = dynamic(
+  () => import('./rifa-campaign-exit-popup').then((mod) => mod.RifaCampaignExitPopup),
+  { ssr: false },
+);
 
 const RIFA_CAMPAIGN_DELAY_MS = 30_000;
 

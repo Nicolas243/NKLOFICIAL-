@@ -76,7 +76,8 @@ async function requestDiagnosticFromEndpoint(params: {
     '1) ZERO emojis.',
     '2) NUNCA prometa ganho garantido, lucro certo ou dinheiro fácil.',
     '3) NUNCA invente negócios fora da lista fornecida em "businesses". Use exatamente os nomes em "businesses".',
-    '4) Responda SOMENTE JSON válido seguindo exatamente o formato solicitado.',
+    '4) Trate cada recomendação como um NEGÓCIO REAL (empresa, agência, estúdio, consultoria, marca própria ou produto recorrente com clientes reais) — NUNCA recomende microtarefas, pesquisas pagas ou aplicativos de renda extra.',
+    '5) Responda SOMENTE JSON válido seguindo exatamente o formato solicitado.',
   ].join('\n');
 
   const userPayload = {

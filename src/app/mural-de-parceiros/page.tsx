@@ -11,7 +11,7 @@ import {
 } from '@/lib/ad-inventory';
 import { absoluteSiteUrl } from '@/lib/site';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'Mural de parceiros',
