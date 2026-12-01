@@ -3,8 +3,10 @@
 import { useActionState } from 'react';
 import {
   promoteToAdmin,
-  INITIAL_PROMOTE_STATE,
+  type PromoteState,
 } from '@/actions/admin-setup';
+
+const INITIAL_PROMOTE_STATE: PromoteState = {};
 
 type AdminPromoteFormProps = {
   isBootstrap: boolean;

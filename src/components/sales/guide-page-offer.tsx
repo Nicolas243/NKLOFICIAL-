@@ -556,6 +556,71 @@ export function GuidePageOffer({
           </div>
         </div>
 
+        <details
+          data-testid="offer-included-details"
+          className="group mt-4 rounded-2xl border border-border bg-background/70 px-4 py-3 text-sm"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-bold text-foreground">
+            <span>Ver tudo o que está incluído em detalhes</span>
+            <span className="text-xs font-semibold text-orange transition-transform group-open:rotate-180" aria-hidden="true">
+              ▼
+            </span>
+          </summary>
+          <div className="mt-4 space-y-4 border-t border-border pt-4 text-xs leading-relaxed text-foreground/80">
+            <div>
+              <p className="font-bold uppercase tracking-[0.12em] text-orange">
+                1. Guia Financeiro &amp; Renda Extra (5 arquivos liberados na hora)
+              </p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                <li><strong>Guia Essencial Renda Extra 2027 (PDF):</strong> critérios reais de aprovação, pagamento e seleção nas 60+ plataformas do portal.</li>
+                <li><strong>O Código de Novembro &amp; Dinheiro Para Ontem (PDFs):</strong> planos práticos de ação imediata sem promessa fácil.</li>
+                <li><strong>Escudo de Black Friday (PDF):</strong> proteção contra armadilhas financeiras e golpes comuns.</li>
+                <li><strong>Planilhas Raio-X Financeiro (Computador + Mobile `.xlsx`):</strong> controle rápido de entradas, gastos e metas.</li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="font-bold uppercase tracking-[0.12em] text-orange">
+                2. Inteligência Artificial na Prática
+              </p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                <li><strong>Guia Prático de IA + Biblioteca de Prompts:</strong> modelos copiáveis para candidaturas, textos, estudos e produtividade.</li>
+                {selectedOption !== 'complete' ? (
+                  <li><strong>Curso Completo (7 módulos) + Estúdio IA + Atualizações Mensais:</strong> acesso contínuo às novas ferramentas e prompts do Clube NKL.</li>
+                ) : (
+                  <li className="opacity-65">No Kit Único você leva a versão atual do Guia Prático de IA (sem atualizações mensais do Clube).</li>
+                )}
+              </ul>
+            </div>
+
+            <div>
+              <p className="font-bold uppercase tracking-[0.12em] text-orange">
+                3. Idiomas com IA (100 lições + 500 exemplos coloridos + Planner 90 dias)
+              </p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                {selectedOption === 'complete' ? (
+                  <li><strong>1 E-book de Idioma à sua escolha</strong> (você seleciona abaixo entre Inglês, Espanhol, Italiano, Francês, Alemão, Mandarim, Russo, Japonês, Coreano ou Árabe).</li>
+                ) : (
+                  <li><strong>Todos os 10 E-books liberados em PDF (com áudio e planner 90 dias):</strong> Inglês, Espanhol, Italiano, Francês, Alemão, Mandarim, Russo, Japonês, Coreano e Árabe.</li>
+                )}
+              </ul>
+            </div>
+
+            <div>
+              <p className="font-bold uppercase tracking-[0.12em] text-orange">
+                4. Bússola de Negócios IA &amp; Execução
+              </p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                {selectedOption === 'annual' ? (
+                  <li><strong>Bússola de Negócios IA completa liberada:</strong> diagnóstico com 50 critérios reais, Top 3 modelos de negócios estruturados, plano de 7 dias e app instalável no celular.</li>
+                ) : (
+                  <li className="opacity-65">A Bússola de Negócios IA completa (50 critérios + plano de 7 dias) está incluída no <strong>Passe Anual Clube NKL</strong>.</li>
+                )}
+              </ul>
+            </div>
+          </div>
+        </details>
+
         {offerVerified === 'unavailable' && (
           <p role="alert" className="mt-4 rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-sm text-red-900 dark:text-red-100">
             A oferta não pôde ser confirmada agora. Tente atualizar a página em instantes.

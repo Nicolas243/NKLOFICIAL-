@@ -233,7 +233,7 @@ export async function sendWelcomeEmail(
     method: 'POST',
     headers: resendHeaders(
       apiKey,
-      `welcome-email/${idempotencyKey(`${input.recipientEmail}/${input.area}`)}`,
+      `welcome-email/${idempotencyKey(`${input.recipientEmail}/${input.area}/${subject}/${text.length}`)}`,
     ),
     body: JSON.stringify({
       from,
@@ -244,6 +244,10 @@ export async function sendWelcomeEmail(
       text,
     }),
   });
+
+  if (response.status === 409) {
+    return 'sent';
+  }
 
   await assertResendOk(response, 'sendWelcomeEmail', 'Não foi possível enviar o e-mail de boas-vindas.');
   return 'sent';

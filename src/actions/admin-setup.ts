@@ -20,8 +20,6 @@ import { userProfiles } from '@/db/schema';
  */
 export type PromoteState = { error?: string };
 
-export const INITIAL_PROMOTE_STATE: PromoteState = {};
-
 export async function promoteToAdmin(
   prevState: PromoteState,
   formData: FormData
