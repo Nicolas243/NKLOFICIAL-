@@ -1,11 +1,21 @@
 'use client';
 
+import { useEffect } from 'react';
+import { capturePostHogClientException } from '@/components/privacy-scripts';
+
 type GlobalErrorProps = {
   error: Error & { digest?: string };
   reset: () => void;
 };
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
+  useEffect(() => {
+    capturePostHogClientException(error, {
+      error_boundary: 'global',
+      error_digest: error.digest,
+    });
+  }, [error]);
+
   return (
     <html lang="pt-BR">
       <body style={{ margin: 0, background: '#0a0a0a', color: '#f5f5f5', fontFamily: 'Arial, sans-serif' }}>

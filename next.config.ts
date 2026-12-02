@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withPostHogConfig } from "@posthog/nextjs-config";
 
 const securityHeaders = [
   {
@@ -138,4 +139,21 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const posthogPersonalApiKey =
+  process.env.POSTHOG_API_KEY?.trim() || process.env.HOG_PERSONAL_API_KEY?.trim();
+
+const exportedConfig: NextConfig = posthogPersonalApiKey
+  ? withPostHogConfig(nextConfig, {
+      personalApiKey: posthogPersonalApiKey,
+      projectId: process.env.POSTHOG_PROJECT_ID?.trim() || "721463",
+      host: process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || "https://us.i.posthog.com",
+      sourcemaps: {
+        enabled: true,
+        releaseName: "portal-nkl",
+        releaseVersion: process.env.VERCEL_GIT_COMMIT_SHA || "0.2.2",
+        deleteAfterUpload: true,
+      },
+    })
+  : nextConfig;
+
+export default exportedConfig;

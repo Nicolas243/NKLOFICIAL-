@@ -1,11 +1,21 @@
 'use client';
 
+import { useEffect } from 'react';
+import { capturePostHogClientException } from '@/components/privacy-scripts';
+
 type RouteErrorProps = {
   error: Error & { digest?: string };
   reset: () => void;
 };
 
 export default function RouteError({ error, reset }: RouteErrorProps) {
+  useEffect(() => {
+    capturePostHogClientException(error, {
+      error_boundary: 'route',
+      error_digest: error.digest,
+    });
+  }, [error]);
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
       <div className="flex w-full max-w-md flex-col items-center gap-5 text-center">

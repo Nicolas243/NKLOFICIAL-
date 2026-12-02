@@ -26,6 +26,44 @@ export function getPostHogClient(): PostHogClient | null {
   return posthogClient;
 }
 
+export function capturePostHogClientException(
+  error: unknown,
+  additionalProperties?: Record<string, unknown>,
+): void {
+  if (typeof window === 'undefined' || !POSTHOG_KEY) return;
+
+  if (posthogClient) {
+    posthogClient.captureException(error, additionalProperties);
+    return;
+  }
+
+  try {
+    if (window.localStorage.getItem(CONSENT_STORAGE_KEY) !== 'accepted') return;
+  } catch {
+    return;
+  }
+
+  void import('posthog-js')
+    .then(({ default: posthog }) => {
+      if (!posthogInitialized) {
+        posthog.init(POSTHOG_KEY, {
+          api_host: POSTHOG_HOST,
+          capture_pageview: false,
+          capture_pageleave: true,
+          capture_exceptions: true,
+          persistence: 'localStorage',
+          respect_dnt: true,
+        });
+        posthogInitialized = true;
+      }
+      posthogClient = posthog;
+      posthog.captureException(error, additionalProperties);
+    })
+    .catch(() => {
+      // Ignore dynamic import failures inside error boundaries.
+    });
+}
+
 function readOrCaptureUtmParams(): Record<string, string> {
   if (typeof window === 'undefined') return {};
   try {
@@ -90,6 +128,7 @@ function ConsentAnalytics({ consent, portalArea }: { consent: Consent | null; po
               api_host: POSTHOG_HOST,
               capture_pageview: false,
               capture_pageleave: true,
+              capture_exceptions: true,
               persistence: 'localStorage',
               respect_dnt: true,
             });
