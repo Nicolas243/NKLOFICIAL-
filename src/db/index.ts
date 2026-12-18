@@ -8,6 +8,9 @@ const connectionString = env.DATABASE_URL;
 const client = postgres(connectionString, {
   prepare: false,
   max: 1,
-  idle_timeout: 20,
+  idle_timeout: 5,
+  connect_timeout: 15,
+  max_lifetime: 300,
+  fetch_types: false,
 });
 export const db = drizzle(client, { schema });

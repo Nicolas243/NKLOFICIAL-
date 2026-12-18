@@ -2,12 +2,13 @@ import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
 import { getPartnerPrograms } from '@/actions/partner-programs';
 import { ProgramHub } from '@/components/program-hub';
+import { comparePartnerProgramRelevance } from '@/lib/partner-program-sorting';
 import { absoluteSiteUrl } from '@/lib/site';
 
 const loadPrograms = unstable_cache(
   async () => getPartnerPrograms(),
-  ['program-hub-programs'],
-  { revalidate: 300 },
+  ['program-hub-programs-v2'],
+  { revalidate: 3600, tags: ['partner-programs'] },
 );
 
 export const metadata: Metadata = {
@@ -16,11 +17,13 @@ export const metadata: Metadata = {
   alternates: { canonical: absoluteSiteUrl('/programas/dolar') },
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export default async function DollarProgramsPage() {
   const programs = await loadPrograms();
-  const selected = programs.filter((program) => program.averageEarning.includes('US$'));
+  const selected = programs
+    .filter((program) => program.averageEarning.includes('US$'))
+    .sort(comparePartnerProgramRelevance);
 
   return (
     <ProgramHub

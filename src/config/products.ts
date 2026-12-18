@@ -43,7 +43,7 @@ export const PAID_PRODUCTS: readonly PaidProduct[] = [
     title: 'Bússola de Negócios IA',
     shortName: 'Bússola de Negócios IA',
     badgeLabel: 'Acesso Especial',
-    headline: 'Imagine o seu negócio próprio dando certo — com um diagnóstico feito por IA para a sua realidade.',
+    headline: 'Imagine o seu negócio próprio dando certo — com uma análise personalizada por IA para a sua realidade.',
     aspirationalLead:
       'Responda 50 critérios sobre vocação, liberdade geográfica, capital inicial, tecnologia e estilo de trabalho para a Bússola de Negócios IA revelar os 3 modelos mais promissores para você construir com método.',
     offerRoute: '/ofertas/bussola-negocios',
@@ -53,7 +53,7 @@ export const PAID_PRODUCTS: readonly PaidProduct[] = [
     pwaBrandName: 'Bússola de Negócios',
     pwaShortName: 'Bússola',
     pwaDescription:
-      'Diagnóstico inteligente por IA para comparar caminhos de negócio próprio segundo o seu momento.',
+      'Análise inteligente por IA para comparar caminhos de negócio próprio segundo o seu momento.',
     pwaThemeColor: '#0f1a2c',
     pwaIcon192: APP_ICONS.bussola[192],
     pwaIcon512: APP_ICONS.bussola[512],
@@ -61,7 +61,7 @@ export const PAID_PRODUCTS: readonly PaidProduct[] = [
     billingNote: 'Liberação individual e imediata da Bússola de Negócios IA após confirmação.',
     hidePriceOnOfferPage: true,
     deliverables: [
-      'Diagnóstico personalizado por IA na Bússola de Negócios (50 critérios reais)',
+      'Análise personalizada por IA na Bússola de Negócios (50 critérios reais)',
       'Comparação personalizada dos Top 3 modelos por tempo, capital e rotina',
       'Instalação como app dedicado no celular para consultar quando precisar',
     ],
@@ -70,7 +70,7 @@ export const PAID_PRODUCTS: readonly PaidProduct[] = [
       'Checklist anti-reprovação para evitar erros comuns no início',
       'Tracker semanal de execução e validação de ideias',
     ],
-    ctaLabel: 'Quero fazer meu diagnóstico gratuito agora',
+    ctaLabel: 'Quero fazer minha análise gratuita agora',
     stripeCheckoutKind: 'guide',
     legacyOfferVariant: 'sales-page',
   },

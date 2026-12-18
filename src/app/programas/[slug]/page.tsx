@@ -31,6 +31,10 @@ type Params = Promise<{ slug: string }>;
 
 export const dynamicParams = true;
 export const revalidate = 3600;
+
+export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+  return [{ slug: 'voissy' }, { slug: 'jumptask' }];
+}
 const BUY_ME_A_COFFEE_SLUG = 'monetizacao-atencao-web';
 const BUY_ME_A_COFFEE_INVITE_URL = 'https://www.buymeacoffee.com/invite/ni2co3san9c';
 

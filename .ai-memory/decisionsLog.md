@@ -10,6 +10,11 @@ updated: 2026-12-18
 Formato fixo de 3 linhas por entrada: Decisao / Motivo / Descartado. Entradas mais
 recentes no topo. Contexto: [[systemPatterns]], [[techContext]], [[projectBrief]].
 
+## ADR-036 (2026-12-18) Tuning Postgres `:5432` com `postgres.js` + Hubs e Fichas em Edge SSG/ISR (`1h`)
+- Decisao: manter Supabase Session Pooler `:5432` em `src/db/index.ts` com `idle_timeout: 5`, `fetch_types: false`, `connect_timeout: 15` e `max_lifetime: 300`, converter os 8 hubs `/programas/*` restantes de `force-dynamic` para ISR `revalidate = 3600` (ordenacao comercial `comparePartnerProgramRelevance`), e ativar `generateStaticParams` com 2 slugs flagship (`voissy`, `jumptask`) + ISR sob demanda em `/programas/[slug]`.
+- Motivo: benchmark ao vivo provou que o pipelining de queries concorrentes do driver `postgres.js` falha (`57014 statement timeout`) contra o Supavisor Transaction Pooler `:6543` e que gerar todos os 65 slugs no build satura os 11 workers estaticos; ja mover os 8 hubs e fichas visitadas para cache de borda (`1h`) elimina na origem os 30 grupos de erro `CONNECT_TIMEOUT` registrados na Vercel e preserva build rapido (`4.7s` para 154 paginas).
+- Descartado: forcar porta `:6543` com `postgres.js`, pre-renderizar 65 slugs em `generateStaticParams` ou manter os 8 hubs em `force-dynamic`.
+
 ## ADR-035 (2026-12-18) Selo NKL Aprova Prioritario, Contagem Dinamica e Economia Vercel
 - Decisao: substituir selo de teste da Voissy por `NKL Aprova` com prioridade de exibicao acima da nota (`getCommercialSpotlightTier` em `partner-program-sorting.ts`), estimativa mensal (`R$ 50 a R$ 200/mes`) e bonus como tag normal, centralizar contagem de oportunidades em `getPublishedPartnerProgramCount` (`unstable_cache` + `revalidateTag('partner-programs')`), e cortar invocacoes na Vercel evitando `supabase.auth.getUser()` em `proxy.ts` para rotas publicas sem cookie `sb-*`, elevando ISR para `3600s` e `minimumCacheTTL` para 30 dias.
 - Motivo: dar visibilidade comercial justa a parceiros pagantes/piloto, evitar defasagem manual de numeros como "57 formas" ao adicionar ou pausar plataformas e manter o projeto dentro da cota gratuita da Vercel mesmo com aumento de trafego organico e crawlers.
