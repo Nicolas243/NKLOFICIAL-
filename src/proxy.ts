@@ -26,6 +26,35 @@ const LEGACY_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   { from: '/importação', to: '/importacao' },
 ];
 
+const PROTECTED_OR_AUTH_PREFIXES = [
+  '/admin',
+  '/programas/admin',
+  '/minha-conta',
+  '/perfil',
+  '/dashboard',
+  '/aluno',
+  '/meu-setup',
+  '/ia/curso',
+  '/ia/ferramentas',
+  '/ia/progresso',
+  '/ia/prompts',
+  '/ia/resultado',
+  '/quiz-negocios',
+  '/checkout',
+  '/login',
+  '/auth',
+] as const;
+
+function hasSupabaseAuthCookie(request: NextRequest): boolean {
+  return request.cookies.getAll().some((cookie) => cookie.name.startsWith('sb-'));
+}
+
+function pathRequiresSessionMiddleware(pathname: string): boolean {
+  return PROTECTED_OR_AUTH_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
 const CRAWLER_BYPASS_PATHS = new Set([
   '/sitemap.xml',
   '/robots.txt',
@@ -64,6 +93,11 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
+  const requiresAuth = pathRequiresSessionMiddleware(pathname);
+  if (!requiresAuth && !hasSupabaseAuthCookie(request)) {
+    return NextResponse.next({ request });
+  }
+
   const { response, user } = await updateSession(request);
 
   // ADMIN MIDDLEWARE (convenção Next 16 — o proxy substitui o middleware):
@@ -92,6 +126,6 @@ export const config = {
      * Ignora rotas internas do Next.js, endpoints de crawlers (.xml, .txt, manifest)
      * e arquivos estáticos para não onerar o pool de autenticação nem devolver HTML em erro de rede.
      */
-    '/((?!_next/static|_next/image|_vercel|favicon.ico|sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|xml|txt|webmanifest)$).*)',
+    '/((?!_next/static|_next/image|_vercel|favicon.ico|sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|woff|woff2|ico|xml|txt|json|map|webmanifest)$).*)',
   ],
 };

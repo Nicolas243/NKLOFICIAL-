@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { headers } from 'next/headers';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { INCOME_PORTAL_ROUTES } from '@/lib/income-portal';
 import { and, asc, count, desc, eq, gte } from 'drizzle-orm';
 import { createClient } from '@/lib/supabase/server';
@@ -149,7 +149,7 @@ const HIGH_QUALITY_LOGOS: Record<string, string> = {
 
 const PROGRAM_EDITORIAL_META: Record<string, { averageEarning: string; languages: string[] }> = {
   fluencify: { averageEarning: 'R$ 80 ±', languages: ['Português'] },
-  voissy: { averageEarning: '+1.200 pts bônus + pesquisas', languages: ['Português'] },
+  voissy: { averageEarning: 'R$ 50 a R$ 200/mês', languages: ['Português'] },
   prolific: { averageEarning: 'US$ 40 ±', languages: ['Português', 'Inglês'] },
   dscout: { averageEarning: 'US$ 50 ± por estudo', languages: ['Português', 'Inglês'] },
   'mercado-pago': { averageEarning: 'R$ 50 ±', languages: ['Português'] },
@@ -843,6 +843,7 @@ export async function updatePartnerProgram(formData: FormData): Promise<void> {
     updatedAt: new Date(),
   }).where(eq(partnerPrograms.id, id)).returning({ slug: partnerPrograms.slug });
 
+  revalidateTag('partner-programs', { expire: 0 });
   revalidatePath('/programas');
   revalidatePath('/programas/pesquisas-remuneradas');
   revalidatePath('/programas/iniciantes');
@@ -875,6 +876,7 @@ export async function markPartnerProgramVerified(formData: FormData): Promise<vo
     updatedAt: new Date(),
   }).where(eq(partnerPrograms.id, id)).returning({ slug: partnerPrograms.slug });
 
+  revalidateTag('partner-programs', { expire: 0 });
   revalidatePath('/programas');
   revalidatePath('/programas/admin');
 

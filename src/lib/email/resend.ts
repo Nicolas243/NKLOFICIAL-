@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { PARTNER_PROGRAM_SLUGS } from '@/lib/partner-program-catalog';
 
 export type EmailDeliveryMode = 'preview' | 'resend';
 
@@ -187,7 +188,7 @@ export async function sendWelcomeEmail(
     'O Portal NKL reúne oportunidades reais de renda extra, ferramentas de IA, 6 trilhas de idiomas e conteúdo musical em um único lugar.',
     '',
     'Tudo o que você já pode explorar hoje:',
-    `- Renda Extra (55+ oportunidades verificadas): ${links.opportunities}`,
+    `- Renda Extra (${PARTNER_PROGRAM_SLUGS.length} oportunidades verificadas): ${links.opportunities}`,
     `- Bússola de Negócios (descubra seus 3 caminhos mais compatíveis): ${links.bussola}`,
     `- Idiomas com IA (Inglês, Italiano, Francês, Alemão, Espanhol e Mandarim): ${links.languages}`,
     `- Guias e E-books de Idiomas (com planner e desconto progressivo): ${links.languageGuides}`,
@@ -216,7 +217,7 @@ export async function sendWelcomeEmail(
     `<p style="font-size:15px;line-height:1.65;margin:0 0 22px;color:#cbd5e1;">Sua conta no <strong>Portal NKL</strong> já está pronta. Preparamos caminhos diretos para você explorar oportunidades de renda, aprender idiomas com IA, usar inteligência artificial no dia a dia e acessar a área musical sem excesso de ruído.</p>`,
     '<h2 style="font-size:16px;text-transform:uppercase;letter-spacing:1.4px;margin:0 0 14px;color:#fb923c;">O que você encontra no Portal</h2>',
     '<table role="presentation" style="width:100%;border-collapse:separate;border-spacing:0 10px;">',
-    `<tr><td style="background:#131c31;border:1px solid #24324d;border-radius:12px;padding:14px 16px;"><a href="${escapedLinks.opportunities}" style="color:#38bdf8;font-weight:bold;text-decoration:none;font-size:15px;">Renda Extra (55+ oportunidades)</a><div style="font-size:13px;line-height:1.5;color:#cbd5e1;margin-top:4px;">Compare plataformas sem investimento inicial e modelos com investimento, filtre por idioma e salve suas favoritas.</div></td></tr>`,
+    `<tr><td style="background:#131c31;border:1px solid #24324d;border-radius:12px;padding:14px 16px;"><a href="${escapedLinks.opportunities}" style="color:#38bdf8;font-weight:bold;text-decoration:none;font-size:15px;">Renda Extra (${PARTNER_PROGRAM_SLUGS.length} oportunidades)</a><div style="font-size:13px;line-height:1.5;color:#cbd5e1;margin-top:4px;">Compare plataformas sem investimento inicial e modelos com investimento, filtre por idioma e salve suas favoritas.</div></td></tr>`,
     `<tr><td style="background:#131c31;border:1px solid #24324d;border-radius:12px;padding:14px 16px;"><a href="${escapedLinks.bussola}" style="color:#38bdf8;font-weight:bold;text-decoration:none;font-size:15px;">Bússola de Negócios (Top 3 personalizado)</a><div style="font-size:13px;line-height:1.5;color:#cbd5e1;margin-top:4px;">Descubra os 3 caminhos mais compatíveis com seu tempo, capital e perfil técnico com plano de ação de 7 dias.</div></td></tr>`,
     `<tr><td style="background:#131c31;border:1px solid #24324d;border-radius:12px;padding:14px 16px;"><a href="${escapedLinks.languages}" style="color:#38bdf8;font-weight:bold;text-decoration:none;font-size:15px;">Idiomas com IA (6 línguas liberadas)</a><div style="font-size:13px;line-height:1.5;color:#cbd5e1;margin-top:4px;">Inglês, Italiano, Francês, Alemão, Espanhol e Mandarim com guia de IA por faixa etária e planner de 90 dias. Consulte também <a href="${escapedLinks.languageGuides}" style="color:#fb923c;">os e-books completos</a>.</div></td></tr>`,
     `<tr><td style="background:#131c31;border:1px solid #24324d;border-radius:12px;padding:14px 16px;"><a href="${escapedLinks.aiLab}" style="color:#38bdf8;font-weight:bold;text-decoration:none;font-size:15px;">IA na Prática & Estúdio IA</a><div style="font-size:13px;line-height:1.5;color:#cbd5e1;margin-top:4px;">Teste prompts prontos no laboratório, aprenda a pensar com IA e destrave aulas semanais passo a passo.</div></td></tr>`,

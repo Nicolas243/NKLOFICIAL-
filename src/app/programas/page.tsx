@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
 import Link from 'next/link';
+import { getPublishedPartnerProgramCount } from '@/lib/partner-program-count';
 import { getPartnerPrograms } from '@/actions/partner-programs';
 import { PartnerProgramsBrowser } from '@/components/partner-programs-browser';
 import { CatalogStatsBox } from '@/components/seo/catalog-stats-box';
@@ -62,60 +63,64 @@ const RENDA_EXTRA_FAQS = [
 const getCachedPartnerPrograms = unstable_cache(
   async () => getPartnerPrograms(),
   ['programas-page-catalog'],
-  { revalidate: 300 },
+  { revalidate: 3600, tags: ['partner-programs'] },
 );
 
 const getCachedActiveAdSlots = unstable_cache(
   async () => getActiveAdSlots(),
   ['programas-page-ad-slots'],
-  { revalidate: 120 },
+  { revalidate: 1800 },
 );
 
 const getCachedMicro1Opportunities = unstable_cache(
   async () => getMicro1Opportunities(),
   ['programas-page-micro1'],
-  { revalidate: 300 },
+  { revalidate: 3600 },
 );
 
-export const metadata: Metadata = {
-  title: 'Renda Extra 2026: 57 Formas Reais e Plataformas Verificadas',
-  description: 'Descubra 57 formas reais de fazer renda extra online, pelo celular, em dólar, sem investimento inicial ou com IA. Comparativo atualizado sem promessas fáceis.',
-  keywords: [
-    'renda extra',
-    'como ganhar renda extra',
-    'renda extra online',
-    'renda extra pelo celular',
-    'renda extra sem investimento',
-    'plataformas que pagam em dólar',
-    'renda extra com ia',
-    'programas de afiliados',
-  ],
-  alternates: {
-    canonical: absoluteSiteUrl(INCOME_PORTAL_ROUTES.catalog),
-  },
-  openGraph: {
-    type: 'website',
-    title: 'Renda Extra 2026: 57 Formas Reais | Portal NKL',
-    description: '57 caminhos reais de renda extra online, em dólar, pelo celular, sem investimento ou com IA — com requisitos, ferramentas e comparador.',
-    url: absoluteSiteUrl(INCOME_PORTAL_ROUTES.catalog),
-    images: [
-      {
-        url: absoluteSiteUrl('/images/areas/renda-extra.jpg'),
-        width: 960,
-        height: 540,
-        alt: 'Catálogo de 57 formas reais de renda extra no Portal NKL',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Renda Extra 2026: 57 Formas Reais | Portal NKL',
-    description: 'Compare 57 plataformas e estratégias reais de renda extra online, em dólar, pelo celular ou com IA.',
-    images: [absoluteSiteUrl('/images/areas/renda-extra.jpg')],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const totalPrograms = await getPublishedPartnerProgramCount();
 
-export const revalidate = 300;
+  return {
+    title: `Renda Extra 2026: ${totalPrograms} Formas Reais e Plataformas Verificadas`,
+    description: `Descubra ${totalPrograms} formas reais de fazer renda extra online, pelo celular, em dólar, sem investimento inicial ou com IA. Comparativo atualizado sem promessas fáceis.`,
+    keywords: [
+      'renda extra',
+      'como ganhar renda extra',
+      'renda extra online',
+      'renda extra pelo celular',
+      'renda extra sem investimento',
+      'plataformas que pagam em dólar',
+      'renda extra com ia',
+      'programas de afiliados',
+    ],
+    alternates: {
+      canonical: absoluteSiteUrl(INCOME_PORTAL_ROUTES.catalog),
+    },
+    openGraph: {
+      type: 'website',
+      title: `Renda Extra 2026: ${totalPrograms} Formas Reais | Portal NKL`,
+      description: `${totalPrograms} caminhos reais de renda extra online, em dólar, pelo celular, sem investimento ou com IA — com requisitos, ferramentas e comparador.`,
+      url: absoluteSiteUrl(INCOME_PORTAL_ROUTES.catalog),
+      images: [
+        {
+          url: absoluteSiteUrl('/images/areas/renda-extra.jpg'),
+          width: 960,
+          height: 540,
+          alt: `Catálogo de ${totalPrograms} formas reais de renda extra no Portal NKL`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `Renda Extra 2026: ${totalPrograms} Formas Reais | Portal NKL`,
+      description: `Compare ${totalPrograms} plataformas e estratégias reais de renda extra online, em dólar, pelo celular ou com IA.`,
+      images: [absoluteSiteUrl('/images/areas/renda-extra.jpg')],
+    },
+  };
+}
+
+export const revalidate = 3600;
 
 export default async function PartnerProgramsPage() {
   const [programs, adSlots, micro1Result] = await Promise.all([
@@ -171,8 +176,8 @@ export default async function PartnerProgramsPage() {
           {
             '@type': 'CollectionPage',
             '@id': `${catalogUrl}#webpage`,
-            name: 'Renda Extra 2026: 55+ Formas Reais e Plataformas Verificadas',
-            description: 'Catálogo editorial com mais de 55 formas reais de gerar renda extra online, pelo celular, em dólar, como afiliado ou usando Inteligência Artificial.',
+            name: `Renda Extra 2026: ${programs.length} Formas Reais e Plataformas Verificadas`,
+            description: `Catálogo editorial com ${programs.length} formas reais de gerar renda extra online, pelo celular, em dólar, como afiliado ou usando Inteligência Artificial.`,
             url: catalogUrl,
             inLanguage: 'pt-BR',
             dateModified: latestVerifiedIso,
@@ -292,7 +297,7 @@ export default async function PartnerProgramsPage() {
             howToChoose: (
               <div className="grid gap-3 md:grid-cols-3 md:gap-4">
                 {[
-                  ['01', 'Filtre pelo seu objetivo', 'Explore todas as 57 plataformas atuais por objetivo, celular, dólar ou sem investimento — sem ficar preso à página 1.'],
+                  ['01', 'Filtre pelo seu objetivo', `Explore todas as ${programs.length} plataformas atuais por objetivo, celular, dólar ou sem investimento — sem ficar preso à página 1.`],
                   ['02', 'Abra projetos e idiomas', 'Plataformas como Micro1, Alligner e Marketplaces reúnem dezenas de projetos em português dentro da ficha; se o idioma travar, acesse /idiomas.'],
                   ['03', 'Teste com expectativa realista', 'Comece por uma frente, proteja seus dados e nunca pague taxa para liberar promessa de saque ou cadastro.'],
                 ].map(([number, title, description]) => (

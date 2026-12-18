@@ -2,9 +2,10 @@
 
 ## Dados da Parceria
 - **Plataforma:** Voissy (`slug = voissy`)
-- **Status comercial:** `affiliate_pilot` (`Avaliada / Em teste NKL`)
+- **Status comercial:** `affiliate_pilot` (`NKL Aprova`)
 - **Comissao acordada:** EUR 0,60 por cadastro valido no Brasil com e-mail confirmado (DOI), sem taxa fixa
-- **Beneficio exclusivo NKL:** `+1.200 pontos de boas-vindas` + instrucao explicita no card e na ficha para confirmar o e-mail (DOI) e liberar o bonus
+- **Estimativa mensal exibida:** `R$ 50 a R$ 200/mês`
+- **Tag promocional normal:** `+1.200 pontos bônus` + instrucao explicita no card e na ficha para confirmar o e-mail (DOI) e liberar o bonus
 - **Link oficial base:** `https://voissy.com/blogging/6B2160B2C8ACA/pt_BR`
 - **Parametro de rastreamento:** `subid`
 
@@ -22,7 +23,7 @@
    - Confirmar que `affiliate_url` esta limpo (`https://voissy.com/blogging/6B2160B2C8ACA/pt_BR`) sem query strings duplicadas e com `subid_param_name = subid`.
    - Confirmar que os 4 `placement_subids` estao preenchidos (`nkl_pesquisas`, `nkl_iniciantes`, `nkl_catalogo`, `nkl_ficha`).
 2. **Validar Vitrine nos Dois Espacos Estrategicos:**
-   - Abrir `/programas/pesquisas-remuneradas` e verificar card/linha da Voissy com badge `Avaliada / Em teste NKL`, destaque `+1.200 pontos de boas-vindas`, aviso de confirmacao de e-mail (DOI) e URL de saida contendo `?subid=nkl_pesquisas`.
+   - Abrir `/programas/pesquisas-remuneradas` e verificar card/linha da Voissy com badge `NKL Aprova`, estimativa `R$ 50 a R$ 200/mês`, tag `+1.200 pontos bônus`, aviso de confirmacao de e-mail (DOI) e URL de saida contendo `?subid=nkl_pesquisas`.
    - Abrir `/programas/iniciantes` e verificar Voissy no topo da Trilha de Iniciantes com `?subid=nkl_iniciantes`.
    - Abrir `/programas/voissy` e validar ficha completa, beneficio exclusivo e CTA `?subid=nkl_ficha`.
 3. **Validar Rastreamento de Cliques e Redirecionamento:**

@@ -1033,7 +1033,7 @@ export function PartnerProgramsBrowser({
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-xs font-bold uppercase tracking-wide text-neon">{program.category}</p>
                     {program.commercialBadge && (
-                      <span className="rounded-full border border-orange/45 bg-orange/15 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-300">
+                      <span className="rounded-full border border-emerald-500/60 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                         {program.commercialBadge}
                       </span>
                     )}
@@ -1232,7 +1232,14 @@ export function PartnerProgramsBrowser({
           <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-border bg-income-surface p-6" onMouseDown={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-wide text-neon font-bold">{selectedProgram.category}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs uppercase tracking-wide text-neon font-bold">{selectedProgram.category}</p>
+                  {selectedProgram.commercialBadge && (
+                    <span className="rounded-full border border-emerald-500/60 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                      {selectedProgram.commercialBadge}
+                    </span>
+                  )}
+                </div>
                 <h2 className="font-playfair text-3xl font-bold">{selectedProgram.name}</h2>
               </div>
               <button type="button" onClick={() => setSelectedProgram(null)} className="text-2xl opacity-60 hover:opacity-100" aria-label="Fechar">×</button>

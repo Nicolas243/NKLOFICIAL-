@@ -15,7 +15,7 @@ export const revalidate = 3600;
 const getCachedSitemapPrograms = unstable_cache(
   async () => getPartnerPrograms().catch(() => []),
   ['sitemap-partner-programs'],
-  { revalidate: 300 },
+  { revalidate: 3600, tags: ['partner-programs'] },
 );
 
 const getCachedSitemapStrings = unstable_cache(

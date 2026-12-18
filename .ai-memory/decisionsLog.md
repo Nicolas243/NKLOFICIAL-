@@ -10,6 +10,11 @@ updated: 2026-12-18
 Formato fixo de 3 linhas por entrada: Decisao / Motivo / Descartado. Entradas mais
 recentes no topo. Contexto: [[systemPatterns]], [[techContext]], [[projectBrief]].
 
+## ADR-035 (2026-12-18) Selo NKL Aprova Prioritario, Contagem Dinamica e Economia Vercel
+- Decisao: substituir selo de teste da Voissy por `NKL Aprova` com prioridade de exibicao acima da nota (`getCommercialSpotlightTier` em `partner-program-sorting.ts`), estimativa mensal (`R$ 50 a R$ 200/mes`) e bonus como tag normal, centralizar contagem de oportunidades em `getPublishedPartnerProgramCount` (`unstable_cache` + `revalidateTag('partner-programs')`), e cortar invocacoes na Vercel evitando `supabase.auth.getUser()` em `proxy.ts` para rotas publicas sem cookie `sb-*`, elevando ISR para `3600s` e `minimumCacheTTL` para 30 dias.
+- Motivo: dar visibilidade comercial justa a parceiros pagantes/piloto, evitar defasagem manual de numeros como "57 formas" ao adicionar ou pausar plataformas e manter o projeto dentro da cota gratuita da Vercel mesmo com aumento de trafego organico e crawlers.
+- Descartado: manter contagens fixas no codigo, rodar checagem de sessao Supabase em todo acesso anonimo ou deixar bots/crawlers revalidarem paginas a cada 5 minutos.
+
 ## ADR-034 (2026-12-18) Parcerias Comerciais, Rastreamento de Cliques com SubID e Piloto Voissy
 - Decisao: estender `partner_programs` com `commercial_status`, metadados de comissao/piloto e mapa `placement_subids`, criar `partner_program_clicks` (RLS restritiva) com beacon `POST /api/programs/click` + redirector `GET /api/programs/go/[slug]`, expor gestao comercial/metricas em `/programas/admin` + `/admin`, e migrar `/programas/[slug]` e hubs para ISR `revalidate = 300` com lazy-loading e `useDeferredValue` no catalogo.
 - Motivo: separar visualmente empresas com acordo/piloto vs catalogadas, comparar conversao da Voissy (`+1.200 pts`, `EUR 0,60/DOI`) entre Pesquisas Remuneradas (`nkl_pesquisas`) e Trilha de Iniciantes (`nkl_iniciantes`) sem ferir LGPD nem perder cliques, e atacar os gargalos de LCP/INP e "a melhorar" apontados no Clarity em `/programas` e `/programas/jumptask`.

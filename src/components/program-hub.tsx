@@ -136,7 +136,7 @@ export function ProgramHub({ slug, placement = 'renda_extra_hub', title, descrip
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold uppercase tracking-wide text-neon">{program.category}</p>
               {program.commercialBadge && (
-                <span className="rounded-full border border-orange/45 bg-orange/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-700 dark:text-orange-300">
+                <span className="rounded-full border border-emerald-500/60 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                   {program.commercialBadge}
                 </span>
               )}

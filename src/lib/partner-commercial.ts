@@ -34,12 +34,12 @@ export const COMMERCIAL_STATUS_META: Record<CommercialStatus, CommercialStatusMe
     cardBorderClass: 'border-neon/35 bg-surface',
   },
   affiliate_pilot: {
-    label: 'Piloto 30 dias · Em teste NKL',
-    shortLabel: 'Piloto 30d',
+    label: 'Piloto 30 dias · NKL Aprova',
+    shortLabel: 'NKL Aprova',
     isCommercial: true,
     priority: 2,
-    badgeClass: 'border-orange/60 bg-orange/15 text-orange-700 dark:text-orange-300',
-    cardBorderClass: 'border-orange/50 bg-orange/5',
+    badgeClass: 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+    cardBorderClass: 'border-emerald-500/50 bg-emerald-500/5',
   },
   organic_unpaid: {
     label: 'Orgânica · Sem parceria paga',

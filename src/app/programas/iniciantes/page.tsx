@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
 import { getPartnerPrograms } from '@/actions/partner-programs';
 import { ProgramHub } from '@/components/program-hub';
-import { getCommercialPriority } from '@/lib/partner-commercial';
+import { comparePartnerProgramRelevance } from '@/lib/partner-program-sorting';
 import { absoluteSiteUrl } from '@/lib/site';
 
 const loadPrograms = unstable_cache(
   async () => getPartnerPrograms(),
-  ['program-hub-programs'],
-  { revalidate: 300 },
+  ['program-hub-programs-v2'],
+  { revalidate: 3600, tags: ['partner-programs'] },
 );
 
 export const metadata: Metadata = {
@@ -17,17 +17,13 @@ export const metadata: Metadata = {
   alternates: { canonical: absoluteSiteUrl('/programas/iniciantes') },
 };
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export default async function BeginnersProgramsPage() {
   const programs = await loadPrograms();
   const selected = programs
     .filter((program) => ['fácil', 'médio'].includes(program.difficulty))
-    .sort((left, right) => {
-      const priorityDiff = getCommercialPriority(left.commercialStatus) - getCommercialPriority(right.commercialStatus);
-      if (priorityDiff !== 0) return priorityDiff;
-      return right.finalRating - left.finalRating || left.name.localeCompare(right.name, 'pt-BR');
-    });
+    .sort(comparePartnerProgramRelevance);
 
   return (
     <ProgramHub

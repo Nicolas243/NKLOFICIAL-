@@ -13,6 +13,7 @@ import { RouteProgressBar } from '@/components/ui/route-progress-bar'
 import { SpotlightTutorial } from '@/components/ui/spotlight-tutorial'
 import { RifaCampaignShell } from '@/components/rifa-campaign/rifa-campaign-shell'
 import { absoluteSiteUrl, SITE_URL } from '@/lib/site'
+import { getPublishedPartnerProgramCount } from '@/lib/partner-program-count'
 import {
   buildAuthorPersonNode,
   buildOrganizationNode,
@@ -23,43 +24,48 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' })
 const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair', display: 'swap' })
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  icons: {
-    icon: '/nkl.png',
-    shortcut: '/nkl.png',
-    apple: '/nkl.png',
-  },
-  title: {
-    default: 'Portal NKL | Renda Extra, IA na Prática, Idiomas e Música',
-    template: '%s | Portal NKL',
-  },
-  description: 'Mais de 60 formas reais de renda extra online, ferramentas de IA na prática, idiomas e música em um só portal editorial sem promessas fáceis.',
-  ...(process.env.NEXT_PUBLIC_GOOGLE_ADS_VERIFICATION
-    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_ADS_VERIFICATION } }
-    : {}),
-  openGraph: {
-    type: 'website',
-    locale: 'pt_BR',
-    siteName: 'Portal NKL',
-    title: 'Portal NKL | Renda Extra, IA na Prática, Idiomas e Música',
-    description: 'Mais de 60 formas reais de renda extra online, ferramentas de IA na prática, idiomas e música em um só portal editorial sem promessas fáceis.',
-    url: absoluteSiteUrl('/'),
-    images: [
-      {
-        url: absoluteSiteUrl('/images/areas/renda-extra.jpg'),
-        width: 960,
-        height: 540,
-        alt: 'Portal NKL — Renda Extra, IA, Idiomas e Música',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Portal NKL | Renda Extra, IA na Prática, Idiomas e Música',
-    description: 'Mais de 55 formas reais de renda extra online, ferramentas de IA na prática, idiomas e música em um só portal editorial sem promessas fáceis.',
-    images: [absoluteSiteUrl('/images/areas/renda-extra.jpg')],
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const totalPrograms = await getPublishedPartnerProgramCount()
+  const description = `${totalPrograms} formas reais de renda extra online, ferramentas de IA na prática, idiomas e música em um só portal editorial sem promessas fáceis.`
+
+  return {
+    metadataBase: new URL(SITE_URL),
+    icons: {
+      icon: '/nkl.png',
+      shortcut: '/nkl.png',
+      apple: '/nkl.png',
+    },
+    title: {
+      default: 'Portal NKL | Renda Extra, IA na Prática, Idiomas e Música',
+      template: '%s | Portal NKL',
+    },
+    description,
+    ...(process.env.NEXT_PUBLIC_GOOGLE_ADS_VERIFICATION
+      ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_ADS_VERIFICATION } }
+      : {}),
+    openGraph: {
+      type: 'website',
+      locale: 'pt_BR',
+      siteName: 'Portal NKL',
+      title: 'Portal NKL | Renda Extra, IA na Prática, Idiomas e Música',
+      description,
+      url: absoluteSiteUrl('/'),
+      images: [
+        {
+          url: absoluteSiteUrl('/images/areas/renda-extra.jpg'),
+          width: 960,
+          height: 540,
+          alt: 'Portal NKL — Renda Extra, IA, Idiomas e Música',
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'Portal NKL | Renda Extra, IA na Prática, Idiomas e Música',
+      description,
+      images: [absoluteSiteUrl('/images/areas/renda-extra.jpg')],
+    },
+  }
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, ShieldCheck, Sparkles } from 'lucide-react';
+import { PARTNER_PROGRAM_SLUGS } from '@/lib/partner-program-catalog';
 import { DecoyPricingGrid, type DecoyTierOption } from '@/components/sales/decoy-pricing-grid';
 import { trackBeginCheckout, trackOfferFunnelEvent } from '@/lib/analytics';
 import type { GuideResumeIntent } from '@/lib/auth/return-intent';
@@ -156,6 +157,7 @@ type GuidePageOfferProps = {
   defaultLanguage?: KitLanguageChoiceId;
   defaultOption?: GuideOfferOptionId;
   prefillEmail?: string | null;
+  programCount?: number;
 };
 
 type CheckoutApiResponse = {
@@ -204,6 +206,7 @@ export function GuidePageOffer({
   defaultLanguage = 'ingles',
   defaultOption,
   prefillEmail = null,
+  programCount = PARTNER_PROGRAM_SLUGS.length,
 }: GuidePageOfferProps) {
   const [variantId, setVariantId] = useState<GuidePageCtaVariant | null>(initialVariant);
   const [selectedOption, setSelectedOption] = useState<GuideOfferOptionId>(
@@ -572,7 +575,7 @@ export function GuidePageOffer({
                 1. Guia Financeiro &amp; Renda Extra (5 arquivos liberados na hora)
               </p>
               <ul className="mt-1.5 list-disc space-y-1 pl-4">
-                <li><strong>Guia Essencial Renda Extra 2027 (PDF):</strong> critérios reais de aprovação, pagamento e seleção nas 60+ plataformas do portal.</li>
+                <li><strong>Guia Essencial Renda Extra 2027 (PDF):</strong> critérios reais de aprovação, pagamento e seleção nas {programCount} plataformas do portal.</li>
                 <li><strong>O Código de Novembro &amp; Dinheiro Para Ontem (PDFs):</strong> planos práticos de ação imediata sem promessa fácil.</li>
                 <li><strong>Escudo de Black Friday (PDF):</strong> proteção contra armadilhas financeiras e golpes comuns.</li>
                 <li><strong>Planilhas Raio-X Financeiro (Computador + Mobile `.xlsx`):</strong> controle rápido de entradas, gastos e metas.</li>

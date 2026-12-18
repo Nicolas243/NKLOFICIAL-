@@ -6,6 +6,7 @@ import { INCOME_PORTAL_ROUTES } from '@/lib/income-portal';
 import { absoluteSiteUrl } from '@/lib/site';
 import { parseGuidePageCtaVariant } from '@/lib/offer-experiment';
 import { parseGuideResumeIntent } from '@/lib/auth/return-intent';
+import { getPublishedPartnerProgramCount } from '@/lib/partner-program-count';
 
 export const metadata: Metadata = {
   title: 'Clube NKL Renda Extra — Guia Financeiro + IA + Idiomas',
@@ -20,7 +21,10 @@ type IncomeGuidePageProps = {
 };
 
 export default async function IncomeGuidePage({ searchParams }: IncomeGuidePageProps) {
-  const params = searchParams ? await searchParams : {};
+  const [params, totalPrograms] = await Promise.all([
+    searchParams ? searchParams : Promise.resolve({} as { ad_variant?: string; cta_variant?: string; resume?: string }),
+    getPublishedPartnerProgramCount(),
+  ]);
   const ctaVariant = parseGuidePageCtaVariant(params.cta_variant);
   const forceFallback = typeof params.cta_variant === 'string' && ctaVariant === null;
   const resumeIntent = parseGuideResumeIntent(params.resume ?? null);
@@ -77,7 +81,7 @@ export default async function IncomeGuidePage({ searchParams }: IncomeGuidePageP
               {
                 step: '1. Trilha sem achismo',
                 promise: 'Saber exatamente onde aplicar sem cair em golpe.',
-                proof: 'Checklist de aprovação + critérios de pagamento, idioma e perfil das 60+ plataformas catalogadas no Portal NKL.',
+                proof: `Checklist de aprovação + critérios de pagamento, idioma e perfil das ${totalPrograms} plataformas catalogadas no Portal NKL.`,
               },
               {
                 step: '2. IA como alavanca',
@@ -106,6 +110,7 @@ export default async function IncomeGuidePage({ searchParams }: IncomeGuidePageP
           subscriptionOfferVariant={subscriptionOfferVariant}
           resumeIntent={resumeIntent}
           forceFallback={forceFallback}
+          programCount={totalPrograms}
         />
       </div>
       <OfferExitPopup />

@@ -97,7 +97,7 @@ export default async function AdminDashboardPage() {
 
   const siteAtlasAreas = [
     { area: 'Portal Principal', route: '/', role: 'Entrada interativa com fluido e trilhas' },
-    { area: 'Renda Extra', route: '/programas', role: '50 programas, recursos e anúncios in-feed' },
+    { area: 'Renda Extra', route: '/programas', role: `${partnerStatusRows.length || 65} programas, recursos e anúncios in-feed` },
     { area: 'Hub de Idiomas', route: '/idiomas', role: '6 idiomas com guias grátis e e-books IA' },
     { area: 'Guia de Inglês', route: '/blog/aprender/ingles', role: 'Modelo semântico cor a cor e áudio' },
     { area: 'Guia de Mandarim', route: '/blog/aprender/chines', role: 'Tons, pinyin com áudio e caracteres' },

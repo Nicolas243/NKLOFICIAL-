@@ -30,20 +30,20 @@ import { absoluteSiteUrl, SITE_URL } from '@/lib/site';
 type Params = Promise<{ slug: string }>;
 
 export const dynamicParams = true;
-export const revalidate = 300;
+export const revalidate = 3600;
 const BUY_ME_A_COFFEE_SLUG = 'monetizacao-atencao-web';
 const BUY_ME_A_COFFEE_INVITE_URL = 'https://www.buymeacoffee.com/invite/ni2co3san9c';
 
 const loadProgram = unstable_cache(
   async (slug: string) => getPartnerProgramBySlug(slug),
-  ['partner-program-detail'],
-  { revalidate: 300 },
+  ['partner-program-detail-v2'],
+  { revalidate: 3600, tags: ['partner-programs'] },
 );
 
 const loadAllPrograms = unstable_cache(
   async () => getPartnerPrograms(),
-  ['partner-program-detail-all'],
-  { revalidate: 300 },
+  ['partner-program-detail-all-v2'],
+  { revalidate: 3600, tags: ['partner-programs'] },
 );
 
 export async function generateMetadata(props: { params: Params }): Promise<Metadata> {
@@ -208,7 +208,7 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-neon">{program.category}</p>
             {program.commercialBadge && (
-              <span className="rounded-full border border-orange/45 bg-orange/15 px-3 py-1 text-xs font-bold text-orange-700 dark:text-orange-300">
+              <span className="rounded-full border border-emerald-500/60 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                 {program.commercialBadge}
               </span>
             )}
@@ -266,6 +266,15 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
             </div>
           </div>
           {verifiedDate && <p className="mt-4 text-xs opacity-55">Informações verificadas em {verifiedDate}.</p>}
+          {program.tags.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2" aria-label="Características e bônus">
+              {program.tags.map((tag) => (
+                <span key={tag} className="rounded-full border border-border bg-income-card/70 px-3 py-1 text-xs font-medium text-foreground/85">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
         </header>
 
         <div className="border-b border-border px-6 py-6 md:px-10">

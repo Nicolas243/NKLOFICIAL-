@@ -7,6 +7,7 @@ import {
   normalizeCommercialStatus,
   parsePlacementSubids,
 } from '@/lib/partner-commercial';
+import { comparePartnerProgramRelevance } from '@/lib/partner-program-sorting';
 
 test('builds distinct SubID URLs per placement for Voissy without mutating clean base URL', () => {
   const baseUrl = 'https://voissy.com/blogging/6B2160B2C8ACA/pt_BR';
@@ -82,5 +83,18 @@ test('parses and formats placement SubIDs from Admin textarea and JSON', () => {
       commissionModel: 'CPL DOI (Brasil)',
     }),
     '€ 0,60 · CPL DOI (Brasil)',
+  );
+});
+
+test('ranks NKL Aprova and paid partners strictly above higher-rated organic entries', () => {
+  const ordered = [
+    { name: 'High Rated', tags: ['Melhor para Começar'], finalRating: 9.8, commercialStatus: 'organic_unpaid' },
+    { name: 'Voissy', tags: ['Melhor para Começar', '+1.200 pontos bônus'], finalRating: 8.0, commercialStatus: 'affiliate_pilot', commercialBadge: 'NKL Aprova' },
+    { name: 'Sponsor', tags: [], finalRating: 7.5, commercialStatus: 'sponsored_paid' },
+  ].sort(comparePartnerProgramRelevance);
+
+  assert.deepEqual(
+    ordered.map((item) => item.name),
+    ['Sponsor', 'Voissy', 'High Rated'],
   );
 });

@@ -292,7 +292,7 @@ export function PartnerCommercialManager({ programs, summary }: Props) {
                         <input
                           name="commercialBadge"
                           defaultValue={program.commercialBadge ?? ''}
-                          placeholder="Ex.: Avaliada / Em teste NKL ou Testado e Aprovado NKL"
+                          placeholder="Ex.: NKL Aprova ou Patrocinado Oficial"
                           className="mt-1.5 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case"
                         />
                       </label>
