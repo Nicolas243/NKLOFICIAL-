@@ -312,11 +312,12 @@ export function PartnerCommercialManager({ programs, summary }: Props) {
 
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-[2fr_0.8fr]">
                       <label className="text-xs font-bold uppercase tracking-wide">
-                        Link oficial de afiliado / parceria
+                        Link oficial de afiliado / parceria (aceita placeholder <code>{'{subid}'}</code> na rota)
                         <input
                           name="affiliateUrl"
+                          type="text"
                           defaultValue={program.affiliateUrl ?? ''}
-                          placeholder="https://..."
+                          placeholder="https://... ou https://exemplo.com/rota/{subid}/pt_BR"
                           className="mt-1.5 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case"
                         />
                       </label>

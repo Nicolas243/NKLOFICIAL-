@@ -141,6 +141,15 @@ export function buildPartnerOutboundUrl(input: {
     sanitizeSubidToken(configuredMap[input.placement])
     ?? sanitizeSubidToken(input.fallbackSubid);
 
+  if (/\{subid\}|%7Bsubid%7D/iu.test(base)) {
+    const effectiveSubid =
+      resolvedSubid
+      ?? sanitizeSubidToken(configuredMap.renda_extra_catalogo)
+      ?? 'nkl_catalogo';
+    const replaced = base.replace(/\{subid\}|%7Bsubid%7D/giu, encodeURIComponent(effectiveSubid));
+    return { url: replaced, subid: effectiveSubid };
+  }
+
   if (!resolvedSubid) {
     return { url: base, subid: null };
   }

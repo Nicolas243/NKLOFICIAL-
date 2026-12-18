@@ -10,6 +10,11 @@ updated: 2026-12-18
 Formato fixo de 3 linhas por entrada: Decisao / Motivo / Descartado. Entradas mais
 recentes no topo. Contexto: [[systemPatterns]], [[techContext]], [[projectBrief]].
 
+## ADR-037 (2026-12-18) Suporte a `{subid}` em Path na URL de Afiliados (`blogging-v2` Voissy)
+- Decisao: estender `buildPartnerOutboundUrl` (`src/lib/partner-commercial.ts`) para substituir `{subid}` / `%7Bsubid%7D` diretamente no path da URL (com fallback para `nkl_catalogo` em hubs secundários) antes de aplicar query string `?subid=`, e migrar a Voissy (`0055`) para `https://voissy.com/blogging-v2/6B2160B2C8ACA/{subid}/pt_BR`.
+- Motivo: o diretor da Voissy validou que a plataforma só registra o SubID quando embutido no path `blogging-v2/.../{subid}/pt_BR`, ignorando query string `?subid=` no tracking por pagina.
+- Descartado: criar 4 registros separados da Voissy no banco ou sobrescrever links manualmente fora da camada centralizada `placement_subids`.
+
 ## ADR-036 (2026-12-18) Tuning Postgres `:5432` com `postgres.js` + Hubs e Fichas em Edge SSG/ISR (`1h`)
 - Decisao: manter Supabase Session Pooler `:5432` em `src/db/index.ts` com `idle_timeout: 5`, `fetch_types: false`, `connect_timeout: 15` e `max_lifetime: 300`, converter os 8 hubs `/programas/*` restantes de `force-dynamic` para ISR `revalidate = 3600` (ordenacao comercial `comparePartnerProgramRelevance`), e ativar `generateStaticParams` com 2 slugs flagship (`voissy`, `jumptask`) + ISR sob demanda em `/programas/[slug]`.
 - Motivo: benchmark ao vivo provou que o pipelining de queries concorrentes do driver `postgres.js` falha (`57014 statement timeout`) contra o Supavisor Transaction Pooler `:6543` e que gerar todos os 65 slugs no build satura os 11 workers estaticos; ja mover os 8 hubs e fichas visitadas para cache de borda (`1h`) elimina na origem os 30 grupos de erro `CONNECT_TIMEOUT` registrados na Vercel e preserva build rapido (`4.7s` para 154 paginas).

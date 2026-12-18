@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "stats": {
     "nodeCount": 79,
-    "edgeCount": 43,
-    "orphanCount": 54,
+    "edgeCount": 45,
+    "orphanCount": 53,
     "brokenLinkCount": 0
   },
   "nodes": {
@@ -18,9 +18,10 @@
         "Foco Atual",
         "Pendencias Somente Manuais do Usuario (Contas Externas)"
       ],
-      "excerpt": "- **Auditoria Geral Saúde Produção (Supabase, Vercel, Resend, SEO, Clarity/PostHog, 2026-12-18):** diagnosticados os 30 grupos de erro em produção na Vercel (`CONNECT_TIMEOUT` / `EAUTHTIMEOUT` / `57014` no Session Poo...",
+      "excerpt": "- **Voissy SubIDs Path `blogging-v2` (2026-12-18):** a pedido do diretor Chakib Temal (`partner@voissy.com`), implementado suporte ao placeholder `{subid}` no path dentro de `buildPartnerOutboundUrl` (`src/lib/partner...",
       "outgoing": [
-        "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18"
+        "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
+        "docs/VOISSY-CHECKLIST-POS-DEPLOY"
       ],
       "incoming": [
         "decisionsLog",
@@ -41,6 +42,7 @@
       ],
       "headings": [
         "Decisions Log - ADRs Concisos",
+        "ADR-037 (2026-12-18) Suporte a {subid} em Path na URL de Afiliados (blogging-v2 Voissy)",
         "ADR-036 (2026-12-18) Tuning Postgres :5432 com postgres.js + Hubs e Fichas em Edge SSG/ISR (1h)",
         "ADR-035 (2026-12-18) Selo NKL Aprova Prioritario, Contagem Dinamica e Economia Vercel",
         "ADR-034 (2026-12-18) Parcerias Comerciais, Rastreamento de Cliques com SubID e Piloto Voissy",
@@ -78,7 +80,7 @@
         "ADR-002 (2026-11-19) MCP local 9router desacoplado do Cline",
         "ADR-001 Stripe como autoridade de pagamento"
       ],
-      "excerpt": "Formato fixo de 3 linhas por entrada: Decisao / Motivo / Descartado. Entradas mais recentes no topo. Contexto: [[systemPatterns]], [[techContext]], [[projectBrief]]. - Decisao: manter Supabase Session Pooler `:5432` e...",
+      "excerpt": "Formato fixo de 3 linhas por entrada: Decisao / Motivo / Descartado. Entradas mais recentes no topo. Contexto: [[systemPatterns]], [[techContext]], [[projectBrief]]. - Decisao: estender `buildPartnerOutboundUrl` (`src...",
       "outgoing": [
         "activeContext",
         "projectBrief",
@@ -1649,7 +1651,10 @@
       ],
       "excerpt": "- **Plataforma:** Voissy (`slug = voissy`) - **Status comercial:** `affiliate_pilot` (`NKL Aprova`) - **Comissao acordada:** EUR 0,60 por cadastro valido no Brasil com e-mail confirmado (DOI), sem taxa fixa - **Estima...",
       "outgoing": [],
-      "incoming": []
+      "incoming": [
+        "activeContext",
+        "progress"
+      ]
     },
     "progress": {
       "id": "progress",
@@ -1676,6 +1681,7 @@
         "docs/CHECKLIST-MESTRE-NKL",
         "docs/ROADMAP-DEPLOY",
         "docs/ROADMAP-NKL-CRESCIMENTO-2026",
+        "docs/VOISSY-CHECKLIST-POS-DEPLOY",
         "docs/quality",
         "projectBrief",
         "techContext"
@@ -1807,6 +1813,10 @@
       "to": "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18"
     },
     {
+      "from": "activeContext",
+      "to": "docs/VOISSY-CHECKLIST-POS-DEPLOY"
+    },
+    {
       "from": "decisionsLog",
       "to": "activeContext"
     },
@@ -1885,6 +1895,10 @@
     {
       "from": "progress",
       "to": "docs/ROADMAP-NKL-CRESCIMENTO-2026"
+    },
+    {
+      "from": "progress",
+      "to": "docs/VOISSY-CHECKLIST-POS-DEPLOY"
     },
     {
       "from": "progress",
@@ -1983,7 +1997,6 @@
     "docs/OUTREACH-LOTE-1-ENVIADO",
     "docs/PASSO-A-PASSO-NKL",
     "docs/SEO-TOPICAL-MAP",
-    "docs/VOISSY-CHECKLIST-POS-DEPLOY",
     "docs/ai-product-master-prompt",
     "docs/ai-product-spec",
     "docs/engenharia-no-cotidiano-master-prompt",
@@ -2310,6 +2323,13 @@
       "progress"
     ],
     "0054_voissy_nkl_aprova_polish": [
+      "activeContext"
+    ],
+    "0055": [
+      "decisionsLog",
+      "progress"
+    ],
+    "0055_voissy_blogging_v2_subid_path": [
       "activeContext"
     ],
     "01-uiclap-fisico": [
@@ -2728,7 +2748,6 @@
     "30d": [
       "activeContext",
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "progress"
     ],
     "30min": [
@@ -2845,7 +2864,10 @@
       "docs/PADRAO-CARDS-IA"
     ],
     "6b2160b2c8aca": [
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY"
+      "activeContext",
+      "decisionsLog",
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
+      "progress"
     ],
     "6x9": [
       "decisionsLog",
@@ -2862,6 +2884,12 @@
     ],
     "750kb": [
       "activeContext"
+    ],
+    "7bsubid": [
+      "decisionsLog"
+    ],
+    "7d": [
+      "decisionsLog"
     ],
     "7s": [
       "decisionsLog"
@@ -4102,6 +4130,9 @@
     "adr-036": [
       "decisionsLog"
     ],
+    "adr-037": [
+      "decisionsLog"
+    ],
     "adrs": [
       "decisionsLog"
     ],
@@ -4602,6 +4633,7 @@
       "docs/superpowers/specs/2026-11-11-rifa-livros-campaign-design"
     ],
     "ajustado": [
+      "activeContext",
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18"
     ],
     "ajustar": [
@@ -8076,7 +8108,6 @@
     ],
     "beneficio": [
       "docs/ROADMAP-DEPLOY",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/portal-area-registry",
       "docs/specs/portal-nkl-base-home/spec"
     ],
@@ -8256,8 +8287,11 @@
       "projectBrief",
       "systemPatterns"
     ],
-    "blogging": [
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY"
+    "blogging-v2": [
+      "activeContext",
+      "decisionsLog",
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
+      "progress"
     ],
     "bloqueada": [
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18"
@@ -8795,6 +8829,11 @@
     "buildloginpath": [
       "docs/superpowers/plans/2026-11-11-auth-and-ad-prototype"
     ],
+    "buildpartneroutboundurl": [
+      "activeContext",
+      "decisionsLog",
+      "progress"
+    ],
     "buildpersonalizationlabel": [
       "docs/superpowers/plans/2026-11-11-personalized-guide-assets"
     ],
@@ -9261,6 +9300,7 @@
       "docs/engenharia-no-cotidiano-master-prompt"
     ],
     "camada": [
+      "decisionsLog",
       "docs/superpowers/plans/2026-11-09-light-theme-depth",
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
       "docs/superpowers/specs/2026-11-11-income-guide-november-offer-design"
@@ -9998,6 +10038,9 @@
       "docs/LINKS-AFILIADOS-PENDENTES",
       "docs/SEO-TOPICAL-MAP"
     ],
+    "centralizada": [
+      "decisionsLog"
+    ],
     "centralizadas": [
       "docs/architecture"
     ],
@@ -10041,6 +10084,9 @@
     ],
     "cfm": [
       "docs/engenharia-no-cotidiano/puxar-fio-rapido-vs-devagar"
+    ],
+    "chakib": [
+      "activeContext"
     ],
     "chama": [
       "decisionsLog",
@@ -13016,7 +13062,6 @@
       "docs/setup"
     ],
     "contendo": [
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/engenharia-no-cotidiano-master-prompt",
       "docs/superpowers/specs/2026-11-10-cline-deepseek-mcp-design",
       "docs/superpowers/specs/2026-11-11-personalized-guide-assets-design"
@@ -15328,6 +15373,7 @@
       "docs/design"
     ],
     "dentro": [
+      "activeContext",
       "decisionsLog",
       "docs/GUIA-CLOUDFLARE-EMAIL-E-NOTEBOOKLM",
       "docs/LINKS-AFILIADOS-PENDENTES",
@@ -16450,6 +16496,7 @@
       "progress"
     ],
     "diretamente": [
+      "decisionsLog",
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/DISTRIBUICAO-LIVRO-MULTIPLATAFORMA",
@@ -16484,6 +16531,8 @@
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design"
     ],
     "diretor": [
+      "activeContext",
+      "decisionsLog",
       "docs/engenharia-no-cotidiano-master-prompt"
     ],
     "diretorio": [
@@ -17061,7 +17110,6 @@
     ],
     "dois": [
       "docs/ROADMAP-DEPLOY",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/ai-product-master-prompt",
       "docs/architecture",
       "docs/quality",
@@ -17327,8 +17375,7 @@
     ],
     "duplicadas": [
       "activeContext",
-      "decisionsLog",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY"
+      "decisionsLog"
     ],
     "duplicado": [
       "decisionsLog",
@@ -17949,6 +17996,8 @@
       "decisionsLog"
     ],
     "embutido": [
+      "decisionsLog",
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/superpowers/specs/2026-11-10-cline-deepseek-mcp-design"
     ],
     "emissao": [
@@ -19826,7 +19875,6 @@
     ],
     "exclusivo": [
       "docs/CHECKLIST-OFFLINE-NKL",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/superpowers/specs/2026-11-09-program-catalog-cta-design"
     ],
     "exclusivos": [
@@ -21636,6 +21684,7 @@
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/NOTEBOOKLM-PIPELINE-ENTREGAVEIS",
       "docs/ROADMAP-DEPLOY",
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/ai-product-master-prompt",
       "docs/architecture",
       "docs/engenharia-no-cotidiano-master-prompt",
@@ -22994,6 +23043,7 @@
     ],
     "gerada": [
       "docs/DISTRIBUICAO-LIVRO-MULTIPLATAFORMA",
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/ai-product-spec",
       "docs/quality"
     ],
@@ -24652,6 +24702,7 @@
       "docs/superpowers/specs/2026-11-11-guest-checkout-and-auth-stabilization-design"
     ],
     "https": [
+      "activeContext",
       "decisionsLog",
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
       "docs/CHECKLIST-MESTRE-NKL",
@@ -25092,7 +25143,8 @@
       "progress"
     ],
     "ignorando": [
-      "activeContext"
+      "activeContext",
+      "decisionsLog"
     ],
     "ignorar": [
       "decisionsLog",
@@ -25305,6 +25357,7 @@
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design"
     ],
     "implementado": [
+      "activeContext",
       "docs/ROADMAP-NKL-CRESCIMENTO-2026",
       "docs/ai-product-master-prompt",
       "docs/setup",
@@ -26167,6 +26220,7 @@
       "progress"
     ],
     "input": [
+      "activeContext",
       "decisionsLog",
       "docs/setup",
       "docs/superpowers/plans/2026-11-09-program-catalog-cta",
@@ -28315,7 +28369,6 @@
       "docs/NOTEBOOKLM-PIPELINE-ENTREGAVEIS",
       "docs/ROADMAP-DEPLOY",
       "docs/ROADMAP-NKL-CRESCIMENTO-2026",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/setup",
       "progress"
     ],
@@ -28348,7 +28401,6 @@
       "decisionsLog",
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
       "docs/ROADMAP-NKL-CRESCIMENTO-2026",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/specs/portal-nkl-base-home/design",
       "progress"
     ],
@@ -32302,13 +32354,16 @@
     ],
     "nkl_catalogo": [
       "activeContext",
+      "decisionsLog",
       "docs/ROADMAP-NKL-CRESCIMENTO-2026",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY"
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
+      "progress"
     ],
     "nkl_ficha": [
       "activeContext",
       "docs/ROADMAP-NKL-CRESCIMENTO-2026",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY"
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
+      "progress"
     ],
     "nkl_idioma_30": [
       "decisionsLog",
@@ -32325,7 +32380,8 @@
       "activeContext",
       "decisionsLog",
       "docs/ROADMAP-NKL-CRESCIMENTO-2026",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY"
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
+      "progress"
     ],
     "nkl_oficial": [
       "decisionsLog",
@@ -32342,7 +32398,8 @@
       "activeContext",
       "decisionsLog",
       "docs/ROADMAP-NKL-CRESCIMENTO-2026",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY"
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
+      "progress"
     ],
     "nkl_platform_gate_seen_v1": [
       "activeContext"
@@ -34970,13 +35027,16 @@
       "docs/superpowers/specs/2026-11-11-income-guide-november-offer-design"
     ],
     "partner": [
+      "activeContext",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES",
       "docs/ROADMAP-NKL-CRESCIMENTO-2026",
       "docs/superpowers/plans/2026-11-09-program-offer-disclosure"
     ],
     "partner-commercial": [
-      "activeContext"
+      "activeContext",
+      "decisionsLog",
+      "progress"
     ],
     "partner-logos": [
       "docs/PADRAO-CARDS-IA"
@@ -35253,6 +35313,9 @@
       "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization"
     ],
     "path": [
+      "activeContext",
+      "decisionsLog",
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/superpowers/plans/2026-11-10-cline-deepseek-mcp",
       "docs/superpowers/plans/2026-11-10-login-profile-recovery",
       "docs/superpowers/plans/2026-11-10-nkl-subagent-router-network",
@@ -35260,7 +35323,8 @@
       "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization",
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf",
       "docs/superpowers/plans/2026-11-11-personalized-guide-assets",
-      "docs/superpowers/plans/2026-11-11-stripe-only-payments"
+      "docs/superpowers/plans/2026-11-11-stripe-only-payments",
+      "progress"
     ],
     "pathname": [
       "decisionsLog",
@@ -35434,6 +35498,7 @@
       "docs/superpowers/specs/2026-11-11-auth-and-ad-prototype-design"
     ],
     "pedido": [
+      "activeContext",
       "docs/quality",
       "docs/spec-driven-workflow",
       "docs/superpowers/specs/2026-11-11-guest-checkout-and-auth-stabilization-design",
@@ -35443,7 +35508,8 @@
       "docs/ROADMAP-DEPLOY",
       "docs/architecture",
       "docs/superpowers/specs/2026-11-11-auth-and-ad-prototype-design",
-      "docs/superpowers/specs/2026-11-11-guest-checkout-and-auth-stabilization-design"
+      "docs/superpowers/specs/2026-11-11-guest-checkout-and-auth-stabilization-design",
+      "progress"
     ],
     "pedir": [
       "docs/superpowers/specs/2026-11-11-auth-and-ad-prototype-design"
@@ -36147,6 +36213,7 @@
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics"
     ],
     "placeholder": [
+      "activeContext",
       "progress"
     ],
     "placeholders": [
@@ -39097,7 +39164,10 @@
       "progress"
     ],
     "pt_br": [
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY"
+      "activeContext",
+      "decisionsLog",
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
+      "progress"
     ],
     "pts": [
       "decisionsLog"
@@ -39669,7 +39739,6 @@
     "query": [
       "decisionsLog",
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/superpowers/plans/2026-11-09-program-catalog-cta",
       "docs/superpowers/plans/2026-11-09-seo-renda-extra",
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics",
@@ -40871,6 +40940,7 @@
       "docs/superpowers/plans/2026-11-11-auth-and-ad-prototype"
     ],
     "registra": [
+      "decisionsLog",
       "docs/architecture",
       "docs/estado_atual",
       "docs/mcp-catalog",
@@ -43537,7 +43607,6 @@
     "saida": [
       "docs/ROADMAP-DEPLOY",
       "docs/ROADMAP-NKL-CRESCIMENTO-2026",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/ai-product-spec",
       "docs/estado_atual",
       "docs/superpowers/specs/2026-11-10-nkl-subagent-router-network-design",
@@ -44023,6 +44092,8 @@
       "docs/superpowers/plans/2026-11-09-program-catalog-cta"
     ],
     "secundarios": [
+      "activeContext",
+      "decisionsLog",
       "docs/design"
     ],
     "secure": [
@@ -44544,6 +44615,7 @@
       "docs/superpowers/specs/2026-11-11-nkl-crescimento-e-entrega-pdf-design"
     ],
     "separados": [
+      "decisionsLog",
       "docs/ROADMAP-DEPLOY",
       "docs/specs/portal-nkl-base-home/design",
       "docs/superpowers/plans/2026-11-09-light-theme-depth",
@@ -46347,6 +46419,7 @@
       "docs/superpowers/plans/2026-11-10-nkl-subagent-router-network"
     ],
     "string": [
+      "decisionsLog",
       "docs/NOTEBOOKLM-PIPELINE-ENTREGAVEIS",
       "docs/engenharia-no-cotidiano/puxar-fio-rapido-vs-devagar",
       "docs/specs/portal-nkl-base-home/spec",
@@ -46370,7 +46443,6 @@
       "docs/estado_atual"
     ],
     "strings": [
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/superpowers/plans/2026-11-10-nkl-subagent-router-network"
     ],
     "strings_catalog": [
@@ -46598,10 +46670,8 @@
     "subid": [
       "activeContext",
       "decisionsLog",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY"
-    ],
-    "subid_param_name": [
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY"
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
+      "progress"
     ],
     "subida": [
       "docs/ROADMAP-DEPLOY"
@@ -47072,6 +47142,7 @@
       "docs/superpowers/specs/2026-11-09-seo-renda-extra-design"
     ],
     "suporte": [
+      "activeContext",
       "decisionsLog",
       "docs/CHECKLIST-MESTRE-NKL",
       "docs/CHECKLIST-OFFLINE-NKL",
@@ -47711,6 +47782,9 @@
       "docs/superpowers/specs/2026-11-09-light-theme-depth-design",
       "progress"
     ],
+    "temal": [
+      "activeContext"
+    ],
     "temas": [
       "docs/ROADMAP-DEPLOY",
       "docs/engenharia-no-cotidiano-master-prompt",
@@ -47735,6 +47809,7 @@
     ],
     "template": [
       "docs/ROADMAP-NKL-CRESCIMENTO-2026",
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "progress"
     ],
     "templates": [
@@ -50797,6 +50872,9 @@
       "docs/superpowers/specs/2026-11-10-nkl-subagent-router-network-design",
       "docs/superpowers/specs/2026-11-11-guest-checkout-and-auth-stabilization-design"
     ],
+    "validou": [
+      "decisionsLog"
+    ],
     "valor": [
       "activeContext",
       "decisionsLog",
@@ -51892,7 +51970,8 @@
     ],
     "voissy-checklist-pos-deploy": [
       "activeContext",
-      "docs/VOISSY-CHECKLIST-POS-DEPLOY"
+      "docs/VOISSY-CHECKLIST-POS-DEPLOY",
+      "progress"
     ],
     "volta": [
       "docs/ROADMAP-DEPLOY",
