@@ -20,6 +20,7 @@ import { PwaInstallButton } from '@/components/pwa';
 import { Micro1OpportunitiesSection } from '@/components/micro1-opportunities-section';
 import { MultiProjectSection } from '@/components/income/multi-project-section';
 import { getMicro1Opportunities } from '@/lib/micro1-opportunities';
+import { buildPartnerOutboundUrl } from '@/lib/partner-commercial';
 import { getRecommendedCourseForProgram } from '@/lib/partner-program-courses';
 import { getMatchingProgramHubs } from '@/lib/program-hubs';
 import { getProgramComparisonsForSlug } from '@/lib/seo/program-comparisons';
@@ -29,7 +30,7 @@ import { absoluteSiteUrl, SITE_URL } from '@/lib/site';
 type Params = Promise<{ slug: string }>;
 
 export const dynamicParams = true;
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 const BUY_ME_A_COFFEE_SLUG = 'monetizacao-atencao-web';
 const BUY_ME_A_COFFEE_INVITE_URL = 'https://www.buymeacoffee.com/invite/ni2co3san9c';
 
@@ -128,6 +129,12 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
     .map((entry) => entry.item);
 
   const verifiedDate = formatVerifiedDate(program.lastVerifiedAt);
+  const outbound = buildPartnerOutboundUrl({
+    baseUrl: program.affiliateUrl ?? program.websiteUrl,
+    subidParamName: program.subidParamName,
+    placementSubids: program.placementSubids,
+    placement: 'renda_extra_ficha',
+  });
   const siteUrl = SITE_URL;
   const canonicalUrl = absoluteSiteUrl(`/programas/${program.slug}`);
   const dateModified = program.lastVerifiedAt ?? SITE_CONTENT_LAST_MODIFIED;
@@ -198,9 +205,24 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
       </Link>
       <article className="mt-5 overflow-hidden rounded-[1.5rem] border border-border bg-income-surface/90 md:rounded-[2rem]">
         <header className="border-b border-border p-6 md:p-10">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-neon">{program.category}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-neon">{program.category}</p>
+            {program.commercialBadge && (
+              <span className="rounded-full border border-orange/45 bg-orange/15 px-3 py-1 text-xs font-bold text-orange-700 dark:text-orange-300">
+                {program.commercialBadge}
+              </span>
+            )}
+          </div>
           <h1 className="mt-3 font-playfair text-4xl font-bold leading-tight md:text-6xl">{program.name}</h1>
           <p className="mt-5 max-w-3xl text-lg leading-relaxed opacity-75">{program.shortDescription}</p>
+          {program.exclusiveBenefit && (
+            <div className="mt-5 max-w-3xl rounded-2xl border border-neon/40 bg-neon/10 px-4 py-3 text-sm font-semibold text-foreground">
+              <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-neon">
+                Benefício pelo link do Portal NKL
+              </span>
+              <span className="mt-1 block">{program.exclusiveBenefit}</span>
+            </div>
+          )}
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <ProgramActions name={program.name} slug={program.slug} url={canonicalUrl} />
             {recommendedCourse && (
@@ -329,14 +351,25 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
             )}
             <div className="grid gap-3">
               <AccessPlatformButton
-                href={program.affiliateUrl ?? program.websiteUrl}
+                href={outbound.url}
                 programName={program.name}
                 trackingId={`${program.slug}-detail`}
                 sponsored={Boolean(program.affiliateUrl)}
+                clickTracking={{
+                  programId: program.id,
+                  programSlug: program.slug,
+                  placement: 'renda_extra_ficha',
+                  subid: outbound.subid,
+                }}
                 className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md bg-neon px-5 py-3 text-center text-sm font-bold text-black hover:opacity-90"
               >
                 Acessar plataforma
               </AccessPlatformButton>
+              {program.ctaHint && (
+                <p className="rounded-xl border border-border bg-income-card/80 px-3.5 py-2.5 text-xs leading-relaxed text-foreground/80">
+                  {program.ctaHint}
+                </p>
+              )}
               <Link href="/programas" className="inline-flex min-h-12 items-center justify-center rounded-md border border-border px-5 py-3 text-center text-sm font-bold hover:border-neon hover:text-neon">
                 ← Ver outras oportunidades
               </Link>

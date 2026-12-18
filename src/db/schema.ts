@@ -237,6 +237,18 @@ export const partnerPrograms = pgTable('partner_programs', {
   tiktokVideoId: text('tiktok_video_id'),
   zeroInvestmentRequired: boolean('zero_investment_required').notNull().default(true),
   status: varchar('status', { length: 20 }).notNull().default('published'),
+  commercialStatus: varchar('commercial_status', { length: 32 }).notNull().default('organic_unpaid'),
+  commercialBadge: text('commercial_badge'),
+  commissionValue: numeric('commission_value', { precision: 10, scale: 2 }),
+  commissionCurrency: varchar('commission_currency', { length: 10 }),
+  commissionModel: varchar('commission_model', { length: 40 }),
+  pilotStartsAt: timestamp('pilot_starts_at', { withTimezone: true }),
+  pilotEndsAt: timestamp('pilot_ends_at', { withTimezone: true }),
+  commercialNotes: text('commercial_notes'),
+  exclusiveBenefit: text('exclusive_benefit'),
+  ctaHint: text('cta_hint'),
+  subidParamName: varchar('subid_param_name', { length: 40 }).notNull().default('subid'),
+  placementSubids: jsonb('placement_subids').$type<Record<string, string>>().notNull().default({}),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -378,6 +390,18 @@ export const partnerReferralLeads = pgTable('partner_referral_leads', {
   consentConfirmed: boolean('consent_confirmed').notNull(),
   status: varchar('status', { length: 20 }).notNull().default('new'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const partnerProgramClicks = pgTable('partner_program_clicks', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  programId: uuid('program_id')
+    .references(() => partnerPrograms.id, { onDelete: 'cascade' })
+    .notNull(),
+  programSlug: varchar('program_slug', { length: 120 }).notNull(),
+  placement: varchar('placement', { length: 80 }).notNull(),
+  subid: varchar('subid', { length: 120 }),
+  targetUrl: text('target_url').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const userProfiles = pgTable('user_profiles', {

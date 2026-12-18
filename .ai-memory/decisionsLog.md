@@ -2,13 +2,18 @@
 id: decisionsLog
 tags: [adr, decisoes, descartes, historico]
 links: [projectBrief, techContext, systemPatterns, activeContext]
-updated: 2026-12-01
+updated: 2026-12-18
 ---
 
 # Decisions Log - ADRs Concisos
 
 Formato fixo de 3 linhas por entrada: Decisao / Motivo / Descartado. Entradas mais
 recentes no topo. Contexto: [[systemPatterns]], [[techContext]], [[projectBrief]].
+
+## ADR-034 (2026-12-18) Parcerias Comerciais, Rastreamento de Cliques com SubID e Piloto Voissy
+- Decisao: estender `partner_programs` com `commercial_status`, metadados de comissao/piloto e mapa `placement_subids`, criar `partner_program_clicks` (RLS restritiva) com beacon `POST /api/programs/click` + redirector `GET /api/programs/go/[slug]`, expor gestao comercial/metricas em `/programas/admin` + `/admin`, e migrar `/programas/[slug]` e hubs para ISR `revalidate = 300` com lazy-loading e `useDeferredValue` no catalogo.
+- Motivo: separar visualmente empresas com acordo/piloto vs catalogadas, comparar conversao da Voissy (`+1.200 pts`, `EUR 0,60/DOI`) entre Pesquisas Remuneradas (`nkl_pesquisas`) e Trilha de Iniciantes (`nkl_iniciantes`) sem ferir LGPD nem perder cliques, e atacar os gargalos de LCP/INP e "a melhorar" apontados no Clarity em `/programas` e `/programas/jumptask`.
+- Descartado: duplicar registros por posicionamento, acoplar PII/IP bruto nos logs de clique ou manter rotas de ficha e hub em `force-dynamic` sem cache.
 
 ## ADR-033 (2026-12-01) Combão Único em Todo o Portal, Timer Real 30min (2x + Segunda Chance) e Expansão para 10 Idiomas
 - Decisao: concentrar todas as ofertas B2C (`/guias/*`, `/ia/oferta`, `/ofertas/[slug]/checkout`, Bússola) no componente unificado `GuidePageOffer` (mantendo CTAs/ângulos distintos por página para testes), adicionar timer real de 30 minutos (`src/lib/offer-timer.ts`) que dobra os valores na UI e no Stripe (`priceMultiplier: 2` -> `R$ 78` / `R$ 38/mês` / `R$ 198/ano`) ao expirar com segunda chance probabilística (`40%`, 15 min) no retorno, e expandir o hub de idiomas para 10 trilhas completas adicionando Russo, Japonês, Coreano e Árabe.

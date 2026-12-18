@@ -5,12 +5,26 @@ import { cookies } from 'next/headers';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { INCOME_PORTAL_ROUTES } from '@/lib/income-portal';
-import { and, asc, count, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte } from 'drizzle-orm';
 import { createClient } from '@/lib/supabase/server';
 import { db } from '@/db';
-import { partnerProgramReviews, partnerPrograms, partnerReferralLeads, partnerSuggestions, userProfiles } from '@/db/schema';
+import {
+  partnerProgramClicks,
+  partnerProgramReviews,
+  partnerPrograms,
+  partnerReferralLeads,
+  partnerSuggestions,
+  userProfiles,
+} from '@/db/schema';
 import { enforcePublicRateLimit } from '@/lib/upstash/ratelimit';
 import { editorialProgramRating, editorialProgramTags } from '@/lib/partner-program-editorial';
+import {
+  COMMERCIAL_STATUSES,
+  normalizeCommercialStatus,
+  parsePlacementSubids,
+  sanitizeSubidToken,
+  type CommercialStatus,
+} from '@/lib/partner-commercial';
 import { submitIndexNowUrls } from '@/lib/seo/indexnow';
 import { absoluteSiteUrl } from '@/lib/site';
 
@@ -43,7 +57,14 @@ type ProgramCardRow = Pick<
   ProgramRow,
   'id' | 'slug' | 'name' | 'shortDescription' | 'longDescription' | 'category' | 'difficulty'
   | 'tags' | 'websiteUrl' | 'affiliateUrl' | 'editorialRating' | 'editorialSource'
-> & Partial<Pick<ProgramRow, 'pros' | 'cons' | 'requirements' | 'paymentMethods' | 'earningPotential' | 'lastVerifiedAt' | 'youtubeVideoId' | 'tiktokVideoId' | 'zeroInvestmentRequired'>>;
+> & Partial<Pick<
+  ProgramRow,
+  'pros' | 'cons' | 'requirements' | 'paymentMethods' | 'earningPotential' | 'lastVerifiedAt'
+  | 'youtubeVideoId' | 'tiktokVideoId' | 'zeroInvestmentRequired'
+  | 'commercialStatus' | 'commercialBadge' | 'commissionValue' | 'commissionCurrency' | 'commissionModel'
+  | 'pilotStartsAt' | 'pilotEndsAt' | 'commercialNotes' | 'exclusiveBenefit' | 'ctaHint'
+  | 'subidParamName' | 'placementSubids'
+>>;
 
 const PROGRAM_BASE_SELECTION = {
   id: partnerPrograms.id,
@@ -71,6 +92,22 @@ const PROGRAM_SOCIAL_SELECTION = {
   youtubeVideoId: partnerPrograms.youtubeVideoId,
   tiktokVideoId: partnerPrograms.tiktokVideoId,
   zeroInvestmentRequired: partnerPrograms.zeroInvestmentRequired,
+};
+
+const PROGRAM_COMMERCIAL_SELECTION = {
+  id: partnerPrograms.id,
+  commercialStatus: partnerPrograms.commercialStatus,
+  commercialBadge: partnerPrograms.commercialBadge,
+  commissionValue: partnerPrograms.commissionValue,
+  commissionCurrency: partnerPrograms.commissionCurrency,
+  commissionModel: partnerPrograms.commissionModel,
+  pilotStartsAt: partnerPrograms.pilotStartsAt,
+  pilotEndsAt: partnerPrograms.pilotEndsAt,
+  commercialNotes: partnerPrograms.commercialNotes,
+  exclusiveBenefit: partnerPrograms.exclusiveBenefit,
+  ctaHint: partnerPrograms.ctaHint,
+  subidParamName: partnerPrograms.subidParamName,
+  placementSubids: partnerPrograms.placementSubids,
 };
 
 function stringArray(value: unknown): string[] {
@@ -107,10 +144,12 @@ const HIGH_QUALITY_LOGOS: Record<string, string> = {
   'otimizacao-google-meu-negocio': 'https://www.google.com/s2/favicons?domain=google.com&sz=256',
   'milhas-cashback-pontos': 'https://www.google.com/s2/favicons?domain=livelo.com.br&sz=256',
   'sourcing-importacao-revenda': 'https://www.google.com/s2/favicons?domain=alibaba.com&sz=256',
+  voissy: 'https://www.google.com/s2/favicons?domain=voissy.com&sz=256',
 };
 
 const PROGRAM_EDITORIAL_META: Record<string, { averageEarning: string; languages: string[] }> = {
   fluencify: { averageEarning: 'R$ 80 ±', languages: ['Português'] },
+  voissy: { averageEarning: '+1.200 pts bônus + pesquisas', languages: ['Português'] },
   prolific: { averageEarning: 'US$ 40 ±', languages: ['Português', 'Inglês'] },
   dscout: { averageEarning: 'US$ 50 ± por estudo', languages: ['Português', 'Inglês'] },
   'mercado-pago': { averageEarning: 'R$ 50 ±', languages: ['Português'] },
@@ -260,6 +299,17 @@ export type PartnerProgramCard = {
   communityRating: number | null;
   communityReviewCount: number;
   communityTags: string[];
+  commercialStatus: CommercialStatus;
+  commercialBadge: string | null;
+  exclusiveBenefit: string | null;
+  ctaHint: string | null;
+  subidParamName: string;
+  placementSubids: Record<string, string>;
+  commissionValue: string | null;
+  commissionCurrency: string | null;
+  commissionModel: string | null;
+  pilotStartsAt: string | null;
+  pilotEndsAt: string | null;
 };
 
 function toProgramCard(program: ProgramCardRow, programReviews: Array<{ rating: number; tags: unknown }>): PartnerProgramCard {
@@ -269,6 +319,9 @@ function toProgramCard(program: ProgramCardRow, programReviews: Array<{ rating: 
   const communityRating = programReviews.length > 0
     ? Number((programReviews.reduce((total, review) => total + review.rating, 0) / programReviews.length).toFixed(1))
     : null;
+  const normalizedCommercialStatus = normalizeCommercialStatus(
+    program.commercialStatus ?? (program.affiliateUrl ? 'affiliate_active' : 'organic_unpaid'),
+  );
 
   return {
     id: program.id,
@@ -301,6 +354,17 @@ function toProgramCard(program: ProgramCardRow, programReviews: Array<{ rating: 
       : Math.min(10, Math.max(0, Number(((editorialProgramRating(program.slug, program.editorialRating) + communityRating) / 2).toFixed(1)))),
     communityReviewCount: programReviews.length,
     communityTags,
+    commercialStatus: normalizedCommercialStatus,
+    commercialBadge: program.commercialBadge ?? null,
+    exclusiveBenefit: program.exclusiveBenefit ?? null,
+    ctaHint: program.ctaHint ?? null,
+    subidParamName: sanitizeSubidToken(program.subidParamName) ?? 'subid',
+    placementSubids: parsePlacementSubids(program.placementSubids),
+    commissionValue: program.commissionValue ?? null,
+    commissionCurrency: program.commissionCurrency ?? null,
+    commissionModel: program.commissionModel ?? null,
+    pilotStartsAt: program.pilotStartsAt?.toISOString() ?? null,
+    pilotEndsAt: program.pilotEndsAt?.toISOString() ?? null,
   };
 }
 
@@ -315,7 +379,7 @@ export async function getPartnerPrograms(): Promise<PartnerProgramCard[]> {
     return [];
   }
 
-  const [socialFields, reviews] = await Promise.all([
+  const [socialFields, commercialFields, reviews] = await Promise.all([
     db
       .select(PROGRAM_SOCIAL_SELECTION)
       .from(partnerPrograms)
@@ -323,6 +387,28 @@ export async function getPartnerPrograms(): Promise<PartnerProgramCard[]> {
         if (!isMissingEditorialColumnsError(error)) throw error;
         console.warn('[partner-programs] Migração social 0029 ainda não aplicada; usando investimento zero como padrão.');
         return [] as Array<{ id: string; youtubeVideoId: string | null; tiktokVideoId: string | null; zeroInvestmentRequired: boolean | null }>;
+      }),
+    db
+      .select(PROGRAM_COMMERCIAL_SELECTION)
+      .from(partnerPrograms)
+      .catch((error: unknown) => {
+        if (!isMissingEditorialColumnsError(error)) throw error;
+        console.warn('[partner-programs] Migração comercial 0053 ainda não aplicada.');
+        return [] as Array<{
+          id: string;
+          commercialStatus: string;
+          commercialBadge: string | null;
+          commissionValue: string | null;
+          commissionCurrency: string | null;
+          commissionModel: string | null;
+          pilotStartsAt: Date | null;
+          pilotEndsAt: Date | null;
+          commercialNotes: string | null;
+          exclusiveBenefit: string | null;
+          ctaHint: string | null;
+          subidParamName: string;
+          placementSubids: Record<string, string>;
+        }>;
       }),
     db
       .select({
@@ -334,6 +420,7 @@ export async function getPartnerPrograms(): Promise<PartnerProgramCard[]> {
       .where(eq(partnerProgramReviews.status, 'published')),
   ]);
   const socialByProgram = new Map(socialFields.map((fields) => [fields.id, fields]));
+  const commercialByProgram = new Map(commercialFields.map((fields) => [fields.id, fields]));
 
   const reviewByProgram = new Map<string, typeof reviews>();
   for (const review of reviews) {
@@ -345,6 +432,7 @@ export async function getPartnerPrograms(): Promise<PartnerProgramCard[]> {
   return programs.map((program) => toProgramCard({
     ...program,
     ...socialByProgram.get(program.id),
+    ...commercialByProgram.get(program.id),
     zeroInvestmentRequired: socialByProgram.get(program.id)?.zeroInvestmentRequired ?? true,
   }, reviewByProgram.get(program.id) ?? []));
 }
@@ -358,7 +446,7 @@ export async function getPartnerProgramBySlug(slug: string): Promise<PartnerProg
 
   if (!program) return null;
 
-  const [socialFields, reviews] = await Promise.all([
+  const [socialFields, commercialFields, reviews] = await Promise.all([
     db
       .select(PROGRAM_SOCIAL_SELECTION)
       .from(partnerPrograms)
@@ -371,6 +459,16 @@ export async function getPartnerProgramBySlug(slug: string): Promise<PartnerProg
         return {} as Partial<Pick<ProgramRow, 'youtubeVideoId' | 'tiktokVideoId' | 'zeroInvestmentRequired'>>;
       }),
     db
+      .select(PROGRAM_COMMERCIAL_SELECTION)
+      .from(partnerPrograms)
+      .where(eq(partnerPrograms.id, program.id))
+      .limit(1)
+      .then((rows) => rows[0] ?? {})
+      .catch((error: unknown) => {
+        if (!isMissingEditorialColumnsError(error)) throw error;
+        return {} as Partial<ProgramRow>;
+      }),
+    db
       .select({
         rating: partnerProgramReviews.rating,
         tags: partnerProgramReviews.tags,
@@ -379,7 +477,7 @@ export async function getPartnerProgramBySlug(slug: string): Promise<PartnerProg
       .where(and(eq(partnerProgramReviews.programId, program.id), eq(partnerProgramReviews.status, 'published'))),
   ]);
 
-  return toProgramCard({ ...program, ...socialFields }, reviews);
+  return toProgramCard({ ...program, ...socialFields, ...commercialFields }, reviews);
 }
 
 export async function submitPartnerReview(formData: FormData): Promise<void> {
@@ -532,29 +630,140 @@ export async function submitPartnerReferralLead(formData: FormData): Promise<voi
   revalidatePath(INCOME_PORTAL_ROUTES.legacyCatalog);
 }
 
+export type ProgramPlacementClickStat = {
+  placement: string;
+  subid: string | null;
+  totalClicks: number;
+  clicks30d: number;
+};
+
 export type PartnerAdminProgram = ProgramRow & {
   reviewCount: number;
+  totalClicks: number;
+  clicks30d: number;
+  clicksByPlacement: ProgramPlacementClickStat[];
+};
+
+export type PartnerAdminSummary = {
+  totalPrograms: number;
+  commercialCount: number;
+  pilotCount: number;
+  sponsoredCount: number;
+  affiliateActiveCount: number;
+  organicCount: number;
+  missingAffiliateCount: number;
+  totalClicksAll: number;
+  totalClicks30d: number;
 };
 
 export async function getPartnerAdminData(): Promise<{
   programs: PartnerAdminProgram[];
   suggestions: typeof partnerSuggestions.$inferSelect[];
+  summary: PartnerAdminSummary;
 }> {
   await requireAdmin();
 
-  const [programs, suggestions, reviewCounts] = await Promise.all([
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  const [programs, suggestions, reviewCounts, allClicksRows, recentClicksRows] = await Promise.all([
     db.select().from(partnerPrograms).orderBy(asc(partnerPrograms.name)),
     db.select().from(partnerSuggestions).where(eq(partnerSuggestions.status, 'pending')).orderBy(desc(partnerSuggestions.createdAt)),
     db
       .select({ programId: partnerProgramReviews.programId, value: count() })
       .from(partnerProgramReviews)
       .groupBy(partnerProgramReviews.programId),
+    db
+      .select({
+        programId: partnerProgramClicks.programId,
+        placement: partnerProgramClicks.placement,
+        subid: partnerProgramClicks.subid,
+        total: count(),
+      })
+      .from(partnerProgramClicks)
+      .groupBy(partnerProgramClicks.programId, partnerProgramClicks.placement, partnerProgramClicks.subid)
+      .catch(() => [] as Array<{ programId: string; placement: string; subid: string | null; total: number }>),
+    db
+      .select({
+        programId: partnerProgramClicks.programId,
+        placement: partnerProgramClicks.placement,
+        subid: partnerProgramClicks.subid,
+        total: count(),
+      })
+      .from(partnerProgramClicks)
+      .where(gte(partnerProgramClicks.createdAt, thirtyDaysAgo))
+      .groupBy(partnerProgramClicks.programId, partnerProgramClicks.placement, partnerProgramClicks.subid)
+      .catch(() => [] as Array<{ programId: string; placement: string; subid: string | null; total: number }>),
   ]);
 
   const counts = new Map(reviewCounts.map((item) => [item.programId, item.value]));
+  const recentMap = new Map<string, number>();
+  for (const row of recentClicksRows) {
+    recentMap.set(`${row.programId}::${row.placement}::${row.subid ?? ''}`, Number(row.total ?? 0));
+  }
+
+  const clicksByProgram = new Map<
+    string,
+    { totalClicks: number; clicks30d: number; byPlacement: Map<string, ProgramPlacementClickStat> }
+  >();
+
+  for (const row of allClicksRows) {
+    const key = `${row.programId}::${row.placement}::${row.subid ?? ''}`;
+    const total = Number(row.total ?? 0);
+    const total30 = recentMap.get(key) ?? 0;
+
+    const bucket = clicksByProgram.get(row.programId) ?? {
+      totalClicks: 0,
+      clicks30d: 0,
+      byPlacement: new Map<string, ProgramPlacementClickStat>(),
+    };
+    bucket.totalClicks += total;
+    bucket.clicks30d += total30;
+
+    const placementKey = `${row.placement}::${row.subid ?? ''}`;
+    const existing = bucket.byPlacement.get(placementKey);
+    if (existing) {
+      existing.totalClicks += total;
+      existing.clicks30d += total30;
+    } else {
+      bucket.byPlacement.set(placementKey, {
+        placement: row.placement,
+        subid: row.subid,
+        totalClicks: total,
+        clicks30d: total30,
+      });
+    }
+    clicksByProgram.set(row.programId, bucket);
+  }
+
+  const enrichedPrograms: PartnerAdminProgram[] = programs.map((program) => {
+    const clickStats = clicksByProgram.get(program.id);
+    return {
+      ...program,
+      reviewCount: counts.get(program.id) ?? 0,
+      totalClicks: clickStats?.totalClicks ?? 0,
+      clicks30d: clickStats?.clicks30d ?? 0,
+      clicksByPlacement: clickStats
+        ? Array.from(clickStats.byPlacement.values()).sort((a, b) => b.totalClicks - a.totalClicks)
+        : [],
+    };
+  });
+
+  const summary: PartnerAdminSummary = {
+    totalPrograms: enrichedPrograms.length,
+    commercialCount: enrichedPrograms.filter((p) => normalizeCommercialStatus(p.commercialStatus) !== 'organic_unpaid').length,
+    pilotCount: enrichedPrograms.filter((p) => normalizeCommercialStatus(p.commercialStatus) === 'affiliate_pilot').length,
+    sponsoredCount: enrichedPrograms.filter((p) => normalizeCommercialStatus(p.commercialStatus) === 'sponsored_paid').length,
+    affiliateActiveCount: enrichedPrograms.filter((p) => normalizeCommercialStatus(p.commercialStatus) === 'affiliate_active').length,
+    organicCount: enrichedPrograms.filter((p) => normalizeCommercialStatus(p.commercialStatus) === 'organic_unpaid').length,
+    missingAffiliateCount: enrichedPrograms.filter((p) => !p.affiliateUrl).length,
+    totalClicksAll: enrichedPrograms.reduce((acc, p) => acc + p.totalClicks, 0),
+    totalClicks30d: enrichedPrograms.reduce((acc, p) => acc + p.clicks30d, 0),
+  };
+
   return {
-    programs: programs.map((program) => ({ ...program, reviewCount: counts.get(program.id) ?? 0 })),
+    programs: enrichedPrograms,
     suggestions,
+    summary,
   };
 }
 
@@ -565,21 +774,84 @@ export async function updatePartnerProgram(formData: FormData): Promise<void> {
   const affiliateUrl = typeof formData.get('affiliateUrl') === 'string' ? (formData.get('affiliateUrl') as string).trim() : '';
   const status = typeof formData.get('status') === 'string' ? formData.get('status') as string : 'published';
   const editorialRating = Number(formData.get('editorialRating'));
+  const rawCommercialStatus = typeof formData.get('commercialStatus') === 'string' ? formData.get('commercialStatus') as string : 'organic_unpaid';
+  const commercialBadge = typeof formData.get('commercialBadge') === 'string' ? (formData.get('commercialBadge') as string).trim() : '';
+  const rawCommissionValue = typeof formData.get('commissionValue') === 'string'
+    ? (formData.get('commissionValue') as string).trim().replace(',', '.')
+    : '';
+  const commissionCurrency = typeof formData.get('commissionCurrency') === 'string'
+    ? (formData.get('commissionCurrency') as string).trim().toUpperCase().slice(0, 10)
+    : '';
+  const commissionModel = typeof formData.get('commissionModel') === 'string'
+    ? (formData.get('commissionModel') as string).trim().slice(0, 40)
+    : '';
+  const rawPilotStarts = typeof formData.get('pilotStartsAt') === 'string' ? (formData.get('pilotStartsAt') as string).trim() : '';
+  const rawPilotEnds = typeof formData.get('pilotEndsAt') === 'string' ? (formData.get('pilotEndsAt') as string).trim() : '';
+  const exclusiveBenefit = typeof formData.get('exclusiveBenefit') === 'string' ? (formData.get('exclusiveBenefit') as string).trim() : '';
+  const ctaHint = typeof formData.get('ctaHint') === 'string' ? (formData.get('ctaHint') as string).trim() : '';
+  const commercialNotes = typeof formData.get('commercialNotes') === 'string' ? (formData.get('commercialNotes') as string).trim() : '';
+  const subidParamName = sanitizeSubidToken(
+    typeof formData.get('subidParamName') === 'string' ? (formData.get('subidParamName') as string) : 'subid',
+  ) ?? 'subid';
+  const placementSubids = parsePlacementSubids(formData.get('placementSubids'));
 
-  if (!id || !['published', 'draft'].includes(status) || !Number.isInteger(editorialRating) || editorialRating < 6 || editorialRating > 9) {
+  if (
+    !id
+    || !['published', 'draft'].includes(status)
+    || !Number.isInteger(editorialRating)
+    || editorialRating < 6
+    || editorialRating > 9
+    || !COMMERCIAL_STATUSES.includes(rawCommercialStatus as CommercialStatus)
+  ) {
     throw new Error('Dados administrativos inválidos.');
+  }
+
+  let normalizedCommissionValue: string | null = null;
+  if (rawCommissionValue) {
+    const parsedCommission = Number(rawCommissionValue);
+    if (!Number.isFinite(parsedCommission) || parsedCommission < 0) {
+      throw new Error('Valor de comissão inválido.');
+    }
+    normalizedCommissionValue = parsedCommission.toFixed(2);
+  }
+
+  const pilotStartsAt = rawPilotStarts ? new Date(rawPilotStarts) : null;
+  const pilotEndsAt = rawPilotEnds ? new Date(rawPilotEnds) : null;
+  if (pilotStartsAt && Number.isNaN(pilotStartsAt.getTime())) {
+    throw new Error('Data de início do piloto inválida.');
+  }
+  if (pilotEndsAt && Number.isNaN(pilotEndsAt.getTime())) {
+    throw new Error('Data de término do piloto inválida.');
   }
 
   const [updated] = await db.update(partnerPrograms).set({
     affiliateUrl: affiliateUrl || null,
     editorialRating,
     status,
+    commercialStatus: rawCommercialStatus,
+    commercialBadge: commercialBadge || null,
+    commissionValue: normalizedCommissionValue,
+    commissionCurrency: commissionCurrency || null,
+    commissionModel: commissionModel || null,
+    pilotStartsAt,
+    pilotEndsAt,
+    exclusiveBenefit: exclusiveBenefit || null,
+    ctaHint: ctaHint || null,
+    commercialNotes: commercialNotes || null,
+    subidParamName,
+    placementSubids,
     updatedAt: new Date(),
   }).where(eq(partnerPrograms.id, id)).returning({ slug: partnerPrograms.slug });
 
   revalidatePath('/programas');
+  revalidatePath('/programas/pesquisas-remuneradas');
+  revalidatePath('/programas/iniciantes');
   revalidatePath(INCOME_PORTAL_ROUTES.legacyCatalog);
   revalidatePath('/programas/admin');
+  revalidatePath('/admin');
+  if (updated?.slug) {
+    revalidatePath(`/programas/${updated.slug}`);
+  }
 
   if (updated?.slug && status === 'published') {
     void submitIndexNowUrls([

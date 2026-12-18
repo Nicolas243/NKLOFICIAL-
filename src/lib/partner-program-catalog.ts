@@ -62,6 +62,7 @@ export const PARTNER_PROGRAM_SLUGS = [
   'ugc-roster',
   'upwork',
   'utest',
+  'voissy',
   'walmart-marketplace-revenda',
 ] as const;
 
@@ -155,6 +156,7 @@ export const DISCOVERY_TAGS: readonly DiscoveryTagDefinition[] = [
   {
     label: 'Ganhar com pesquisas',
     slugs: [
+      'voissy',
       'prolific',
       'dscout',
       'dataannotation',
@@ -214,6 +216,7 @@ export const DISCOVERY_TAGS: readonly DiscoveryTagDefinition[] = [
   {
     label: 'Renda extra pelo celular',
     slugs: [
+      'voissy',
       'goodwall',
       'clipping-videos-remunerado',
       'guia-ferramentas-ia',
@@ -288,6 +291,7 @@ export const DISCOVERY_TAGS: readonly DiscoveryTagDefinition[] = [
       'ugc-roster',
       'upwork',
       'utest',
+      'voissy',
     ],
   },
   {
@@ -364,6 +368,7 @@ export const DISCOVERY_TAGS: readonly DiscoveryTagDefinition[] = [
       'ugc-roster',
       'upwork',
       'utest',
+      'voissy',
       'walmart-marketplace-revenda',
     ],
   },

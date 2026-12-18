@@ -61,6 +61,17 @@ function makeProgramFixture(overrides: Partial<PartnerProgramCard>): PartnerProg
     communityRating: null,
     communityReviewCount: 0,
     communityTags: [],
+    commercialStatus: 'organic_unpaid',
+    commercialBadge: null,
+    exclusiveBenefit: null,
+    ctaHint: null,
+    subidParamName: 'subid',
+    placementSubids: {},
+    commissionValue: null,
+    commissionCurrency: null,
+    commissionModel: null,
+    pilotStartsAt: null,
+    pilotEndsAt: null,
     ...overrides,
   };
 }

@@ -3,6 +3,7 @@
 import { Bell, CheckCircle2, Download, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { sendProgramClickBeacon, type ProgramClickTracking } from '@/components/ui/outbound-link';
 import { trackAnalyticsEvent } from '@/lib/analytics';
 import { consumeDeferredInstallPrompt } from '@/lib/pwa/deferred-install-prompt';
 import {
@@ -25,6 +26,7 @@ type Props = {
   sponsored?: boolean;
   className?: string;
   stopPropagation?: boolean;
+  clickTracking?: ProgramClickTracking;
   children?: ReactNode;
 };
 
@@ -103,6 +105,7 @@ export function AccessPlatformButton({
   sponsored = false,
   className,
   stopPropagation = false,
+  clickTracking,
   children = 'Acessar plataforma',
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -122,9 +125,13 @@ export function AccessPlatformButton({
   }, [open]);
 
   function openDestinationTab(): void {
+    sendProgramClickBeacon(clickTracking, href);
     trackAnalyticsEvent('outbound_click', {
+      destination: href,
       sponsored,
       tracking_id: trackingId,
+      ...(clickTracking?.placement ? { placement: clickTracking.placement } : {}),
+      ...(clickTracking?.subid ? { subid: clickTracking.subid } : {}),
     });
     window.open(href, '_blank', 'noopener,noreferrer');
   }

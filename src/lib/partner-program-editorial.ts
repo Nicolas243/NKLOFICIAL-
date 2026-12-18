@@ -18,6 +18,7 @@ const BEGINNER_EDITORIAL_SLUGS = new Set([
   'guia-ferramentas-ia',
   'prolific',
   'mercor',
+  'voissy',
 ]);
 
 const WITHDRAWAL_TAGS: Record<string, string> = {

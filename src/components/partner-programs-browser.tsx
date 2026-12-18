@@ -1,9 +1,20 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element */
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Fragment, useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  useActionState,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from 'react';
 import { useFormStatus } from 'react-dom';
 import { BellPlus, Bookmark, CalendarPlus, ChevronDown, GraduationCap, HelpCircle, Search, Share2, SlidersHorizontal, X } from 'lucide-react';
 import type { PartnerProgramCard } from '@/actions/partner-programs';
@@ -11,17 +22,14 @@ import { submitPartnerReview } from '@/actions/partner-programs';
 import { Pagination } from '@/components/ui/pagination';
 import { OutboundLink } from '@/components/ui/outbound-link';
 import { AccessPlatformButton } from '@/components/income/access-platform-button';
-import { PartnerReferralLeadModal } from '@/components/partner-referral-lead-modal';
-import { MultiProjectSection } from '@/components/income/multi-project-section';
 import { ProgramFirstWithdrawal } from '@/components/income/program-first-withdrawal';
 import { ProgramSecondaryOffer } from '@/components/income/program-secondary-offer';
 import { ProgramStrategies } from '@/components/income/program-strategies';
 import { SaveProgramButton, useSavedProgramSlugs } from '@/components/income/save-program-button';
 import { SmartTagList } from '@/components/income/smart-tag-list';
-import { SocialEmbed } from '@/components/video/social-embed';
-import { Micro1OpportunitiesSection } from '@/components/micro1-opportunities-section';
 import { DISCOVERY_TAGS } from '@/lib/partner-program-catalog';
 import { getRecommendedCourseForProgram } from '@/lib/partner-program-courses';
+import { buildPartnerOutboundUrl } from '@/lib/partner-commercial';
 import { getMultiProjectCardHint } from '@/lib/multi-project-programs';
 import { comparePartnerProgramRelevance } from '@/lib/partner-program-sorting';
 import { getProgramShareUrl } from '@/lib/share-url';
@@ -32,6 +40,23 @@ import { AdBannerContent } from '@/components/ads/ad-banner-content';
 import { PAID_PRODUCTS } from '@/config/products';
 import type { ActiveAdSlot } from '@/lib/ad-inventory';
 import type { Micro1Opportunity } from '@/lib/micro1-opportunities';
+
+const PartnerReferralLeadModal = dynamic(
+  () => import('@/components/partner-referral-lead-modal').then((mod) => mod.PartnerReferralLeadModal),
+  { ssr: false },
+);
+const SocialEmbed = dynamic(
+  () => import('@/components/video/social-embed').then((mod) => mod.SocialEmbed),
+  { ssr: false },
+);
+const Micro1OpportunitiesSection = dynamic(
+  () => import('@/components/micro1-opportunities-section').then((mod) => mod.Micro1OpportunitiesSection),
+  { ssr: false },
+);
+const MultiProjectSection = dynamic(
+  () => import('@/components/income/multi-project-section').then((mod) => mod.MultiProjectSection),
+  { ssr: false },
+);
 
 type QuickPanelId = 'stats' | 'guide' | 'compass' | 'how-to-choose' | 'hubs';
 
@@ -88,19 +113,19 @@ const EMBEDDED_RESOURCE_MEDIA: Record<
   },
   'ferramenta-ia': {
     areaId: 'ferramenta-ia',
-    priceTag: 'R$ 39/mês',
+    priceTag: 'A partir de R$ 19/mês',
     incomePotential: 'R$ 600 a R$ 3.500/mês',
     eyebrow: 'Estúdio IA NKL',
   },
   'pacote-renda-extra': {
     areaId: 'guia-renda-extra',
-    priceTag: 'R$ 19/mês',
+    priceTag: 'A partir de R$ 19/mês',
     incomePotential: 'R$ 400 a R$ 3.000/mês',
     eyebrow: 'Guias NKL',
   },
   'pacote-idiomas-ia': {
     areaId: 'idiomas',
-    priceTag: 'R$ 27 – R$ 297',
+    priceTag: 'A partir de R$ 19/mês',
     incomePotential: 'R$ 500 a R$ 3.500/mês',
     eyebrow: 'Idiomas NKL',
   },
@@ -178,10 +203,12 @@ export function PartnerProgramsBrowser({
   initialEnglish,
 }: Props) {
   const router = useRouter();
+  const [, startTransition] = useTransition();
   const [reviewState, reviewAction] = useActionState(submitReviewAction, INITIAL_FORM_STATE);
   const { savedSlugs } = useSavedProgramSlugs();
   const savedSlugSet = useMemo(() => new Set(savedSlugs), [savedSlugs]);
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [category, setCategory] = useState('todas');
   const [difficulty, setDifficulty] = useState('todas');
   const [sort, setSort] = useState('relevancia');
@@ -326,7 +353,7 @@ export function PartnerProgramsBrowser({
   );
 
   const filteredPrograms = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase('pt-BR');
+    const normalizedQuery = deferredQuery.trim().toLocaleLowerCase('pt-BR');
     const selectedSlugs = DISCOVERY_TAGS.find((tag) => tag.label === selectedDiscoveryTag)?.slugs;
     const filtered = programs.filter((program) => {
       const searchable = [
@@ -366,7 +393,7 @@ export function PartnerProgramsBrowser({
 
       return sortDirection === 'asc' ? comparison : comparison * -1;
     });
-  }, [category, difficulty, programs, query, selectedDiscoveryTag, sort, sortDirection, urlCurrency, urlEnglish, urlObjective]);
+  }, [category, deferredQuery, difficulty, programs, selectedDiscoveryTag, sort, sortDirection, urlCurrency, urlEnglish, urlObjective]);
 
   const embeddedResources = useMemo(
     () => PAID_PRODUCTS.filter((product) => EMBEDDED_PORTAL_RESOURCE_SLUGS.includes(product.slug as (typeof EMBEDDED_PORTAL_RESOURCE_SLUGS)[number])),
@@ -715,9 +742,11 @@ export function PartnerProgramsBrowser({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => {
-                  setSelectedDiscoveryTag(isSelected ? null : tag.label);
-                  setQuery('');
-                  setCurrentPage(1);
+                  startTransition(() => {
+                    setSelectedDiscoveryTag(isSelected ? null : tag.label);
+                    setQuery('');
+                    setCurrentPage(1);
+                  });
                   if (!isSelected) scrollToCards();
                 }}
                 className={`inline-flex min-h-9 cursor-pointer items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${isSelected
@@ -966,6 +995,12 @@ export function PartnerProgramsBrowser({
           const isDescriptionExpanded = expandedDescriptionSlugs.includes(program.slug);
           const multiProjectHint = getMultiProjectCardHint(program.slug, micro1Opportunities.length);
           const hasForeignLanguage = program.languages.some((language) => language !== 'Português');
+          const catalogOutbound = buildPartnerOutboundUrl({
+            baseUrl: program.affiliateUrl ?? program.websiteUrl,
+            subidParamName: program.subidParamName,
+            placementSubids: program.placementSubids,
+            placement: 'renda_extra_catalogo',
+          });
 
           return (
             <Fragment key={entry.key}>
@@ -995,7 +1030,14 @@ export function PartnerProgramsBrowser({
                   />
                 </div>
                 <div className="min-w-0 pr-14">
-                  <p className="text-xs font-bold uppercase tracking-wide text-neon">{program.category}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs font-bold uppercase tracking-wide text-neon">{program.category}</p>
+                    {program.commercialBadge && (
+                      <span className="rounded-full border border-orange/45 bg-orange/15 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-300">
+                        {program.commercialBadge}
+                      </span>
+                    )}
+                  </div>
                   <h2 className="mt-1 line-clamp-2 break-words font-playfair text-xl font-bold leading-snug sm:text-2xl">{program.name}</h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1021,6 +1063,11 @@ export function PartnerProgramsBrowser({
                   )}
                 </div>
                 <p className={`text-sm leading-relaxed opacity-75 ${isDescriptionExpanded ? '' : 'line-clamp-2'}`}>{program.shortDescription}</p>
+                {program.exclusiveBenefit && (
+                  <p className="rounded-lg border border-neon/30 bg-neon/10 px-3 py-1.5 text-xs font-semibold leading-snug text-foreground">
+                    {program.exclusiveBenefit}
+                  </p>
+                )}
                 {program.shortDescription.length > 150 && (
                   <button type="button" onClick={(event) => { event.stopPropagation(); toggleDescription(program.slug); }} className="self-start text-xs font-bold text-neon underline decoration-neon/40 underline-offset-2 hover:text-neon-dark">
                     {isDescriptionExpanded ? 'Recolher descrição' : 'Ler descrição completa'}
@@ -1057,9 +1104,15 @@ export function PartnerProgramsBrowser({
                         </button>
                       ) : (
                         <OutboundLink
-                          href={program.affiliateUrl ?? program.websiteUrl}
+                          href={catalogOutbound.url}
                           trackingId={program.slug}
                           sponsored={Boolean(program.affiliateUrl)}
+                          clickTracking={{
+                            programId: program.id,
+                            programSlug: program.slug,
+                            placement: 'renda_extra_catalogo',
+                            subid: catalogOutbound.subid,
+                          }}
                           onClick={(event) => event.stopPropagation()}
                           className={`inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-border p-1.5 shadow-sm transition-transform hover:scale-105 hover:border-neon ${['claru-ia', 'crowdato', 'oneforma', 'joinbrands'].includes(program.slug) ? 'bg-white' : 'bg-background'}`}
                           aria-label={`Acessar plataforma ${program.name}`}
@@ -1078,11 +1131,17 @@ export function PartnerProgramsBrowser({
                       </button>
                     ) : (
                       <AccessPlatformButton
-                        href={program.affiliateUrl ?? program.websiteUrl}
+                        href={catalogOutbound.url}
                         programName={program.name}
                         trackingId={program.slug}
                         sponsored={Boolean(program.affiliateUrl)}
                         stopPropagation
+                        clickTracking={{
+                          programId: program.id,
+                          programSlug: program.slug,
+                          placement: 'renda_extra_catalogo',
+                          subid: catalogOutbound.subid,
+                        }}
                         className="inline-flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-md bg-neon px-3 text-xs font-bold leading-none text-black hover:opacity-90 sm:text-sm"
                       >
                         Acessar plataforma
@@ -1192,21 +1251,44 @@ export function PartnerProgramsBrowser({
             <p className="mt-4 whitespace-pre-line text-sm leading-relaxed opacity-85">
               {selectedProgram.longDescription || selectedProgram.shortDescription}
             </p>
-            <div className="mt-4 flex flex-wrap gap-3">
+            {selectedProgram.exclusiveBenefit && (
+              <div className="mt-3 rounded-xl border border-neon/40 bg-neon/10 px-4 py-2.5 text-xs font-semibold text-foreground">
+                <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-neon">Benefício pelo Portal NKL</span>
+                <span className="mt-0.5 block">{selectedProgram.exclusiveBenefit}</span>
+              </div>
+            )}
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               {selectedProgram.slug === 'quintoandar-indica-ai' ? (
                 <button type="button" onClick={() => setShowReferralModal(true)} className="inline-flex min-h-11 items-center rounded-md bg-neon px-4 py-2 text-sm font-bold text-black hover:opacity-90">Quero começar</button>
-              ) : (
+              ) : (() => {
+                const modalOutbound = buildPartnerOutboundUrl({
+                  baseUrl: selectedProgram.affiliateUrl ?? selectedProgram.websiteUrl,
+                  subidParamName: selectedProgram.subidParamName,
+                  placementSubids: selectedProgram.placementSubids,
+                  placement: 'renda_extra_catalogo',
+                });
+                return (
                 <AccessPlatformButton
-                  href={selectedProgram.affiliateUrl ?? selectedProgram.websiteUrl}
+                  href={modalOutbound.url}
                   programName={selectedProgram.name}
                   trackingId={selectedProgram.slug}
                   sponsored={Boolean(selectedProgram.affiliateUrl)}
+                  clickTracking={{
+                    programId: selectedProgram.id,
+                    programSlug: selectedProgram.slug,
+                    placement: 'renda_extra_catalogo',
+                    subid: modalOutbound.subid,
+                  }}
                   className="inline-flex min-h-11 cursor-pointer items-center rounded-md bg-neon px-4 py-2 text-sm font-bold text-black hover:opacity-90"
                 >
                   Acessar plataforma
                 </AccessPlatformButton>
-              )}
+                );
+              })()}
             </div>
+            {selectedProgram.ctaHint && (
+              <p className="mt-2 text-xs leading-snug text-foreground/75">{selectedProgram.ctaHint}</p>
+            )}
             <ProgramFirstWithdrawal slug={selectedProgram.slug} programName={selectedProgram.name} paymentMethods={selectedProgram.paymentMethods} defaultOpen />
             <ProgramStrategies slug={selectedProgram.slug} category={selectedProgram.category} tags={selectedProgram.tags} />
             {selectedProgram.slug === BUY_ME_A_COFFEE_SLUG && (

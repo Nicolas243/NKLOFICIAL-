@@ -3,8 +3,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { db } from '@/db';
-import { adCampaigns, businessDirectory, entityReports, pushSubscriptions, teacherReviews, userProfiles } from '@/db/schema';
-import { asc, count, eq } from 'drizzle-orm';
+import { adCampaigns, businessDirectory, entityReports, partnerProgramClicks, partnerPrograms, pushSubscriptions, teacherReviews, userProfiles } from '@/db/schema';
+import { asc, count, eq, gte } from 'drizzle-orm';
 import { getNewsFeed } from '@/actions/news';
 import {
   publishNews,
@@ -23,6 +23,16 @@ import { getServerPushConfiguration } from '@/lib/notifications/push';
 
 export const metadata = { title: 'Admin | Portal NKL' };
 
+async function getPartnerClicksLast30Days(): Promise<Array<{ programSlug: string; total: number }>> {
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  return db
+    .select({ programSlug: partnerProgramClicks.programSlug, total: count() })
+    .from(partnerProgramClicks)
+    .where(gte(partnerProgramClicks.createdAt, thirtyDaysAgo))
+    .groupBy(partnerProgramClicks.programSlug)
+    .catch(() => [] as Array<{ programSlug: string; total: number }>);
+}
+
 export default async function AdminDashboardPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -39,7 +49,7 @@ export default async function AdminDashboardPage() {
 
   const isAdmin = profile?.role === 'admin';
   const pushConfig = getServerPushConfiguration();
-  const [news, metrics, pendingSuggestions, reports, confidentialReviews, suspendedProfiles, suspendedDirectories, pendingAdCampaigns, pushSubRows, experimentSummaries] = await Promise.all([
+  const [news, metrics, pendingSuggestions, reports, confidentialReviews, suspendedProfiles, suspendedDirectories, pendingAdCampaigns, pushSubRows, experimentSummaries, partnerStatusRows, partnerClicks30dRows] = await Promise.all([
     isAdmin ? getNewsFeed() : Promise.resolve([]),
     isAdmin ? getPlatformMetrics() : Promise.resolve(null),
     isAdmin ? getPendingNewsSuggestions() : Promise.resolve([]),
@@ -68,7 +78,22 @@ export default async function AdminDashboardPage() {
     }).from(adCampaigns).where(eq(adCampaigns.status, 'pending_review')).orderBy(asc(adCampaigns.createdAt)) : Promise.resolve([]),
     isAdmin ? db.select({ appScope: pushSubscriptions.appScope }).from(pushSubscriptions) : Promise.resolve([]),
     isAdmin ? getOfferExperimentSummaries() : Promise.resolve([]),
+    isAdmin
+      ? db
+          .select({ commercialStatus: partnerPrograms.commercialStatus })
+          .from(partnerPrograms)
+          .catch(() => [] as Array<{ commercialStatus: string }>)
+      : Promise.resolve([]),
+    isAdmin ? getPartnerClicksLast30Days() : Promise.resolve([]),
   ]);
+
+  const partnerPaidCount = partnerStatusRows.filter((row) => row.commercialStatus !== 'organic_unpaid').length;
+  const partnerPilotCount = partnerStatusRows.filter((row) => row.commercialStatus === 'affiliate_pilot').length;
+  const partnerOrganicCount = partnerStatusRows.filter((row) => row.commercialStatus === 'organic_unpaid').length;
+  const totalPartnerClicks30d = partnerClicks30dRows.reduce((acc, row) => acc + Number(row.total ?? 0), 0);
+  const topPartnerClicks30d = [...partnerClicks30dRows]
+    .sort((a, b) => Number(b.total ?? 0) - Number(a.total ?? 0))
+    .slice(0, 5);
 
   const siteAtlasAreas = [
     { area: 'Portal Principal', route: '/', role: 'Entrada interativa com fluido e trilhas' },
@@ -381,14 +406,43 @@ export default async function AdminDashboardPage() {
             </div>
           </section>
 
-          <section className="p-6 bg-surface border border-border rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h2 className="font-playfair text-xl font-bold">Programas de parceria</h2>
-              <p className="text-sm opacity-70 mt-1">Controle links de afiliado, notas editoriais e sugestões da comunidade.</p>
+          <section className="p-6 bg-surface border border-border rounded-xl space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h2 className="font-playfair text-xl font-bold">Programas de Parceria &amp; Cliques (30 dias)</h2>
+                <p className="text-sm opacity-70 mt-1">Diferencie parceiros pagantes/pilotos de plataformas orgânicas, edite SubIDs e acompanhe cliques de saída.</p>
+              </div>
+              <Link href="/programas/admin" className="w-fit rounded-md bg-neon px-5 py-3 text-sm font-bold text-black hover:opacity-90">
+                Gerenciar parcerias e SubIDs
+              </Link>
             </div>
-            <Link href="/programas/admin" className="w-fit rounded-md bg-neon px-5 py-3 text-sm font-bold text-black hover:opacity-90">
-              Gerenciar programas
-            </Link>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">
+                <p className="text-[11px] font-bold uppercase opacity-70">Pagando / Afiliados</p>
+                <p className="mt-1 font-playfair text-2xl font-bold text-emerald-500">{partnerPaidCount}</p>
+              </div>
+              <div className="rounded-lg border border-orange/40 bg-orange/10 p-3">
+                <p className="text-[11px] font-bold uppercase opacity-70">Pilotos 30d ativos</p>
+                <p className="mt-1 font-playfair text-2xl font-bold text-orange">{partnerPilotCount}</p>
+              </div>
+              <div className="rounded-lg border border-border bg-background p-3">
+                <p className="text-[11px] font-bold uppercase opacity-70">Orgânicas (sem acordo)</p>
+                <p className="mt-1 font-playfair text-2xl font-bold">{partnerOrganicCount}</p>
+              </div>
+              <div className="rounded-lg border border-neon/40 bg-background p-3">
+                <p className="text-[11px] font-bold uppercase opacity-70">Cliques saída (30d)</p>
+                <p className="mt-1 font-playfair text-2xl font-bold text-neon">{totalPartnerClicks30d}</p>
+              </div>
+            </div>
+            {topPartnerClicks30d.length > 0 && (
+              <div className="flex flex-wrap gap-2 text-xs">
+                {topPartnerClicks30d.map((item) => (
+                  <span key={item.programSlug} className="rounded-full border border-border bg-background px-3 py-1">
+                    <strong>{item.programSlug}</strong>: {item.total} cliques (30d)
+                  </span>
+                ))}
+              </div>
+            )}
           </section>
 
           <section aria-label="Apps Instalados e Notificações por Área" className="p-6 bg-surface border border-border rounded-xl space-y-5">
