@@ -1292,6 +1292,12 @@ export function PartnerProgramsBrowser({
                 </AccessPlatformButton>
                 );
               })()}
+              <Link
+                href={`/programas/${selectedProgram.slug}`}
+                className="inline-flex min-h-11 items-center justify-center rounded-md border border-orange-500/60 bg-orange-500/10 px-4 py-2 text-sm font-bold text-orange-500 transition-colors hover:bg-orange-500 hover:text-black dark:text-orange-400"
+              >
+                Página completa
+              </Link>
             </div>
             {selectedProgram.ctaHint && (
               <p className="mt-2 text-xs leading-snug text-foreground/75">{selectedProgram.ctaHint}</p>

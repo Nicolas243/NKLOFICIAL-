@@ -3,98 +3,354 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 
 const outputDir = path.join(process.cwd(), 'private-assets', 'guias');
-const colors = ['#172235', '#2563a8', '#c76538', '#16805b', '#7b4bb7'];
-const languages = {
-  italiano: {
-    name: 'Italiano', slug: 'italiano', title: 'Italiano para ganhar possibilidades', audio: 'italian',
-    topics: ['Começar com confiança', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
-    pairs: [['Io voglio imparare.', 'Eu quero aprender.'], ['Posso fare una domanda?', 'Posso fazer uma pergunta?'], ['Studio ogni giorno.', 'Eu estudo todos os dias.'], ['Ho bisogno di aiuto.', 'Eu preciso de ajuda.'], ['Puoi ripetere, per favore?', 'Você pode repetir, por favor.']],
-  },
-  frances: {
-    name: 'Francês', slug: 'frances', title: 'Francês para ganhar possibilidades', audio: 'french',
-    topics: ['Começar com confiança', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
-    pairs: [['Je veux apprendre.', 'Eu quero aprender.'], ['Puis-je poser une question ?', 'Posso fazer uma pergunta?'], ['J’étudie chaque jour.', 'Eu estudo todos os dias.'], ['J’ai besoin d’aide.', 'Eu preciso de ajuda.'], ['Pouvez-vous répéter, s’il vous plaît ?', 'Você pode repetir, por favor.']],
-  },
-  alemao: {
-    name: 'Alemão', slug: 'alemao', title: 'Alemão para ganhar possibilidades', audio: 'german',
-    topics: ['Começar com confiança', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
-    pairs: [['Ich möchte lernen.', 'Eu quero aprender.'], ['Darf ich eine Frage stellen?', 'Posso fazer uma pergunta?'], ['Ich lerne jeden Tag.', 'Eu estudo todos os dias.'], ['Ich brauche Hilfe.', 'Eu preciso de ajuda.'], ['Können Sie das bitte wiederholen?', 'Você pode repetir, por favor.']],
-  },
-  espanhol: {
-    name: 'Espanhol', slug: 'espanhol', title: 'Espanhol para ganhar possibilidades', audio: 'spanish',
-    topics: ['Começar com confiança', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
-    pairs: [['Quiero aprender.', 'Eu quero aprender.'], ['¿Puedo hacer una pregunta?', 'Posso fazer uma pergunta?'], ['Estudio cada día.', 'Eu estudo todos os dias.'], ['Necesito ayuda.', 'Eu preciso de ajuda.'], ['¿Puedes repetir, por favor?', 'Você pode repetir, por favor.']],
-  },
-  chines: {
-    name: 'Mandarim', slug: 'chines', title: 'Mandarim para ganhar possibilidades', audio: 'chinese',
-    topics: ['Começar com confiança', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
-    pairs: [['我想学习。', 'Eu quero aprender.'], ['我可以问一个问题吗？', 'Posso fazer uma pergunta?'], ['我每天学习。', 'Eu estudo todos os dias.'], ['我需要帮助。', 'Eu preciso de ajuda.'], ['请再说一遍，好吗？', 'Você pode repetir, por favor.']],
-  },
-  russo: {
-    name: 'Russo', slug: 'russo', title: 'Russo para ganhar possibilidades', audio: 'russian',
-    topics: ['Alfabeto cirílico', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
-    pairs: [['Я хочу учиться.', 'Eu quero aprender.'], ['Могу я задать вопрос?', 'Posso fazer uma pergunta?'], ['Я учусь каждый день.', 'Eu estudo todos os dias.'], ['Мне нужна помощь.', 'Eu preciso de ajuda.'], ['Повторите, пожалуйста.', 'Você pode repetir, por favor.']],
-  },
-  japones: {
-    name: 'Japonês', slug: 'japones', title: 'Japonês para ganhar possibilidades', audio: 'japanese',
-    topics: ['Hiragana e katakana', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
-    pairs: [['日本語を学びたいです。', 'Eu quero aprender japonês.'], ['質問してもいいですか？', 'Posso fazer uma pergunta?'], ['毎日勉強します。', 'Eu estudo todos os dias.'], ['助けが必要です。', 'Eu preciso de ajuda.'], ['もう一度言ってください。', 'Você pode repetir, por favor.']],
-  },
-  coreano: {
-    name: 'Coreano', slug: 'coreano', title: 'Coreano para ganhar possibilidades', audio: 'korean',
-    topics: ['Alfabeto hangul', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
-    pairs: [['한국어를 배우고 싶어요.', 'Eu quero aprender coreano.'], ['질문해도 될까요?', 'Posso fazer uma pergunta?'], ['매일 공부해요.', 'Eu estudo todos os dias.'], ['도움이 필요해요.', 'Eu preciso de ajuda.'], ['다시 말해 주세요.', 'Você pode repetir, por favor.']],
-  },
-  arabe: {
-    name: 'Árabe', slug: 'arabe', title: 'Árabe para ganhar possibilidades', audio: 'arabic',
-    topics: ['Alfabeto árabe', 'Apresentações', 'Rotina', 'Tempo e agenda', 'Família', 'Casa', 'Comida', 'Compras', 'Transporte', 'Viagem', 'Hotel', 'Cidade', 'Estudos', 'Trabalho', 'Reuniões', 'Clientes', 'Projetos', 'E-mail', 'Entrevistas', 'Próximos passos'],
-    pairs: [['أريد أن أتعلم.', 'Eu quero aprender.'], ['هل يمكنني طرح سؤال؟', 'Posso fazer uma pergunta?'], ['أدرس كل يوم.', 'Eu estudo todos os dias.'], ['أحتاج إلى مساعدة.', 'Eu preciso de ajuda.'], ['هل يمكنك التكرار من فضلك؟', 'Você pode repetir, por favor.']],
-  },
-};
+const previewOutPath = path.join(process.cwd(), 'src', 'lib', 'language-ebook-previews.generated.json');
+const colors = ['#102746', '#1d4ed8', '#c2410c', '#047857', '#7e22ce', '#b45309'];
+const LANGUAGE_SLUGS = [
+  'espanhol',
+  'italiano',
+  'frances',
+  'alemao',
+  'russo',
+  'chines',
+  'japones',
+  'coreano',
+  'arabe',
+];
 
-const escapeHtml = (value) => value.replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;').replace(/"/gu, '&quot;');
-const colorWords = (value) => value.split(/(\s+)/u).map((part, index) => /\S/u.test(part)
-  ? `<span style="color:${colors[Math.floor(index / 2) % colors.length]}">${escapeHtml(part)}</span>`
-  : part).join('');
-const examplesFor = (language, lessonNumber) => language.pairs.map(([target, portuguese]) => {
-  const suffix = lessonNumber > language.topics.length ? ` (${lessonNumber})` : '';
-  return { target: `${target.replace(/[.!?]$/u, '')}${suffix}${target.endsWith('?') ? '' : '.'}`, portuguese };
-});
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/gu, '&amp;')
+    .replace(/</gu, '&lt;')
+    .replace(/>/gu, '&gt;')
+    .replace(/"/gu, '&quot;');
 
-function htmlFor(language) {
-  const lessons = Array.from({ length: 100 }, (_, index) => {
-    const number = index + 1;
-    const topic = language.topics[index % language.topics.length];
-    const examples = examplesFor(language, number).map((example) => `<li><strong>${colorWords(example.target)}</strong><span>${colorWords(example.portuguese)}</span><a href="https://youglish.com/pronounce/${encodeURIComponent(example.target)}/${language.audio}" target="_blank" rel="noreferrer">▶ Ouvir pronúncia</a></li>`).join('');
-    return `<section class="page lesson"><p class="kicker">LIÇÃO ${String(number).padStart(3, '0')} · ${language.name.toUpperCase()}</p><h2>${topic}</h2><p class="lead">Nesta lição, você pratica uma frase funcional de ${language.name.toLowerCase()} em contexto. Leia, ouça, repita e crie uma variação verdadeira sobre a sua rotina.</p><ol>${examples}</ol><div class="exercise"><b>Faça agora:</b> troque uma palavra por algo da sua vida e fale cada versão três vezes.</div><span class="page-number">${number + 6}</span></section>`;
-  }).join('');
-  const habit = Array.from({ length: 30 }, (_, i) => `<span>${i + 1}<i></i></span>`).join('');
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${language.title} · Portal NKL</title><style>@page{size:A5;margin:0}*{box-sizing:border-box}body{margin:0;background:#dfe7ef;color:#172235;font-family:Arial,sans-serif}.page{width:148mm;min-height:210mm;margin:20px auto;padding:16mm;background:#fffdf8;page-break-after:always}.cover{background:linear-gradient(145deg,#102746,#1b5794 58%,#de7547);color:white;display:flex;flex-direction:column;justify-content:center}.cover h1,.lesson h2{font-family:Georgia,serif}.cover h1{font-size:38px;line-height:1.04}.kicker{color:#2a63ae;font-size:10px;font-weight:bold;letter-spacing:2px}.cover .kicker{color:#ffd3bd}.lead{line-height:1.5}.lesson h2{font-size:28px;color:#102f55}.lesson ol{display:grid;gap:4mm;padding-left:6mm}.lesson li{line-height:1.3}.lesson strong,.lesson>span,.lesson a{display:block}.lesson>span{margin-top:1mm}.lesson a{margin-top:1mm;color:#2a63ae;font-size:10px;font-weight:bold}.exercise{margin-top:7mm;padding:4mm;border-left:4px solid #d46b40;background:#fff1ea;line-height:1.45}.habit{display:grid;grid-template-columns:repeat(5,1fr);gap:4mm}.habit span{text-align:center;font-size:10px}.habit i{display:block;height:14mm;border:1px solid #b8c5d1;margin-top:2mm}.page-number{float:right;color:#718198;font-size:10px;font-weight:bold}@media print{body{background:#fff}.page{margin:0}}</style></head><body><section class="page cover"><p class="kicker">GUIA PRÁTICO · PORTAL NKL</p><h1>${language.title}</h1><p>100 lições, 500 exemplos traduzidos, áudio e prática guiada.</p><p>PDF A5 · leitura no celular · sem promessas fáceis</p></section><section class="page"><p class="kicker">COMO USAR</p><h2>Leia. Ouça. Fale. Adapte.</h2><p>Faça uma lição por vez. Observe cada frase na língua-alvo e sua tradução em português. Depois crie uma frase sua e peça feedback a uma IA sem enviar dados sensíveis.</p><p>O idioma amplia possibilidades, mas não garante renda ou contratação. Consistência e escolhas seguras importam.</p></section><section class="page"><p class="kicker">RASTREADOR DE 30 DIAS</p><h2>Marque cada vitória.</h2><div class="habit">${habit}</div></section><section class="page"><p class="kicker">FEEDBACK COM IA</p><h2>Prompt pronto</h2><p>“Corrija minha frase em ${language.name}, preserve minha intenção, explique o ajuste em português e mostre uma alternativa natural. Não use dados pessoais.”</p><div class="exercise">Cole sua frase, compare as versões, repita em voz alta e registre o erro para revisar amanhã.</div></section><section class="page"><p class="kicker">DIÁLOGOS E TEMPLATES</p><h2>Leve o idioma para o mundo real.</h2><p>Treine um diálogo de apresentação, pedido de ajuda, reunião e entrevista. Use este modelo: Hello [name], thank you for your message. I can [action] by [date]. Best regards, [your name].</p><p>Adapte o modelo para ${language.name} e leia em voz alta.</p></section>${lessons}</body></html>`;
+const colorWords = (value) =>
+  String(value ?? '')
+    .split(/(\s+)/u)
+    .map((part, index) =>
+      /\S/u.test(part)
+        ? `<span style="color:${colors[Math.floor(index / 2) % colors.length]}">${escapeHtml(part)}</span>`
+        : part,
+    )
+    .join('');
+
+function validateLanguage(language) {
+  if (!Array.isArray(language.lessons) || language.lessons.length !== 100) {
+    throw new Error(`[${language.slug}] Esperadas 100 lições, recebidas ${language.lessons?.length ?? 0}`);
+  }
+  const seenTargets = new Set();
+  let totalExamples = 0;
+  for (const lesson of language.lessons) {
+    if (!Array.isArray(lesson.examples) || lesson.examples.length !== 5) {
+      throw new Error(`[${language.slug}] Lição ${lesson.number} deve ter exatamente 5 exemplos`);
+    }
+    for (const ex of lesson.examples) {
+      totalExamples += 1;
+      const target = String(ex.target ?? '').trim();
+      if (/\(\d{1,3}\)\s*$/u.test(target)) {
+        throw new Error(`[${language.slug}] Hack numérico detectado na lição ${lesson.number}: ${target}`);
+      }
+      seenTargets.add(target.toLowerCase());
+    }
+  }
+  if (totalExamples !== 500 || seenTargets.size < 490) {
+    throw new Error(
+      `[${language.slug}] Falha de unicidade: total=${totalExamples}, únicos=${seenTargets.size} (mínimo 490)`,
+    );
+  }
+  return { totalExamples, uniqueTargets: seenTargets.size };
 }
 
-async function pdfFor(language) {
+function groupModules(lessons) {
+  const map = new Map();
+  for (const lesson of lessons) {
+    const key = lesson.module ?? Math.ceil(lesson.number / 10);
+    if (!map.has(key)) {
+      map.set(key, {
+        module: key,
+        title: lesson.moduleTitle ?? `Módulo ${key}`,
+        lessons: [],
+      });
+    }
+    map.get(key).lessons.push({
+      number: lesson.number,
+      title: lesson.title,
+    });
+  }
+  return [...map.values()].sort((a, b) => a.module - b.module);
+}
+
+function htmlFor(language) {
+  const modules = groupModules(language.lessons);
+  const isRtl = language.slug === 'arabe';
+  const dirAttr = isRtl ? ' dir="rtl"' : '';
+
+  const tocHtml = modules
+    .map(
+      (mod) => `
+      <div class="toc-mod">
+        <p class="toc-mod-title">Módulo ${mod.module} — ${escapeHtml(mod.title)}</p>
+        <ul>
+          ${mod.lessons.map((l) => `<li><b>${String(l.number).padStart(3, '0')}</b> ${escapeHtml(l.title)}</li>`).join('')}
+        </ul>
+      </div>`,
+    )
+    .join('');
+
+  const scriptPointsHtml = (language.scriptNote?.points ?? [])
+    .map(
+      (p) => `
+      <div class="script-item">
+        <strong>${escapeHtml(p.label)}</strong>
+        ${p.example ? `<span class="script-ex"${dirAttr}>${escapeHtml(p.example)}</span>` : ''}
+        <p>${escapeHtml(p.tip)}</p>
+      </div>`,
+    )
+    .join('');
+
+  const dialoguesHtml = (language.dialogues ?? [])
+    .map(
+      (d, idx) => `
+      <section class="page dialogue-page">
+        <p class="kicker">DIÁLOGO REAL ${idx + 1} DE ${language.dialogues.length}</p>
+        <h2>${escapeHtml(d.title)}</h2>
+        <p class="lead">${escapeHtml(d.context)}</p>
+        <div class="dialogue-box">
+          ${d.lines
+            .map(
+              (line) => `
+              <div class="d-line">
+                <span class="speaker">${escapeHtml(line.speaker)}</span>
+                <p class="target"${dirAttr}>${escapeHtml(line.target)}</p>
+                ${line.translit ? `<p class="translit">${escapeHtml(line.translit)}</p>` : ''}
+                <p class="pt">${escapeHtml(line.pt)}</p>
+              </div>`,
+            )
+            .join('')}
+        </div>
+      </section>`,
+    )
+    .join('');
+
+  const templatesHtml = (language.templates ?? [])
+    .map(
+      (t, idx) => `
+      <div class="tpl-card">
+        <p class="kicker">MODELO ${idx + 1} · ${escapeHtml(t.title)}</p>
+        <p class="target"${dirAttr}>${escapeHtml(t.target)}</p>
+        ${t.translit ? `<p class="translit">${escapeHtml(t.translit)}</p>` : ''}
+        <p class="pt"><strong>Tradução:</strong> ${escapeHtml(t.pt)}</p>
+      </div>`,
+    )
+    .join('');
+
+  const lessonsHtml = language.lessons
+    .map((lesson) => {
+      const examplesHtml = lesson.examples
+        .map(
+          (ex) => `
+          <li>
+            <strong class="ex-target"${dirAttr}>${colorWords(ex.target)}</strong>
+            ${ex.translit ? `<span class="ex-translit">${escapeHtml(ex.translit)}</span>` : ''}
+            <span class="ex-pt">${colorWords(ex.pt)}</span>
+            <a href="https://pt.youglish.com/pronounce/${encodeURIComponent(ex.target)}/${language.audio}" target="_blank" rel="noreferrer">Ouvir pronúncia real</a>
+          </li>`,
+        )
+        .join('');
+
+      return `
+      <section class="page lesson">
+        <div class="lesson-head">
+          <p class="kicker">MÓDULO ${lesson.module} · ${escapeHtml(lesson.moduleTitle)}</p>
+          <span class="badge">LIÇÃO ${String(lesson.number).padStart(3, '0')}/100</span>
+        </div>
+        <h2>${escapeHtml(lesson.title)}</h2>
+        <div class="focus-box">
+          <strong>Foco desta lição:</strong> ${escapeHtml(lesson.focus)}
+        </div>
+        <ol class="examples-list">${examplesHtml}</ol>
+        <div class="exercise"><b>Prática imediata:</b> ${escapeHtml(lesson.exercise)}</div>
+        <span class="page-number">Pág. ${String(lesson.number + 10).padStart(3, '0')}</span>
+      </section>`;
+    })
+    .join('');
+
+  const habit = Array.from({ length: 30 }, (_, i) => `<span>${String(i + 1).padStart(2, '0')}<i></i></span>`).join('');
+
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapeHtml(language.title)} · Portal NKL</title>
+  <style>
+    @page{size:A5;margin:0}
+    *{box-sizing:border-box}
+    body{margin:0;background:#dbe3ec;color:#142136;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.4}
+    .page{width:148mm;min-height:210mm;margin:16px auto;padding:13mm 12mm;background:#fffdf9;page-break-after:always;position:relative}
+    .cover{background:linear-gradient(150deg,#0b1d35,#164b80 60%,#cf6435);color:#fff;display:flex;flex-direction:column;justify-content:center}
+    .cover h1,.lesson h2,.dialogue-page h2,.intro h2{font-family:Georgia,serif;margin:0 0 4mm}
+    .cover h1{font-size:32px;line-height:1.08}
+    .cover .sub{font-size:13px;line-height:1.45;opacity:.92;max-width:110mm}
+    .cover .meta{margin-top:10mm;padding-top:4mm;border-top:1px solid rgba(255,255,255,.35);font-size:10px;letter-spacing:1.2px;text-transform:uppercase}
+    .kicker{color:#1d5fa7;font-size:8.5px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 2mm}
+    .cover .kicker{color:#ffd2bc}
+    .lead{font-size:10.5px;color:#324156;margin:0 0 4mm;line-height:1.45}
+    .lesson-head{display:flex;justify-content:space-between;align-items:center;gap:4mm}
+    .badge{background:#eef4fb;border:1px solid #c6daf2;color:#11417a;font-size:8.5px;font-weight:bold;padding:1.5mm 3mm;border-radius:10px;white-space:nowrap}
+    .lesson h2,.intro h2,.dialogue-page h2{font-size:19px;color:#0e2a4d;line-height:1.18}
+    .focus-box{background:#f2f6fb;border-left:3px solid #1d5fa7;padding:2.8mm 3.5mm;margin:3mm 0 4mm;font-size:9.8px;color:#1f334d}
+    .examples-list{list-style:decimal;padding-left:5mm;margin:0;display:grid;gap:3.2mm}
+    .examples-list li{padding-bottom:2.4mm;border-bottom:1px dashed #d6dee8}
+    .examples-list li:last-child{border-bottom:0}
+    .ex-target{display:block;font-size:12px;line-height:1.35;font-weight:bold}
+    .ex-translit{display:block;font-size:9.2px;color:#475569;font-style:italic;margin-top:0.7mm}
+    .ex-pt{display:block;font-size:9.8px;margin-top:0.8mm}
+    .examples-list a{display:inline-block;margin-top:1mm;color:#1d5fa7;font-size:8.5px;font-weight:bold;text-decoration:none}
+    .exercise{margin-top:4mm;padding:3mm 3.5mm;border-left:3px solid #c85c2e;background:#fff2eb;font-size:9.6px;line-height:1.4}
+    .script-grid{display:grid;grid-template-columns:1fr;gap:2.5mm}
+    .script-item{border:1px solid #d5e0ec;background:#f7faff;padding:2.5mm 3mm;border-radius:2mm}
+    .script-item strong{display:block;color:#0e2a4d;font-size:10px}
+    .script-ex{display:inline-block;background:#e4eef9;padding:0.5mm 2mm;border-radius:1mm;font-weight:bold;font-size:9.5px;margin:1mm 0}
+    .script-item p{margin:0.5mm 0 0;font-size:9.2px;color:#334155}
+    .dialogue-box{display:grid;gap:2.8mm}
+    .d-line{border:1px solid #dbe3ec;border-radius:2mm;padding:2.4mm 3mm;background:#fafcff}
+    .speaker{display:inline-block;font-size:8px;font-weight:bold;text-transform:uppercase;color:#1d5fa7;letter-spacing:1px}
+    .d-line p{margin:0.8mm 0 0}
+    .target{font-weight:bold;font-size:11px;color:#0b1d35}
+    .translit{font-style:italic;font-size:9px;color:#475569}
+    .pt{font-size:9.5px;color:#334155}
+    .tpl-card{border:1px solid #d5e0ec;background:#f9fbfe;border-radius:2mm;padding:3.5mm;margin-bottom:4mm}
+    .toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+    .toc-mod{border:1px solid #dde5ef;padding:2.2mm;border-radius:1.5mm;break-inside:avoid}
+    .toc-mod-title{font-weight:bold;font-size:8.6px;color:#103a6c;margin:0 0 1.4mm}
+    .toc-mod ul{list-style:none;padding:0;margin:0;display:grid;gap:0.7mm;font-size:7.6px;color:#334155}
+    .toc-mod b{color:#c2410c;margin-right:1mm}
+    .habit{display:grid;grid-template-columns:repeat(5,1fr);gap:3.5mm;margin-top:4mm}
+    .habit span{text-align:center;font-size:9px;font-weight:bold;color:#334155}
+    .habit i{display:block;height:12mm;border:1px solid #94a3b8;border-radius:1.5mm;margin-top:1.5mm}
+    .prompt-box{background:#0f1f36;color:#f1f5f9;padding:4mm;border-radius:2mm;font-family:monospace;font-size:9.2px;line-height:1.45;margin:3mm 0}
+    .page-number{position:absolute;bottom:6mm;right:12mm;font-size:8.5px;color:#64748b;font-weight:bold}
+    @media print{body{background:#fff}.page{margin:0}}
+  </style></head><body>
+    <section class="page cover">
+      <p class="kicker">PORTAL NKL · EDIÇÃO COMPLETA (${escapeHtml(language.nativeName)})</p>
+      <h1>${escapeHtml(language.title)}</h1>
+      <p class="sub">${escapeHtml(language.subtitle ?? '100 lições únicas e progressivas, 500 frases traduzidas, diálogos reais e modelos profissionais para leitura confortável no celular.')}</p>
+      <p class="meta">10 módulos · 100 lições únicas · 500 frases reais · 4 diálogos · 3 modelos</p>
+    </section>
+
+    <section class="page intro">
+      <p class="kicker">COMO USAR EM 15 MINUTOS POR DIA</p>
+      <h2>Método 15-15-15: leia, fale e aplique.</h2>
+      <p class="lead">Este material foi construído sem decoreba vazia. Cada lição entrega 5 frases reais ligadas ao mesmo tema para você construir memória de uso imediato.</p>
+      <div class="script-grid">
+        <div class="script-item"><strong>1. Leia com o olho e o ouvido (5 min)</strong><p>Leia cada frase colorida junto com a tradução. Clique em "Ouvir pronúncia real" para escutar falantes nativos em contexto.</p></div>
+        <div class="script-item"><strong>2. Adapte e fale em voz alta (5 min)</strong><p>Faça o exercício imediato no fim da página. Troque um nome, horário ou profissão por dados da sua rotina real e fale 3 vezes.</p></div>
+        <div class="script-item"><strong>3. Simule com IA (5 min)</strong><p>Cole suas frases no prompt tutor da página seguinte e peça correção delicada com explicação em português.</p></div>
+      </div>
+      <div class="focus-box" style="margin-top:6mm"><strong>Promessa honesta:</strong> dominar um idioma amplia oportunidades de estudo, trabalho remoto e renda, mas depende da sua consistência diária.</div>
+    </section>
+
+    <section class="page intro">
+      <p class="kicker">GUIA DE SOBREVIVÊNCIA · ${escapeHtml(language.name.toUpperCase())}</p>
+      <h2>${escapeHtml(language.scriptNote?.heading ?? `Guia prático de pronúncia em ${language.name}`)}</h2>
+      <p class="lead">${escapeHtml(language.scriptNote?.intro ?? '')}</p>
+      <div class="script-grid">${scriptPointsHtml}</div>
+    </section>
+
+    <section class="page intro">
+      <p class="kicker">TUTOR IA PARTICULAR + HÁBITO DE 30 DIAS</p>
+      <h2>Seu prompt pronto de correção</h2>
+      <div class="prompt-box">Atue como tutor paciente de ${escapeHtml(language.name)} para falante de português. Vou escrever 3 frases da minha lição de hoje. Corrija sem apagar minha intenção, explique cada ajuste em português simples e me faça 1 pergunta curta em ${escapeHtml(language.name)} para continuar a conversa. Nunca peça dados pessoais.</div>
+      <h2 style="margin-top:6mm;font-size:15px">Rastreador dos primeiros 30 dias</h2>
+      <div class="habit">${habit}</div>
+    </section>
+
+    ${dialoguesHtml}
+
+    <section class="page intro">
+      <p class="kicker">MODELOS PRONTOS PARA USO REAL</p>
+      <h2>E-mail, mensagem e apresentação em ${escapeHtml(language.name)}</h2>
+      ${templatesHtml}
+    </section>
+
+    <section class="page intro">
+      <p class="kicker">SUMÁRIO COMPLETO · 10 MÓDULOS E 100 LIÇÕES</p>
+      <h2 style="font-size:16px">Seu mapa do zero à autonomia</h2>
+      <div class="toc-grid">${tocHtml}</div>
+    </section>
+
+    ${lessonsHtml}
+  </body></html>`;
+}
+
+async function pdfFor(html) {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 559, height: 794 }, deviceScaleFactor: 1 });
-    await page.setContent(htmlFor(language), { waitUntil: 'load' });
-    return await page.pdf({ format: 'A5', printBackground: true, preferCSSPageSize: true, margin: { top: '0', right: '0', bottom: '0', left: '0' } });
+    await page.setContent(html, { waitUntil: 'load' });
+    return await page.pdf({
+      format: 'A5',
+      printBackground: true,
+      preferCSSPageSize: true,
+      margin: { top: '0', right: '0', bottom: '0', left: '0' },
+    });
   } finally {
     await browser.close();
   }
 }
 
 const onlyIndex = process.argv.indexOf('--only');
-const onlySlugs = onlyIndex !== -1 && process.argv[onlyIndex + 1]
-  ? new Set(process.argv[onlyIndex + 1].split(',').map((item) => item.trim()).filter(Boolean))
-  : null;
+const onlySlugs =
+  onlyIndex !== -1 && process.argv[onlyIndex + 1]
+    ? new Set(process.argv[onlyIndex + 1].split(',').map((item) => item.trim()).filter(Boolean))
+    : null;
+
+const skipPdf = process.argv.includes('--skip-pdf');
 
 await mkdir(outputDir, { recursive: true });
-for (const language of Object.values(languages)) {
-  if (onlySlugs && !onlySlugs.has(language.slug)) continue;
+const previews = {};
+
+for (const slug of LANGUAGE_SLUGS) {
+  const modPath = `./language-ebooks-data/${slug}.mjs`;
+  const language = (await import(modPath)).default;
+  const stats = validateLanguage(language);
+
+  previews[slug] = {
+    slug: language.slug,
+    name: language.name,
+    nativeName: language.nativeName,
+    title: language.title,
+    audio: language.audio,
+    subtitle: language.subtitle ?? '',
+    scriptNote: language.scriptNote,
+    sampleDialogue: language.dialogues?.[0] ?? null,
+    sampleLessons: language.lessons.slice(0, 5),
+    modules: groupModules(language.lessons),
+    totalLessons: language.lessons.length,
+    totalExamples: stats.totalExamples,
+  };
+
+  if (onlySlugs && !onlySlugs.has(slug)) continue;
+
   const base = `${language.slug}-para-ganhar-possibilidades`;
-  await writeFile(path.join(outputDir, `${base}.html`), htmlFor(language), 'utf8');
-  await writeFile(path.join(outputDir, `${base}.pdf`), await pdfFor(language));
-  const markdown = Array.from({ length: 100 }, (_, index) => `## ${index + 1}. ${language.topics[index % language.topics.length]}\n\nPratique esta lição de ${language.name.toLowerCase()} com leitura, áudio e repetição.\n\n${examplesFor(language, index + 1).map(({ target, portuguese }) => `- ${target} (${portuguese})`).join('\n')}`).join('\n\n');
+  const html = htmlFor(language);
+  await writeFile(path.join(outputDir, `${base}.html`), html, 'utf8');
+
+  if (!skipPdf) {
+    const pdfBuffer = await pdfFor(html);
+    await writeFile(path.join(outputDir, `${base}.pdf`), pdfBuffer);
+  }
+
+  const markdown = language.lessons
+    .map((lesson) => {
+      const lines = lesson.examples.map((ex) =>
+        ex.translit ? `- ${ex.target} [${ex.translit}] (${ex.pt})` : `- ${ex.target} (${ex.pt})`,
+      );
+      return `## ${lesson.number}. ${lesson.title} (${lesson.moduleTitle})\n\n**Foco:** ${lesson.focus}\n\n${lines.join('\n')}\n\n**Exercício:** ${lesson.exercise}`;
+    })
+    .join('\n\n');
   await writeFile(path.join(outputDir, `${base}.md`), `# ${language.title}\n\n${markdown}\n`, 'utf8');
-  console.log(`Gerado: ${base} (100 lições, 500 exemplos)`);
+  console.log(
+    `[OK] ${base}: ${language.lessons.length} lições | ${stats.totalExamples} frases | ${stats.uniqueTargets} únicas | pdf=${!skipPdf}`,
+  );
 }
+
+await writeFile(previewOutPath, `${JSON.stringify(previews, null, 2)}\n`, 'utf8');
+console.log(`[OK] Previews atualizados em ${previewOutPath}`);

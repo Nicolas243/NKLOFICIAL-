@@ -10,6 +10,11 @@ updated: 2026-12-18
 Formato fixo de 3 linhas por entrada: Decisao / Motivo / Descartado. Entradas mais
 recentes no topo. Contexto: [[systemPatterns]], [[techContext]], [[projectBrief]].
 
+## ADR-038 (2026-12-21) Currículos Reais (28 Aulas IA + 900 Lições Únicas de Idiomas), JumpTask por Hora e Outreach 06:00 Local
+- Decisao: substituir conteúdo raso/placeholder em todos os cursos pagos por currículos autorais verificados (28 aulas interativas em `ai-course.ts` + 32 prompts em `ai-prompts.ts` + 9 arquivos `scripts/language-ebooks-data/*.mjs` validados com trava automática `>= 490/500` frases únicas, 0 hacks numéricos, 4 diálogos e 3 templates nativos), recalibrar `jumptask` pela taxa horária real (`US$ 2 a US$ 3,60/hora ±`, nota `7.0`), espelhar CTAs no modal/`[slug]` e agendar `20` e-mails comerciais via Resend `scheduled_at` às `06:00` no fuso local de cada empresa.
+- Motivo: eliminar risco de suporte/reembolso nos cursos pagos (e o bug que escondia 9 dos 10 idiomas em `/app/pacote-idiomas-ia`), reduzir quickbacks do Clarity em `/programas/jumptask` mantendo transparência editorial e aumentar taxa de resposta B2B no Lote 2 e follow-ups.
+- Descartado: manter PDFs de idiomas com 5 frases repetidas `(21)`, manter selo `Melhor para Começar` em microtarefa de `US$ 0,20` ou disparar outreach frio de madrugada no fuso dos destinatários.
+
 ## ADR-037 (2026-12-18) Suporte a `{subid}` em Path na URL de Afiliados (`blogging-v2` Voissy)
 - Decisao: estender `buildPartnerOutboundUrl` (`src/lib/partner-commercial.ts`) para substituir `{subid}` / `%7Bsubid%7D` diretamente no path da URL (com fallback para `nkl_catalogo` em hubs secundários) antes de aplicar query string `?subid=`, e migrar a Voissy (`0055`) para `https://voissy.com/blogging-v2/6B2160B2C8ACA/{subid}/pt_BR`.
 - Motivo: o diretor da Voissy validou que a plataforma só registra o SubID quando embutido no path `blogging-v2/.../{subid}/pt_BR`, ignorando query string `?subid=` no tracking por pagina.

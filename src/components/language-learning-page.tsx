@@ -4,6 +4,7 @@ import { AuthorBio } from '@/components/seo/author-bio';
 import { BlufSummary } from '@/components/seo/bluf-summary';
 import { JsonLd } from '@/components/seo/json-ld';
 import { BILINGUAL_COLOR_CLASSES, tokenizeBilingualExample, type ExampleToken } from '@/lib/english-ebook';
+import generatedLanguagePreviews from '@/lib/language-ebook-previews.generated.json';
 import { SCHEMA_IDS, SITE_CONTENT_LAST_MODIFIED } from '@/lib/seo/schema-graph';
 import { absoluteSiteUrl } from '@/lib/site';
 
@@ -371,6 +372,12 @@ export function LanguageLearningPage({ slug }: { slug: string }) {
   const pageUrl = absoluteSiteUrl(`/blog/aprender/${content.slug}`);
   const nav = [['agora', 'Pratique agora'], ['fundamentos', 'O método'], ['licoes', 'Lições úteis'], ['plano', 'Plano de 90 dias'], ['recursos', 'Recursos'], ['investir', 'Cursos e aulas']];
   const blufSummary = `Este guia gratuito de ${content.name} (${content.nativeName}) organiza uma rotina prática de 90 dias com 20 minutos diários, cinco dias por semana: revisão ativa de frases completas, escuta com transcrição e gravação curta de voz. Você destrava saudações e rotina na primeira semana e conclui o ciclo aplicando o idioma em situações reais.`;
+  const preview = (generatedLanguagePreviews as Record<string, {
+    scriptNote?: { heading: string; intro: string; points: { label: string; example?: string; tip: string }[] };
+    sampleDialogue?: { title: string; context: string; lines: { speaker: string; target: string; translit?: string; pt: string }[] } | null;
+    audio?: string;
+  }>)[content.slug];
+  const isRtl = content.slug === 'arabe';
 
   return <article className="mx-auto max-w-6xl px-4 pb-16 pt-6 md:pt-12">
     <JsonLd data={{
@@ -414,6 +421,58 @@ export function LanguageLearningPage({ slug }: { slug: string }) {
     <section id="agora" className="mt-10 scroll-mt-24 rounded-2xl border border-neon/25 bg-neon/5 p-5 md:p-8"><p className="text-xs font-bold uppercase tracking-[0.2em] text-neon">Faça enquanto lê</p><h2 className="mt-2 font-playfair text-3xl font-bold md:text-5xl">O exercício de 90 segundos</h2><p className="mt-3 max-w-3xl leading-relaxed text-foreground/75">Grave sua voz dizendo: <strong>{content.examples[0][0]} · {content.examples[1][0]} · {content.examples[2][0]} · {content.examples[3][0]}</strong> Depois ouça uma vez, anote uma melhoria e repita amanhã.</p><div className="mt-5 grid gap-3 sm:grid-cols-3">{['Grave sem buscar perfeição', 'Ouça e anote uma melhoria', 'Repita amanhã por 90 segundos'].map((step, index) => <div key={step} className="rounded-xl border border-border bg-surface p-4"><span className="font-playfair text-3xl font-bold text-orange">0{index + 1}</span><p className="mt-2 text-sm font-semibold">{step}</p></div>)}</div></section>
     <section id="fundamentos" className="mt-14 scroll-mt-24"><p className="text-xs font-bold uppercase tracking-[0.2em] text-neon">1 · O método</p><h2 className="mt-2 font-playfair text-3xl font-bold md:text-5xl">Aprender fica leve quando você sabe o que fazer com cada palavra.</h2><p className="mt-3 max-w-3xl leading-relaxed text-foreground/70">A meta não é parecer nativo. É compreender um pouco mais, comunicar uma ideia e voltar amanhã com menos medo.</p><div className="mt-6 grid gap-4 sm:grid-cols-2">{content.foundations.map(([title, text, link]) => <article key={title} className="rounded-2xl border border-border bg-surface p-5"><h3 className="font-playfair text-2xl font-bold">{title}</h3><p className="mt-2 text-sm leading-relaxed text-foreground/70">{text}</p>{link && <a href={link.href} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-orange/40 bg-orange/10 px-3.5 py-2 text-xs font-bold text-orange transition hover:bg-orange hover:text-white">{link.label} ↗</a>}</article>)}</div></section>
     <section id="licoes" className="mt-14 scroll-mt-24"><p className="text-xs font-bold uppercase tracking-[0.2em] text-orange">2 · Lições que viram fala</p><h2 className="mt-2 font-playfair text-3xl font-bold md:text-5xl">Uma habilidade por vez, sempre com exemplo.</h2><div className="mt-6 grid gap-3 md:grid-cols-2">{content.lessons.map(([title, text], index) => <article key={title} className="rounded-xl border border-border bg-surface p-5"><span className="font-playfair text-3xl font-bold text-orange">0{index + 1}</span><h3 className="mt-2 font-bold">{title}</h3><p className="mt-2 text-sm leading-relaxed text-foreground/70">{text}</p><div className="mt-4 space-y-3 border-t border-border pt-3">{content.examples.map(([target, translation]) => <BilingualPhrase key={target} source={target} translation={translation} />)}</div></article>)}</div></section>
+    {preview?.scriptNote && (
+      <section className="mt-10 rounded-2xl border border-sky-500/30 bg-sky-500/5 p-5 md:p-8">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-400">Guia de sobrevivência para brasileiros</p>
+        <h2 className="mt-2 font-playfair text-3xl font-bold">{preview.scriptNote.heading}</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-foreground/80">{preview.scriptNote.intro}</p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {preview.scriptNote.points.map((point) => (
+            <div key={point.label} className="rounded-xl border border-border bg-surface p-4 text-sm">
+              <strong className="block">{point.label}</strong>
+              {point.example && (
+                <span dir={isRtl ? 'rtl' : undefined} className="mt-1.5 inline-block rounded bg-sky-500/15 px-2 py-0.5 font-mono text-xs font-bold text-sky-300">
+                  {point.example}
+                </span>
+              )}
+              <p className="mt-1.5 text-xs leading-relaxed text-foreground/75">{point.tip}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+    {preview?.sampleDialogue && (
+      <section className="mt-10 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 md:p-8">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">Diálogo real do curso</p>
+        <h2 className="mt-2 font-playfair text-3xl font-bold">{preview.sampleDialogue.title}</h2>
+        <p className="mt-2 text-sm text-foreground/80">{preview.sampleDialogue.context}</p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {preview.sampleDialogue.lines.map((line, idx) => (
+            <div key={`${line.speaker}-${idx}`} className="rounded-xl border border-border bg-surface p-4 text-sm">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">{line.speaker}</span>
+              <p dir={isRtl ? 'rtl' : undefined} className="mt-1 font-bold">{line.target}</p>
+              {line.translit && <p className="text-xs italic opacity-70">{line.translit}</p>}
+              <p className="mt-0.5 text-xs opacity-85">{line.pt}</p>
+              {preview.audio && (
+                <a
+                  href={`https://pt.youglish.com/pronounce/${encodeURIComponent(line.target)}/${preview.audio}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-block text-[11px] font-bold text-orange hover:underline"
+                >
+                  Ouvir pronúncia
+                </a>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="mt-5">
+          <Link href={`/guias/${content.slug}/ebook`} className="inline-flex min-h-11 items-center rounded-md bg-neon px-5 py-2.5 text-sm font-bold text-black hover:opacity-90">
+            Abrir amostra gratuita com 5 lições completas
+          </Link>
+        </div>
+      </section>
+    )}
     <section id="plano" className="mt-14 scroll-mt-24 rounded-2xl border border-border bg-income-surface p-5 md:p-8"><p className="text-xs font-bold uppercase tracking-[0.2em] text-orange">3 · Um plano possível</p><h2 className="mt-2 font-playfair text-3xl font-bold md:text-5xl">90 dias para sair do “um dia eu começo”.</h2><p className="mt-3 max-w-3xl leading-relaxed text-foreground/70">Faça 20 minutos, cinco dias por semana: revise, escute ou leia e produza uma frase. Perdeu um dia? Retome no próximo.</p><div className="mt-7 grid gap-3 md:grid-cols-2">{content.plan.map(([title, text]) => <article key={title} className="rounded-xl border border-border bg-surface/75 p-4"><h3 className="font-bold">{title}</h3><p className="mt-2 text-sm leading-relaxed text-foreground/70">{text}</p></article>)}</div></section>
     <EnglishLearningPractice questions={content.questions} labels={{ eyebrow: 'Pratique agora', title: 'Um treino rápido, sem nota e sem vergonha', description: 'Responda, leia a explicação e volte amanhã. O objetivo é identificar o próximo passo, não provar que você já sabe.', score: 'Acertos nesta visita', correct: 'Correto!', retry: 'Ainda não.' }} />
     <ResourceList eyebrow="4 · Pratique sem pagar" title="Recursos gratuitos para começar hoje" items={content.resources} suggestionHref={`/sugerir?area=idiomas&origem=${encodeURIComponent(`/blog/aprender/${content.slug}`)}`} />

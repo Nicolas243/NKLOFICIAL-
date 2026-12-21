@@ -106,6 +106,17 @@ const INCOME_TEMPLATE_PT = `Olá! Trabalho com organização de conteúdos, revi
 
 const INCOME_TEMPLATE_EN = `Hello! I support remote teams with structured content review, QA testing, and clear written communication in Portuguese and English. I am available [X hours/week] and happy to complete a short sample task before starting.`;
 
+const LOCAL_BUSINESS_WHATSAPP_SCRIPT = `Olá, [Nome]! Tudo bem? Vi o perfil da [Empresa] no Google e notei 2 pontos simples que podem trazer mais ligações e mensagens de clientes esta semana (sem precisar gastar com anúncio). Posso te mandar um resumo curto de 1 minuto por aqui mesmo?`;
+
+const FOLLOW_UP_SCRIPT = `Oi, [Nome], passando rapidinho só para confirmar se conseguiu ver a ideia que mandei antes. Se não for prioridade agora, tudo bem — quando quiser retomar, é só responder aqui que organizamos um teste pequeno.`;
+
+const PRICING_RULES = [
+  'Nunca dê preço no escuro: primeiro descubra qual problema concreto o cliente precisa resolver e até quando.',
+  'Sempre ofereça 3 opções simples: Essencial (resolver o básico), Recomendada (pacote completo do mês) e Pontual (projeto único com escopo fechado).',
+  'Cobrança segura: 50% de sinal antes de começar projetos sob medida e 50% na entrega final revisada.',
+  'Calcule seu valor por hora real: some o tempo de conversa, revisão e ajuste — se uma plataforma ou cliente ficar abaixo do seu piso, priorize alternativas melhores.',
+] as const;
+
 async function readUserGuideDownloadsForSlug(
   userId: string,
   slug: ProductSlug,
@@ -169,7 +180,20 @@ async function readUserGuideDownloadsForSlug(
             'raiox-financeiro-mobile',
             'raiox-financeiro-computador',
           ])
-        : new Set(['ingles-para-ganhar-dinheiro']);
+        : slug === 'pacote-idiomas-ia'
+          ? new Set([
+              'ingles-para-ganhar-dinheiro',
+              'espanhol-para-ganhar-possibilidades',
+              'italiano-para-ganhar-possibilidades',
+              'frances-para-ganhar-possibilidades',
+              'alemao-para-ganhar-possibilidades',
+              'mandarim-para-ganhar-possibilidades',
+              'russo-para-ganhar-possibilidades',
+              'japones-para-ganhar-possibilidades',
+              'coreano-para-ganhar-possibilidades',
+              'arabe-para-ganhar-possibilidades',
+            ])
+          : new Set(['ingles-para-ganhar-dinheiro']);
 
     const assets = GUIDE_ASSETS.filter(
       (asset) => allowedAssetIds.has(asset.id) && skuAllowedIds.has(asset.id),
@@ -489,26 +513,35 @@ function PacoteIdiomasIaWorkspace({
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6">
         <h2 className="font-playfair text-2xl font-bold text-slate-50">
-          Trilhas dos próximos idiomas do portal
+          Método 15-15-15 e acesso aos 10 idiomas
         </h2>
         <p className="mt-2 text-sm text-slate-300">
-          Aproveite os roteiros abertos de base enquanto acompanha a coleção completa de idiomas:
+          Em vez de decorar tabelas soltas, dedique 15 minutos em 3 blocos: leitura com áudio (5 min), adaptação para sua vida real em voz alta (5 min) e diálogo corrigido pela IA (5 min). Todos os 10 idiomas abaixo já possuem guia gratuito e amostra interativa de 5 lições completas:
         </p>
-        <div className="mt-4 flex flex-wrap gap-2.5">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {[
-            ['/blog/aprender/espanhol', 'Espanhol'],
-            ['/blog/aprender/frances', 'Francês'],
-            ['/blog/aprender/italiano', 'Italiano'],
-            ['/blog/aprender/alemao', 'Alemão'],
-            ['/blog/aprender/chines', 'Mandarim'],
-          ].map(([href, label]) => (
-            <Link
-              key={href}
-              href={href}
-              className="rounded-full border border-slate-700 bg-slate-950/70 px-4 py-2 text-sm font-bold text-slate-100 hover:border-sky-400 hover:text-sky-300"
-            >
-              {label}
-            </Link>
+            ['ingles', 'Inglês'],
+            ['espanhol', 'Espanhol'],
+            ['italiano', 'Italiano'],
+            ['frances', 'Francês'],
+            ['alemao', 'Alemão'],
+            ['chines', 'Mandarim'],
+            ['russo', 'Russo'],
+            ['japones', 'Japonês'],
+            ['coreano', 'Coreano'],
+            ['arabe', 'Árabe'],
+          ].map(([langSlug, label]) => (
+            <div key={langSlug} className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
+              <p className="font-bold text-slate-100">{label}</p>
+              <div className="mt-2.5 flex flex-col gap-1.5 text-xs font-bold">
+                <Link href={`/guias/${langSlug}/ebook`} className="text-sky-400 hover:underline">
+                  Amostra 5 lições e sumário
+                </Link>
+                <Link href={`/blog/aprender/${langSlug}`} className="text-slate-300 hover:text-sky-300 hover:underline">
+                  Guia gratuito completo
+                </Link>
+              </div>
+            </div>
           ))}
         </div>
       </section>
@@ -556,30 +589,56 @@ function PacoteRendaExtraWorkspace({
               </div>
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-sky-400">Inglês</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-sky-400">Inglês (Upwork / Fiverr / Remoto)</p>
               <p className="mt-2 text-sm leading-relaxed text-slate-200">{INCOME_TEMPLATE_EN}</p>
               <div className="mt-3">
                 <ClipboardCopy textToCopy={INCOME_TEMPLATE_EN} label="Copiar modelo em inglês" />
               </div>
             </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">WhatsApp para comércios locais</p>
+              <p className="mt-2 text-sm leading-relaxed text-slate-200">{LOCAL_BUSINESS_WHATSAPP_SCRIPT}</p>
+              <div className="mt-3">
+                <ClipboardCopy textToCopy={LOCAL_BUSINESS_WHATSAPP_SCRIPT} label="Copiar abordagem local" />
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-orange-400">Follow-up educado (sem insistir)</p>
+              <p className="mt-2 text-sm leading-relaxed text-slate-200">{FOLLOW_UP_SCRIPT}</p>
+              <div className="mt-3">
+                <ClipboardCopy textToCopy={FOLLOW_UP_SCRIPT} label="Copiar follow-up" />
+              </div>
+            </div>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-400">
-            Ordem de envio
-          </p>
-          <h2 className="mt-2 font-playfair text-2xl font-bold text-slate-50">
-            Checklist antes de enviar seu perfil
-          </h2>
-          <ul className="mt-4 space-y-2.5 text-sm text-slate-300">
-            {BUSSOLA_ANTI_REJECTION_CHECKS.map((item) => (
-              <li key={item} className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-                <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-emerald-400" aria-hidden="true" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
+        <section className="space-y-6 rounded-2xl border border-slate-800 bg-slate-900/90 p-6">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-400">
+              Ordem de envio
+            </p>
+            <h2 className="mt-2 font-playfair text-2xl font-bold text-slate-50">
+              Checklist antes de enviar seu perfil
+            </h2>
+            <ul className="mt-4 space-y-2.5 text-sm text-slate-300">
+              {BUSSOLA_ANTI_REJECTION_CHECKS.map((item) => (
+                <li key={item} className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                  <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-emerald-400" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 p-4">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-orange-300">
+              4 regras práticas de precificação
+            </h3>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-200">
+              {PRICING_RULES.map((rule) => (
+                <li key={rule}>- {rule}</li>
+              ))}
+            </ul>
+          </div>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
               href="/programas"

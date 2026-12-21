@@ -9,7 +9,6 @@ const BEGINNER_EDITORIAL_SLUGS = new Set([
   'canal-dark-youtube-notebooklm',
   'quintoandar-indica-ai',
   'utest',
-  'jumptask',
   'babel-audio',
   'honeygain',
   'mercado-pago',

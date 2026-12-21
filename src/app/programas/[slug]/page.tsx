@@ -228,6 +228,21 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
             </div>
           )}
           <div className="mt-6 flex flex-wrap items-center gap-3">
+            <AccessPlatformButton
+              href={outbound.url}
+              programName={program.name}
+              trackingId={`${program.slug}-header`}
+              sponsored={Boolean(program.affiliateUrl)}
+              clickTracking={{
+                programId: program.id,
+                programSlug: program.slug,
+                placement: 'renda_extra_ficha',
+                subid: outbound.subid,
+              }}
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-neon px-5 py-2.5 text-sm font-bold text-black transition-opacity hover:opacity-90"
+            >
+              Acessar plataforma
+            </AccessPlatformButton>
             <ProgramActions name={program.name} slug={program.slug} url={canonicalUrl} />
             {recommendedCourse && (
               <OutboundLink

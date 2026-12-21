@@ -165,7 +165,7 @@ const PROGRAM_EDITORIAL_META: Record<string, { averageEarning: string; languages
   bilibili: { averageEarning: 'Variável', languages: ['Chinês', 'Inglês'] },
   elevenlabs: { averageEarning: 'Variável (USD)', languages: ['Português', 'Inglês'] },
   fiverr: { averageEarning: 'US$ 5 a US$ 500+ ±', languages: ['Português', 'Inglês'] },
-  jumptask: { averageEarning: 'US$ 0,05 a US$ 5 ±', languages: ['Português', 'Inglês'] },
+  jumptask: { averageEarning: 'US$ 2 a US$ 3,60/hora ±', languages: ['Português', 'Inglês'] },
   'amazon-influencer': { averageEarning: 'Comissão em R$/USD', languages: ['Português', 'Inglês'] },
   mercor: { averageEarning: 'US$ 20 a US$ 120/h', languages: ['Português', 'Inglês'] },
   goodwall: { averageEarning: 'US$ 50 a US$ 1.000/desafio', languages: ['Português', 'Inglês'] },
