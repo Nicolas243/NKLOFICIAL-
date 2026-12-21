@@ -35,3 +35,22 @@ Para preservar a reputacao de entregabilidade do dominio `nkloficial.com.br`, em
 | Whop | https://whop.com/affiliates/ | Content Rewards + comissao afiliado |
 | Flambra | https://flambra.com/ | Formulario no site (equipe Brasil) |
 | uTest / Applause | https://www.applause.com/contact-us | Formulario corporativo / parcerias |
+
+## 3. Contatos Diretos Desbloqueados (HeyGen & Higgsfield)
+
+- Data de envio (UTC): 2026-12-21T18:07:58.393Z
+
+| Empresa | Destinatario | HTTP | Status | Resend ID | Assunto |
+| --- | --- | --- | --- | --- | --- |
+| HeyGen (Affiliates) | affiliates@heygen.com | 200 | Enviado | 01a299c9-dfba-7c62-af09-af06ec2b6f2b | Brazil video creator & 28-lesson AI course partnership — Portal NKL x HeyGen |
+| HeyGen (Partnerships) | partnership@heygen.com | 200 | Enviado | 01a299c9-e5c5-7ac1-a839-3d3c8feeb115 | Broader Brazil AI education & creator campaign partnership — Portal NKL x HeyGen |
+| Higgsfield AI (Affiliates) | affiliate@higgsfield.ai | 200 | Enviado | 01a299c9-ebb5-709e-9f33-7c4fb30c26d7 | Custom SubID tracking & Brazil creator collaboration — existing partner (nicolas-02403d) |
+
+## 4. Formularios Oficiais Recebidos nas Respostas (Acao Rapida de 2 min)
+
+| Empresa | Formulario / Portal Oficial | Observacao |
+| --- | --- | --- |
+| HeyGen (Affiliate Creator Program) | https://form.typeform.com/to/xsSoW0GO | Exige 5K+ seguidores e conteudo em video/curso original (sem SEO-only) |
+| Higgsfield AI (Creator Partnership Program) | https://higgsfield.ai/creator-partnership-program | Ja ativo como afiliado `nicolas-02403d`; Higgsfield Earn fechado |
+| Lovable (Affiliate Program) | https://lovable.dev/partners/affiliates | Clicar em Apply now |
+| Lovable (Partnerships / Co-marketing) | https://lovable.dev/partnerships | Parceria ampliada para comunidade Brasil |
