@@ -85,3 +85,41 @@ Para preservar a reputacao de entregabilidade do dominio `nkloficial.com.br`, em
 | HeyGen | Caixas diretas (`affiliates@heygen.com`, `partnership@heygen.com`) acionadas | Preencher Typeform oficial na secao 4 |
 | Higgsfield AI | Caixa direta (`affiliate@higgsfield.ai`) acionada com ref `nicolas-02403d` | Avaliar formulario CPP na secao 4 |
 | Lovable | Bot redirecionou para `/partners/affiliates` e `/partnerships` | Aplicar pelos links da secao 4 |
+
+## 7. Lote Complementar (Portais Verificados + Reenvio Bounces + Formularios) — 2026-12-22
+
+- Data de envio (UTC): 2026-12-22T16:06:54Z
+- Total processado: 8 | Enviados com sucesso: 8 | Falhas: 0
+
+### 7.1 E-mails enviados agora (Resend HTTP 200)
+
+| Empresa | Destinatario | HTTP | Status | Resend ID | Assunto |
+| --- | --- | --- | --- | --- | --- |
+| ElevenLabs | affiliates@elevenlabs.io | 200 | Enviado | 01a29e81-7bf4-7d70-9c5d-e73829c0e8aa | Brazil AI audio & creator affiliate partnership — ElevenLabs x Portal NKL |
+| Make.com | affiliate@make.com | 200 | Enviado | 01a29e81-81cd-78d9-a1a8-d05e05daf10b | Brazil automation & AI workflow affiliate partnership — Make.com x Portal NKL |
+| Whop | support@whop.com | 200 | Enviado | 01a29e81-879f-72e9-a5f0-ebae1c4b5fd4 | Routing request: Affiliate / Content Rewards partnerships for Brazil — Portal NKL |
+| Fiverr (Affiliate Team) | eran.bomgart@fiverr.com | 200 | Enviado | 01a29e81-8d7b-7ad8-b10e-b4049b70fe15 | Brazil freelance & creator affiliate partnership — Fiverr x Portal NKL |
+| Fiverr Affiliates (Awin Manager) | ramona.doyle@awin.com | 200 | Enviado | 01a29e81-9373-775c-b435-83e3a07e7c54 | Portal NKL (Brazil) — Fiverr Affiliates SubID & partnership inquiry |
+| uTest / Applause | support@applause.com | 200 | Enviado | 01a29e81-9978-77c4-a293-ff2cac55fddb | Routing request: uTest contributor-acquisition partnerships (Brazil) — Portal NKL |
+| Manus AI (Bounce Replacement) | support@manus.im | 200 | Enviado | 01a29e81-9f7d-7eaa-9888-2d2a53b5c3db | Routing request: Brazil AI creator & affiliate partnership — Manus AI x Portal NKL |
+| Testlio (Bounce Replacement) | support@testlio.com | 200 | Enviado | 01a29e81-a580-7254-9d18-6302eeb4a393 | Routing request: Brazilian QA testers pilot (30-day zero-risk) — Portal NKL |
+
+### 7.2 Auditoria de Bounces no Resend (Suppressions)
+
+| Endereco com Bounce | Origem | Acao |
+| --- | --- | --- |
+| hello@manus.im | Lote Final Complementar (2026-12-22) | Reenviado com sucesso para `support@manus.im` (HTTP 200) |
+| hi@testlio.com | Lote Final 1 (2026-12-21) | Reenviado com sucesso para `support@testlio.com` (HTTP 200) |
+| partners@affiliaxe.com | Lote Final 1 (2026-12-21) | Sem caixa de e-mail alternativa publica; ativacao da rede exige cadastro + verificacao por telefone ou Skype (`affiliaXehelpdesk`) |
+| tatianenunrs035@gmail.com | E-mail de usuario/visitante (~20d atras) | Erro de digitacao comum de Gmail (`nunrs` em vez de `nunes`), nao e outreach |
+
+### 7.3 Status dos Formularios Publicos (Navegador)
+
+O subagente `browser` nao conseguiu conectar ao Chrome local (`chrome://inspect/#remote-debugging` desativado / `DevToolsActivePort` ausente), portanto nenhuma pagina de formulario foi submetida automaticamente:
+
+| Plataforma | URL Oficial | Status |
+| --- | --- | --- |
+| Flambra | https://flambra.com/ | Pendente envio manual (sem e-mail publico verificado; contato via formulario do site) |
+| Lovable Partnerships | https://lovable.dev/partnerships | Pendente envio manual (apos ativar debug remoto do Chrome ou colar pitch direto) |
+| Higgsfield CPP | https://higgsfield.ai/creator-partnership-program | Pendente envio manual (ja ativo como afiliado `nicolas-02403d` e e-mail enviado para `affiliate@higgsfield.ai`) |
+| HeyGen Affiliate Creator | https://form.typeform.com/to/xsSoW0GO | Pendente envio manual (Typeform exige dados de canal/5K+ seguidores; caixas `affiliates@heygen.com` e `partnership@heygen.com` ja acionadas) |
