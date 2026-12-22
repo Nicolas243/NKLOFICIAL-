@@ -56,11 +56,26 @@ export const PARTNER_PLACEMENTS = [
   { key: 'trilha_iniciantes', label: 'Trilha de Iniciantes (/programas/iniciantes)' },
   { key: 'renda_extra_catalogo', label: 'Catálogo Geral (/programas)' },
   { key: 'renda_extra_ficha', label: 'Ficha da Plataforma (/programas/[slug])' },
-  { key: 'whatsapp_pdf', label: 'Guia PDF WhatsApp' },
+  { key: 'whatsapp_pdf', label: 'Guia PDF Compartilhável / WhatsApp' },
+  { key: 'paid_pdf', label: 'Guia PDF Pago (Clube NKL / Venda)' },
   { key: 'threads', label: 'Threads / Redes Sociais' },
 ] as const;
 
 export type PartnerPlacementKey = (typeof PARTNER_PLACEMENTS)[number]['key'];
+
+export const DEFAULT_PLACEMENT_SUBIDS: Record<PartnerPlacementKey, string> = {
+  renda_extra_pesquisas: 'nkl_pesquisas',
+  trilha_iniciantes: 'nkl_iniciantes',
+  renda_extra_catalogo: 'nkl_catalogo',
+  renda_extra_ficha: 'nkl_ficha',
+  whatsapp_pdf: 'nkl_pdf_whatsapp',
+  paid_pdf: 'nkl_pdf_pago',
+  threads: 'nkl_threads',
+};
+
+export function buildProgramGoUrl(slug: string, placement: PartnerPlacementKey | string): string {
+  return `https://nkloficial.com.br/api/programs/go/${encodeURIComponent(slug)}?placement=${encodeURIComponent(placement)}`;
+}
 
 export function normalizeCommercialStatus(value: string | null | undefined): CommercialStatus {
   if (

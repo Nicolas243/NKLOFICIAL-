@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  DEFAULT_PLACEMENT_SUBIDS,
   buildPartnerOutboundUrl,
+  buildProgramGoUrl,
   formatCommissionLabel,
   formatPlacementSubidsText,
   normalizeCommercialStatus,
@@ -145,4 +147,34 @@ test('ranks NKL Aprova and paid partners strictly above higher-rated organic ent
     ordered.map((item) => item.name),
     ['Sponsor', 'Voissy', 'High Rated'],
   );
+});
+
+test('includes default SubIDs for shareable and paid PDFs and builds clean /go URLs', () => {
+  assert.equal(DEFAULT_PLACEMENT_SUBIDS.whatsapp_pdf, 'nkl_pdf_whatsapp');
+  assert.equal(DEFAULT_PLACEMENT_SUBIDS.paid_pdf, 'nkl_pdf_pago');
+  assert.equal(
+    buildProgramGoUrl('voissy', 'whatsapp_pdf'),
+    'https://nkloficial.com.br/api/programs/go/voissy?placement=whatsapp_pdf',
+  );
+  assert.equal(
+    buildProgramGoUrl('voissy', 'paid_pdf'),
+    'https://nkloficial.com.br/api/programs/go/voissy?placement=paid_pdf',
+  );
+
+  const templateUrl = 'https://voissy.com/blogging-v2/6B2160B2C8ACA/{subid}/pt_BR';
+  const whatsappPdf = buildPartnerOutboundUrl({
+    baseUrl: templateUrl,
+    placementSubids: DEFAULT_PLACEMENT_SUBIDS,
+    placement: 'whatsapp_pdf',
+  });
+  const paidPdf = buildPartnerOutboundUrl({
+    baseUrl: templateUrl,
+    placementSubids: DEFAULT_PLACEMENT_SUBIDS,
+    placement: 'paid_pdf',
+  });
+
+  assert.equal(whatsappPdf.url, 'https://voissy.com/blogging-v2/6B2160B2C8ACA/nkl_pdf_whatsapp/pt_BR');
+  assert.equal(whatsappPdf.subid, 'nkl_pdf_whatsapp');
+  assert.equal(paidPdf.url, 'https://voissy.com/blogging-v2/6B2160B2C8ACA/nkl_pdf_pago/pt_BR');
+  assert.equal(paidPdf.subid, 'nkl_pdf_pago');
 });

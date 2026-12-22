@@ -12,7 +12,9 @@ import {
 import {
   COMMERCIAL_STATUSES,
   COMMERCIAL_STATUS_META,
+  DEFAULT_PLACEMENT_SUBIDS,
   PARTNER_PLACEMENTS,
+  buildProgramGoUrl,
   formatCommissionLabel,
   formatPlacementSubidsText,
   normalizeCommercialStatus,
@@ -49,6 +51,7 @@ export function PartnerCommercialManager({ programs, summary }: Props) {
     return pilot?.id ?? null;
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [placementDrafts, setPlacementDrafts] = useState<Record<string, string>>({});
 
   const filteredPrograms = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase('pt-BR');
@@ -243,10 +246,28 @@ export function PartnerCommercialManager({ programs, summary }: Props) {
                 </div>
               )}
 
-              {Object.keys(placementSubidsMap).length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2 border-t border-border/60 pt-3">
-                  {Object.entries(placementSubidsMap).map(([placementKey, subidVal]) => {
-                    const goPath = `https://nkloficial.com.br/api/programs/go/${program.slug}?placement=${encodeURIComponent(placementKey)}`;
+              <div className="mt-3 flex flex-wrap gap-2 border-t border-border/60 pt-3">
+                {(['whatsapp_pdf', 'paid_pdf'] as const).map((pdfPlacement) => {
+                  const goPath = buildProgramGoUrl(program.slug, pdfPlacement);
+                  const copyId = `${program.id}-quick-${pdfPlacement}`;
+                  const label = pdfPlacement === 'whatsapp_pdf' ? 'Link PDF grátis' : 'Link PDF pago';
+                  return (
+                    <button
+                      key={copyId}
+                      type="button"
+                      onClick={() => { void copyTrackingUrl(goPath, copyId); }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-neon/40 bg-neon/5 px-2.5 py-1 text-[11px] font-semibold hover:border-neon"
+                      title={goPath}
+                    >
+                      {copiedKey === copyId ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                      <span>{label} ({pdfPlacement})</span>
+                    </button>
+                  );
+                })}
+                {Object.entries(placementSubidsMap)
+                  .filter(([placementKey]) => placementKey !== 'whatsapp_pdf' && placementKey !== 'paid_pdf')
+                  .map(([placementKey, subidVal]) => {
+                    const goPath = buildProgramGoUrl(program.slug, placementKey);
                     const copyId = `${program.id}-${placementKey}`;
                     return (
                       <button
@@ -258,13 +279,12 @@ export function PartnerCommercialManager({ programs, summary }: Props) {
                       >
                         {copiedKey === copyId ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
                         <span>
-                          {placementKey} → <code>{subidVal}</code>
+                          {placementKey} -&gt; <code>{subidVal}</code>
                         </span>
                       </button>
                     );
                   })}
-                </div>
-              )}
+              </div>
 
               {isExpanded && (
                 <div className="mt-5 space-y-4 border-t border-border pt-4">
@@ -414,16 +434,37 @@ export function PartnerCommercialManager({ programs, summary }: Props) {
                           className="mt-1.5 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal normal-case"
                         />
                       </label>
-                      <label className="text-xs font-bold uppercase tracking-wide">
-                        SubIDs por posicionamento (1 por linha: placement=subid)
+                      <div className="text-xs font-bold uppercase tracking-wide">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label htmlFor={`placement-subids-${program.id}`}>
+                            SubIDs por posicionamento (1 por linha: placement=subid)
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPlacementDrafts((prev) => ({
+                                ...prev,
+                                [program.id]: formatPlacementSubidsText(DEFAULT_PLACEMENT_SUBIDS),
+                              }));
+                            }}
+                            className="rounded-md border border-neon/50 bg-neon/10 px-2.5 py-1 text-[11px] font-semibold normal-case tracking-normal text-foreground hover:bg-neon/20"
+                          >
+                            Preencher 7 SubIDs padrão (Site + PDFs + Threads)
+                          </button>
+                        </div>
                         <textarea
+                          id={`placement-subids-${program.id}`}
                           name="placementSubids"
-                          rows={4}
-                          defaultValue={formatPlacementSubidsText(placementSubidsMap)}
-                          placeholder={PARTNER_PLACEMENTS.slice(0, 3).map((p) => `${p.key}=nkl_${p.key}`).join('\n')}
+                          rows={7}
+                          value={placementDrafts[program.id] ?? formatPlacementSubidsText(placementSubidsMap)}
+                          onChange={(event) => {
+                            const nextValue = event.target.value;
+                            setPlacementDrafts((prev) => ({ ...prev, [program.id]: nextValue }));
+                          }}
+                          placeholder={PARTNER_PLACEMENTS.slice(0, 3).map((p) => `${p.key}=${DEFAULT_PLACEMENT_SUBIDS[p.key]}`).join('\n')}
                           className="mt-1.5 w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-xs font-normal normal-case"
                         />
-                      </label>
+                      </div>
                     </div>
 
                     <label className="block text-xs font-bold uppercase tracking-wide">
