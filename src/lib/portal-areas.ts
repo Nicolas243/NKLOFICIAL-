@@ -44,7 +44,7 @@ export const PORTAL_AREA_CARDS: readonly PortalAreaCard[] = [
     id: 'nkl-cordas',
     title: 'NKL Cordas — Violino (outros em breve)',
     description:
-      'Compare cordas, encontre luthiers e professores e tire dúvidas sobre violino — viola, violoncelo e contrabaixo em breve.',
+      'Explore Sound Charts de violino, viola, violoncelo, contrabaixo e violino elétrico, análise acústica em 5 passos, afinador, metrônomo e luthiers.',
     href: '/musica/naipe_cordas',
     category: 'music',
     status: 'active',

@@ -11,6 +11,8 @@ const groups = [
     { href: '/catalogo', label: 'Catálogo' },
     { href: '/comparar', label: 'Comparador' },
     { href: '/guia-de-cordas', label: 'Gráfico' },
+    { href: '/musica/diagnostico', label: 'Diagnóstico Acústico' },
+    { href: '/musica/ferramentas', label: 'Afinador e Metrônomo' },
   ]},
   { label: 'Luteria', items: [
     { href: '/clinica', label: 'Clínica de Luteria' },

@@ -9,7 +9,15 @@ import {
   stringsCatalog,
   userProfiles,
 } from '@/db/schema';
-import { ArrowRight, Compass, Layers, SlidersHorizontal } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  Compass,
+  Download,
+  Layers,
+  Music,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { AdBanner } from '@/components/ads/ad-banner';
 import { HomeMenuFallback } from '@/components/home-menu-fallback';
 import { PwaInstallButton } from '@/components/pwa';
@@ -174,10 +182,77 @@ export default async function NaipeCordasPage() {
                 Abrir Mapas Interativos
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
+              <a
+                href="/guias/guia-violino-cordas-breus-cavaletes-nkl.pdf"
+                download
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-5 py-2.5 text-xs md:text-sm font-bold text-foreground transition-colors hover:border-neon hover:text-neon focus-visible:outline-none"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Baixar Guia do Violino PDF v2
+              </a>
               <span className="text-xs opacity-65 text-center lg:text-right">
                 Sem Canva. Filtros por preço, núcleo e clima.
               </span>
             </div>
+          </div>
+
+          <div className="mt-7 pt-7 border-t border-border/70 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Link
+              href="/guia-de-cordas"
+              className="group rounded-xl border border-border bg-background p-5 flex flex-col gap-2.5 transition-all hover:border-neon"
+            >
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neon/40 bg-surface text-neon">
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <h3 className="font-playfair text-lg font-bold leading-snug text-foreground group-hover:text-neon transition-colors">
+                Sound Chart Interativo: Cordas, Breus, Cavaletes e Equipamentos
+              </h3>
+              <p className="text-xs md:text-sm opacity-75 leading-relaxed">
+                Explore violino, viola, violoncelo, contrabaixo e violino elétrico com faixas em reais e 4 lojas.
+              </p>
+              <span className="mt-auto pt-1 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-neon">
+                Abrir gráficos
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </Link>
+
+            <Link
+              href="/musica/diagnostico"
+              className="group rounded-xl border border-border bg-background p-5 flex flex-col gap-2.5 transition-all hover:border-neon"
+            >
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neon/40 bg-surface text-neon">
+                <Activity className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <h3 className="font-playfair text-lg font-bold leading-snug text-foreground group-hover:text-neon transition-colors">
+                Diagnóstico Acústico em 5 Passos
+              </h3>
+              <p className="text-xs md:text-sm opacity-75 leading-relaxed">
+                Responda cinco perguntas rápidas sobre seu instrumento e receba combinações de corda, breu e ajuste.
+              </p>
+              <span className="mt-auto pt-1 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-neon">
+                Iniciar teste
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </Link>
+
+            <Link
+              href="/musica/ferramentas"
+              className="group rounded-xl border border-border bg-background p-5 flex flex-col gap-2.5 transition-all hover:border-neon"
+            >
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neon/40 bg-surface text-neon">
+                <Music className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <h3 className="font-playfair text-lg font-bold leading-snug text-foreground group-hover:text-neon transition-colors">
+                Estúdio do Músico: Afinador, Metrônomo e Drone
+              </h3>
+              <p className="text-xs md:text-sm opacity-75 leading-relaxed">
+                Ferramentas gratuitas direto no navegador para afinar, praticar ritmo e treinar entonação diária.
+              </p>
+              <span className="mt-auto pt-1 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-neon">
+                Abrir estúdio
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </Link>
           </div>
         </div>
       </section>

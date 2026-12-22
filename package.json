@@ -21,6 +21,7 @@
     "guides:upload": "tsx scripts/upload-guide-assets.ts",
     "guides:generate": "node scripts/generate-language-ebooks.mjs",
     "pdfs:v2": "tsx scripts/generate-income-pdfs-v2.ts",
+    "pdfs:violino": "tsx scripts/generate-violin-pdf-v2.ts",
     "amazon:book": "tsx scripts/build-amazon-book.ts",
     "stripe:provision": "node scripts/migrate-stripe-account.mjs",
     "ide:sync": "node scripts/sync-ide-configs.mjs sync",
