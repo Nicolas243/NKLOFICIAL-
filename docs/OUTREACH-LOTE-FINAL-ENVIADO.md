@@ -54,3 +54,34 @@ Para preservar a reputacao de entregabilidade do dominio `nkloficial.com.br`, em
 | Higgsfield AI (Creator Partnership Program) | https://higgsfield.ai/creator-partnership-program | Ja ativo como afiliado `nicolas-02403d`; Higgsfield Earn fechado |
 | Lovable (Affiliate Program) | https://lovable.dev/partners/affiliates | Clicar em Apply now |
 | Lovable (Partnerships / Co-marketing) | https://lovable.dev/partnerships | Parceria ampliada para comunidade Brasil |
+
+## 5. Lote Final Complementar — Plataformas e Ferramentas de IA (2026-12-22)
+
+- Data de envio (UTC): 2026-12-22T15:55:52.584Z
+- Total processado: 10 | Enviados com sucesso: 10 | Falhas: 0
+
+| Empresa | Destinatario | HTTP | Status | Resend ID | Assunto |
+| --- | --- | --- | --- | --- | --- |
+| OpusClip | affiliates@opus.pro | 200 | Enviado | 01a29e77-5f1b-7667-ac0a-8839d13d52a1 | Brazil AI video clipping & creator partnership — OpusClip x Portal NKL |
+| Printful (Affiliates) | affiliates@printful.com | 200 | Enviado | 01a29e77-651b-7d54-bf84-87c15c3f6be7 | Existing referrer (YAW807) — upgrade to tracked SubID affiliate partnership for Brazil |
+| Printful (Partnerships) | partnerships@printful.com | 200 | Enviado | 01a29e77-6b15-71b6-ba3f-de635eb6a66f | 30-day zero-fixed-fee Brazil POD spotlight — Printful x Portal NKL |
+| Printify (Affiliates) | affiliates@printify.com | 200 | Enviado | 01a29e77-7115-744b-ab9c-a7c26d05f730 | Brazil Print on Demand affiliate partnership with SubIDs — Printify x Portal NKL |
+| TubeBuddy (Affiliates) | affiliates@tubebuddy.com | 200 | Enviado | 01a29e77-7718-7112-905f-e59f6abf754e | Active affiliate (NICOLASSANTOSNKL) — SubID tracking & Brazil creator upgrade |
+| Bolt.new / StackBlitz | hello@stackblitz.com | 200 | Enviado | 01a29e77-7d16-7085-80ff-49a3373a7e33 | Affiliate / creator partnerships contact for Brazil builders — Bolt.new x Portal NKL |
+| Manus AI | hello@manus.im | 200 | Enviado | 01a29e77-8310-7700-9fe3-64ad47ea4f82 | Brazil AI creator & affiliate partnership — Manus AI x Portal NKL |
+| Runway | partnerships@runwayml.com | 200 | Enviado | 01a29e77-890c-7c24-8344-dd491a681055 | Brazil AI video creator & affiliate partnership — Runway x Portal NKL |
+| Gamma | partners@gamma.app | 200 | Enviado | 01a29e77-8f0d-78e9-8f15-a9d66a44d0d9 | Brazil affiliate & creator partnership — Gamma x Portal NKL |
+| UserTesting | support@usertesting.com | 200 | Enviado | 01a29e77-951b-7ab5-a707-2f8faa6c08ea | Pre-educated Brazilian UX testers — contributor partnership inquiry (Portal NKL) |
+
+## 6. Retornos Humanos e Pipeline Quente (Atualizado 2026-12-22)
+
+| Empresa | Status | Proximo Passo |
+| --- | --- | --- |
+| Voissy | Piloto 30d ativo (`NKL Aprova`, SubIDs `blogging-v2` live) | Monitorar conversoes e renovacao do piloto |
+| Prolific | Russ Tarr (Head of Sales/Partnerships) encaminhou para o Supply Team | Aguardar contato do Supply Team |
+| micro1 | JK Rubian (Support) transferiu o ticket para o Community Team | Aguardar contato humano do Community Team |
+| Mercor | Encaminhado para revisao humana (prazo estimado: 2 dias uteis) | Aguardar resposta |
+| SideShift | Ticket aberto aguardando agente humano | Aguardar resposta |
+| HeyGen | Caixas diretas (`affiliates@heygen.com`, `partnership@heygen.com`) acionadas | Preencher Typeform oficial na secao 4 |
+| Higgsfield AI | Caixa direta (`affiliate@higgsfield.ai`) acionada com ref `nicolas-02403d` | Avaliar formulario CPP na secao 4 |
+| Lovable | Bot redirecionou para `/partners/affiliates` e `/partnerships` | Aplicar pelos links da secao 4 |
