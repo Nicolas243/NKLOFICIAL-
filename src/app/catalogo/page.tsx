@@ -69,7 +69,7 @@ const CORE_MATERIAL_CLIMATE_ROWS = [
 ] as const;
 
 export default async function CatalogoPage() {
-  const allStrings = await getAllStringsCatalog();
+  const allStrings = await getAllStringsCatalog().catch(() => [] as StringCatalogEntry[]);
   const latestUpdatedIso = getLatestUpdatedIso(allStrings);
   const catalogUrl = absoluteSiteUrl('/catalogo');
   const totalMaterials = new Set(allStrings.map((item) => item.coreMaterial).filter(Boolean)).size;
