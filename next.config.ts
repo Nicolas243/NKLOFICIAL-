@@ -30,6 +30,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   images: {
+    unoptimized: true,
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2592000,
     remotePatterns: [
@@ -59,6 +60,33 @@ const nextConfig: NextConfig = {
           {
             key: "X-Robots-Tag",
             value: "noindex",
+          },
+        ],
+      },
+      {
+        source: "/api/(.*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store, max-age=0",
+          },
+        ],
+      },
+      {
+        source: "/images/(.*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/partner-logos/(.*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
           },
         ],
       },
@@ -114,6 +142,16 @@ const nextConfig: NextConfig = {
       {
         source: "/es/index.html",
         destination: "/",
+        statusCode: 301,
+      },
+      {
+        source: "/fisica%20do%20som",
+        destination: "/fisica-do-som",
+        statusCode: 301,
+      },
+      {
+        source: "/importa%C3%A7%C3%A3o",
+        destination: "/importacao",
         statusCode: 301,
       },
       {

@@ -11,7 +11,7 @@ const hub = getProgramHub('pesquisas-remuneradas') ?? PROGRAM_HUBS['pesquisas-re
 const loadPrograms = unstable_cache(
   async () => getPartnerPrograms(),
   ['program-hub-programs-v2'],
-  { revalidate: 3600, tags: ['partner-programs'] },
+  { revalidate: 86400, tags: ['partner-programs'] },
 );
 
 export const metadata: Metadata = {
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   alternates: { canonical: absoluteSiteUrl('/programas/pesquisas-remuneradas') },
 };
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export default async function PaidResearchHubPage() {
   const programs = await loadPrograms();

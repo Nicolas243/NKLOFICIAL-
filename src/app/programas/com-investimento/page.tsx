@@ -11,7 +11,7 @@ const hub = getProgramHub('com-investimento') ?? PROGRAM_HUBS['com-investimento'
 const loadPrograms = unstable_cache(
   async () => getPartnerPrograms(),
   ['program-hub-programs-v2'],
-  { revalidate: 3600, tags: ['partner-programs'] },
+  { revalidate: 86400, tags: ['partner-programs'] },
 );
 
 export const metadata: Metadata = {
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export default async function WithInvestmentHubPage() {
   const programs = await loadPrograms();

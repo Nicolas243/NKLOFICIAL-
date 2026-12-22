@@ -30,7 +30,7 @@ import { absoluteSiteUrl, SITE_URL } from '@/lib/site';
 type Params = Promise<{ slug: string }>;
 
 export const dynamicParams = true;
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
   return [{ slug: 'voissy' }, { slug: 'jumptask' }];
@@ -41,13 +41,13 @@ const BUY_ME_A_COFFEE_INVITE_URL = 'https://www.buymeacoffee.com/invite/ni2co3sa
 const loadProgram = unstable_cache(
   async (slug: string) => getPartnerProgramBySlug(slug),
   ['partner-program-detail-v2'],
-  { revalidate: 3600, tags: ['partner-programs'] },
+  { revalidate: 86400, tags: ['partner-programs'] },
 );
 
 const loadAllPrograms = unstable_cache(
   async () => getPartnerPrograms(),
   ['partner-program-detail-all-v2'],
-  { revalidate: 3600, tags: ['partner-programs'] },
+  { revalidate: 86400, tags: ['partner-programs'] },
 );
 
 export async function generateMetadata(props: { params: Params }): Promise<Metadata> {

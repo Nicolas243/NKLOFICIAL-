@@ -10,18 +10,18 @@ import { getAllStringsCatalog } from '@/lib/seo/string-catalog-all';
 import { STRING_COMPARISONS } from '@/lib/seo/string-comparisons';
 import { absoluteSiteUrl } from '@/lib/site';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const getCachedSitemapPrograms = unstable_cache(
   async () => getPartnerPrograms().catch(() => []),
   ['sitemap-partner-programs'],
-  { revalidate: 3600, tags: ['partner-programs'] },
+  { revalidate: 86400, tags: ['partner-programs'] },
 );
 
 const getCachedSitemapStrings = unstable_cache(
   async () => getAllStringsCatalog().catch(() => []),
   ['sitemap-strings-catalog'],
-  { revalidate: 3600 },
+  { revalidate: 86400 },
 );
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

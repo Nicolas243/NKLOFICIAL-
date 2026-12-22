@@ -64,7 +64,7 @@ export default function PrivacidadePage() {
             Cookies e armazenamento local estritamente necessários podem manter sessão, segurança,
             preferências, instalação do web app e prevenção de avaliações duplicadas. O Portal
             também usa um armazenamento local para registrar sua escolha sobre recursos não
-            essenciais. Google Analytics, Microsoft Clarity, PostHog, Vercel Analytics e Google
+            essenciais. Google Analytics, Microsoft Clarity, PostHog e Google
             AdSense só são carregados após a opção “Aceitar não essenciais”; é possível recusar sem
             perder o acesso ao conteúdo.
           </p>
@@ -85,11 +85,11 @@ export default function PrivacidadePage() {
             Brasil, com salvaguardas contratuais e técnicas aplicáveis.
           </p>
           <ul className="mt-3 list-disc space-y-2 pl-5 opacity-85">
-            <li>Supabase e Vercel: autenticação, banco, armazenamento, hospedagem, entrega do site e métricas técnicas anônimas de desempenho (Vercel Speed Insights, sem cookies).</li>
+            <li>Supabase e Vercel: autenticação, banco, armazenamento, hospedagem e entrega do site.</li>
             <li>Resend: envio transacional dos materiais solicitados, com o PDF anexado e o nome/e-mail informado.</li>
             <li>Formspree: recebimento de dados enviados em formulários editoriais específicos.</li>
             <li>Stripe: pagamentos, assinaturas, conciliação e suporte da compra.</li>
-            <li>Google Analytics, Google AdSense, Microsoft Clarity, PostHog e Vercel Analytics:
+            <li>Google Analytics, Google AdSense, Microsoft Clarity e PostHog:
               medição, diagnóstico e publicidade somente após consentimento não essencial.</li>
           </ul>
           <p className="mt-2 opacity-85">

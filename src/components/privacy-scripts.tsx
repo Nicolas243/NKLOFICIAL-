@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Analytics } from '@vercel/analytics/next';
 import { getPortalAnalyticsArea } from '@/lib/analytics';
 import { createPageViewEvent } from '@/lib/analytics-pageview';
 
@@ -186,7 +185,6 @@ function ConsentAnalytics({ consent, portalArea }: { consent: Consent | null; po
 
   return (
     <>
-      <Analytics />
       {CLARITY_PROJECT_ID && (
         <Script id="microsoft-clarity" strategy="lazyOnload">
           {`
@@ -255,7 +253,7 @@ export function PrivacyScripts() {
         >
           <p className="text-sm leading-relaxed">
             Usamos recursos necessários para o funcionamento do site. Com sua autorização,
-            também ativamos Google Analytics, Microsoft Clarity, PostHog, Vercel Analytics e anúncios
+            também ativamos Google Analytics, Microsoft Clarity, PostHog e anúncios
             para medir audiência, melhorar a experiência e manter o Portal NKL.
             Saiba mais na <Link href="/privacidade" className="font-bold text-neon hover:underline">Política de Privacidade</Link>.
           </p>

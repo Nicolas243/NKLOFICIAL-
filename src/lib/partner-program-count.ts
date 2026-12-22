@@ -18,5 +18,5 @@ export const getPublishedPartnerProgramCount = unstable_cache(
     }
   },
   ['published-partner-programs-count'],
-  { revalidate: 3600, tags: ['partner-programs'] },
+  { revalidate: 86400, tags: ['partner-programs'] },
 );

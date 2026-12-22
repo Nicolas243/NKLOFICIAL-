@@ -13,7 +13,7 @@ import {
 import { getAllStringsCatalog } from '@/lib/seo/string-catalog-all';
 import { absoluteSiteUrl } from '@/lib/site';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 const PAGE_URL = absoluteSiteUrl('/metodologia');
 

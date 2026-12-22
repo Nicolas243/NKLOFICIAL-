@@ -19,7 +19,6 @@ import {
   buildOrganizationNode,
   buildWebsiteNode,
 } from '@/lib/seo/schema-graph'
-import { SpeedInsights } from '@vercel/speed-insights/next'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' })
 const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair', display: 'swap' })
@@ -110,7 +109,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <RifaCampaignShell />
           <Footer />
         </ThemeProvider>
-        <SpeedInsights />
       </body>
     </html>
   )

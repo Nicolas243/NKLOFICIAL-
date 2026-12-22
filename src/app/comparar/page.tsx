@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 86400;
 
 function getLatestUpdatedIso(items: StringCatalogEntry[]): string {
   let latest = SITE_CONTENT_LAST_MODIFIED;

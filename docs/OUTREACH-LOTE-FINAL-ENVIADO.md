@@ -77,11 +77,14 @@ Para preservar a reputacao de entregabilidade do dominio `nkloficial.com.br`, em
 
 | Empresa | Status | Proximo Passo |
 | --- | --- | --- |
+| Claru AI (APROVADO / QUENTE) | Mary (Claru Team) confirmou Brasil como regiao mais ativa; afiliado paga US$ 3 (apos 5h) + US$ 0,40/h (Residential) ou US$ 0,75/h (Commercial) por 12 meses, ate US$ 153 por indicado | Cadastrar em `https://app.claru.ai/affiliates/signup` (acordo: `https://claru.ai/referral-affiliate-agreement`) e responder Mary confirmando |
 | Voissy | Piloto 30d ativo (`NKL Aprova`, SubIDs `blogging-v2` live) | Monitorar conversoes e renovacao do piloto |
 | Prolific | Russ Tarr (Head of Sales/Partnerships) encaminhou para o Supply Team | Aguardar contato do Supply Team |
 | micro1 | JK Rubian (Support) transferiu o ticket para o Community Team | Aguardar contato humano do Community Team |
 | Mercor | Encaminhado para revisao humana (prazo estimado: 2 dias uteis) | Aguardar resposta |
 | SideShift | Ticket aberto aguardando agente humano | Aguardar resposta |
+| Whop | `support@support.whop.com` informou que Content Rewards tem chat proprio em `https://help.contentrewards.com/en/` e afiliado Whop e self-serve | Gerar link self-serve no painel Whop e acionar live chat do Content Rewards para clipping Brasil |
+| Fiverr / Awin | `ramona.doyle@awin.com` em ferias ate 29/12 (plantao: `us-advertisermanagement@awin.com`); `eran.bomgart@fiverr.com` ja acionado | Aguardar retorno ou acionar plantao Awin |
 | HeyGen | Caixas diretas (`affiliates@heygen.com`, `partnership@heygen.com`) acionadas | Preencher Typeform oficial na secao 4 |
 | Higgsfield AI | Caixa direta (`affiliate@higgsfield.ai`) acionada com ref `nicolas-02403d` | Avaliar formulario CPP na secao 4 |
 | Lovable | Bot redirecionou para `/partners/affiliates` e `/partnerships` | Aplicar pelos links da secao 4 |

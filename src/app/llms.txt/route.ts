@@ -7,7 +7,7 @@ import { getAllStringsCatalog } from '@/lib/seo/string-catalog-all';
 import { STRING_COMPARISONS } from '@/lib/seo/string-comparisons';
 import { absoluteSiteUrl } from '@/lib/site';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 type LanguageGuideItem = {
   slug: string;
@@ -98,7 +98,7 @@ export async function GET(): Promise<Response> {
   return new Response(lines.join('\n'), {
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+      'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=86400',
     },
   });
 }

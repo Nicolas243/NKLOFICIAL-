@@ -2,7 +2,7 @@ import { getPartnerPrograms, type PartnerProgramCard } from '@/actions/partner-p
 import { getAllStringsCatalog, type StringCatalogEntry } from '@/lib/seo/string-catalog-all';
 import { absoluteSiteUrl } from '@/lib/site';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 function formatPercent(part: number, total: number): string {
   if (total === 0) return '0%';
@@ -126,7 +126,7 @@ export async function GET(): Promise<Response> {
   return new Response(sections.join('\n'), {
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+      'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=86400',
     },
   });
 }

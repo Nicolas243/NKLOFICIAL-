@@ -63,19 +63,19 @@ const RENDA_EXTRA_FAQS = [
 const getCachedPartnerPrograms = unstable_cache(
   async () => getPartnerPrograms(),
   ['programas-page-catalog'],
-  { revalidate: 3600, tags: ['partner-programs'] },
+  { revalidate: 86400, tags: ['partner-programs'] },
 );
 
 const getCachedActiveAdSlots = unstable_cache(
   async () => getActiveAdSlots(),
   ['programas-page-ad-slots'],
-  { revalidate: 1800 },
+  { revalidate: 86400 },
 );
 
 const getCachedMicro1Opportunities = unstable_cache(
   async () => getMicro1Opportunities(),
   ['programas-page-micro1'],
-  { revalidate: 3600 },
+  { revalidate: 86400 },
 );
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -120,7 +120,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export default async function PartnerProgramsPage() {
   const [programs, adSlots, micro1Result] = await Promise.all([
