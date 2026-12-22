@@ -18,7 +18,7 @@
         "Foco Atual",
         "Pendencias Somente Manuais do Usuario (Contas Externas)"
       ],
-      "excerpt": "- **PDFs v2 (Compartilhável WhatsApp + Pago Clube NKL) & SubIDs Futuros (2026-12-22):** criado `scripts/generate-income-pdfs-v2.ts` (`npm run pdfs:v2`) gerando direto do Supabase os dois PDFs A4 com 100% das `65` plat...",
+      "excerpt": "- **Verificação Impact.com (2026-12-22):** adicionado token `Impact-Site-Verification: dc431c89-84df-4017-ba17-3f3aeba534d7` como `<meta name=\"impact-site-verification\">` em `src/app/layout.tsx` e texto `sr-only` em `...",
       "outgoing": [
         "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
         "docs/VOISSY-CHECKLIST-POS-DEPLOY"
@@ -13658,6 +13658,7 @@
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf",
       "docs/superpowers/plans/2026-11-11-rifa-livros-campaign",
       "docs/superpowers/plans/2026-11-11-rifa-profile-stability",
+      "progress",
       "systemPatterns",
       "techContext"
     ],
@@ -15554,6 +15555,10 @@
       "docs/superpowers/plans/2026-11-11-stripe-only-payments",
       "progress",
       "techContext"
+    ],
+    "dc431c89-84df-4017-ba17-3f3aeba534d7": [
+      "activeContext",
+      "progress"
     ],
     "ddl": [
       "decisionsLog"
@@ -26129,6 +26134,7 @@
       "progress"
     ],
     "imediata": [
+      "activeContext",
       "docs/ROADMAP-DEPLOY",
       "docs/ROADMAP-NKL-CRESCIMENTO-2026",
       "docs/architecture",
@@ -26176,8 +26182,14 @@
       "docs/CHECKLIST-OFFLINE-NKL"
     ],
     "impact": [
+      "activeContext",
       "docs/OUTREACH-LOTE-FINAL-ENVIADO",
-      "docs/ROADMAP-NKL-CRESCIMENTO-2026"
+      "docs/ROADMAP-NKL-CRESCIMENTO-2026",
+      "progress"
+    ],
+    "impact-site-verification": [
+      "activeContext",
+      "progress"
     ],
     "impacto": [
       "docs/PASSO-A-PASSO-NKL",
@@ -31345,6 +31357,7 @@
       "progress"
     ],
     "meta": [
+      "activeContext",
       "decisionsLog",
       "docs/PADRAO-CARDS-IA",
       "docs/PUBLICADOR-MULTIPLATAFORMA-VIDEOS",
@@ -32611,6 +32624,7 @@
       "systemPatterns"
     ],
     "name": [
+      "activeContext",
       "docs/PADRAO-CARDS-IA",
       "docs/estado_atual",
       "docs/superpowers/plans/2026-11-09-program-catalog-cta",
@@ -32620,7 +32634,8 @@
       "docs/superpowers/plans/2026-11-11-income-guide-november-offer",
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf",
       "docs/superpowers/plans/2026-11-11-personalized-guide-assets",
-      "docs/superpowers/specs/2026-11-09-program-catalog-cta-design"
+      "docs/superpowers/specs/2026-11-09-program-catalog-cta-design",
+      "progress"
     ],
     "name-only": [
       "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization"
@@ -37795,6 +37810,9 @@
       "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization",
       "docs/superpowers/specs/2026-11-11-guest-checkout-and-auth-stabilization-design"
     ],
+    "poluicao": [
+      "activeContext"
+    ],
     "poluir": [
       "docs/setup",
       "docs/superpowers/specs/2026-11-11-nkl-crescimento-e-entrega-pdf-design"
@@ -40106,6 +40124,7 @@
       "docs/superpowers/specs/2026-11-11-rifa-livros-campaign-design"
     ],
     "propriedade": [
+      "activeContext",
       "docs/architecture",
       "docs/superpowers/specs/2026-11-11-nkl-crescimento-e-entrega-pdf-design"
     ],
@@ -47422,6 +47441,10 @@
       "systemPatterns",
       "techContext"
     ],
+    "sr-only": [
+      "activeContext",
+      "progress"
+    ],
     "src": [
       "activeContext",
       "decisionsLog",
@@ -49637,6 +49660,7 @@
       "docs/PADRAO-CARDS-IA"
     ],
     "texto": [
+      "activeContext",
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
       "docs/GUIA-CLOUDFLARE-EMAIL-E-NOTEBOOKLM",
       "docs/NOTEBOOKLM-PIPELINE-ENTREGAVEIS",
@@ -50123,6 +50147,7 @@
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf"
     ],
     "token": [
+      "activeContext",
       "docs/PUBLICADOR-MULTIPLATAFORMA-VIDEOS",
       "docs/ROADMAP-DEPLOY",
       "docs/architecture",
@@ -52248,6 +52273,7 @@
       "docs/toolkit-setup"
     ],
     "validacao": [
+      "activeContext",
       "decisionsLog",
       "docs/EBOOK-50-FORMAS-RENDA-EXTRA-AMAZON",
       "docs/VOISSY-CHECKLIST-POS-DEPLOY",
@@ -52777,6 +52803,7 @@
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
       "docs/superpowers/specs/2026-11-09-program-catalog-cta-design",
       "docs/toolkit-setup",
+      "progress",
       "systemPatterns"
     ],
     "verificacoes": [
@@ -53389,6 +53416,7 @@
       "progress"
     ],
     "visual": [
+      "activeContext",
       "decisionsLog",
       "docs/NOTEBOOKLM-PIPELINE-ENTREGAVEIS",
       "docs/PADRAO-CARDS-IA",

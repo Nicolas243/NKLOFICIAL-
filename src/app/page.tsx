@@ -189,6 +189,7 @@ export default function HomePage() {
           <PortalTrackPriorityBanner />
           <PortalHomeGrid cards={validCards} />
         </PortalScrollReveal>
+        <span className="sr-only">Impact-Site-Verification: dc431c89-84df-4017-ba17-3f3aeba534d7</span>
       </div>
     </div>
   );

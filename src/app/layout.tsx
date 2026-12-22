@@ -78,6 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {googleAdsVerification && <meta name="google-site-verification" content={googleAdsVerification} />}
         <meta name="google-adsense-account" content="ca-pub-8249438839607534" />
+        <meta name="impact-site-verification" content="dc431c89-84df-4017-ba17-3f3aeba534d7" />
       </head>
       <body className={`${inter.variable} ${playfair.variable} font-sans bg-background text-foreground antialiased selection:bg-orange-500/30 selection:text-white`} suppressHydrationWarning>
         <PrivacyScripts />
