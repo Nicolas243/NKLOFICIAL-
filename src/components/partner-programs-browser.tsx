@@ -30,7 +30,7 @@ import { SmartTagList } from '@/components/income/smart-tag-list';
 import { DISCOVERY_TAGS } from '@/lib/partner-program-catalog';
 import { getRecommendedCourseForProgram } from '@/lib/partner-program-courses';
 import { buildPartnerOutboundUrl } from '@/lib/partner-commercial';
-import { getMultiProjectCardHint } from '@/lib/multi-project-programs';
+import { getMultiPlatformChoices, getMultiProjectCardHint } from '@/lib/multi-project-programs';
 import { comparePartnerProgramRelevance } from '@/lib/partner-program-sorting';
 import { getProgramShareUrl } from '@/lib/share-url';
 import { SITE_URL } from '@/lib/site';
@@ -231,6 +231,8 @@ export function PartnerProgramsBrowser({
   const dialogRef = useRef<HTMLDivElement>(null);
   const cardsResultsRef = useRef<HTMLDivElement>(null);
   const comoFuncionaRef = useRef<HTMLElement>(null);
+  const reviewFormRef = useRef<HTMLFormElement>(null);
+  const pendingReviewScrollRef = useRef(false);
 
   useEffect(() => {
     const search = new URLSearchParams(window.location.search);
@@ -461,10 +463,32 @@ export function PartnerProgramsBrowser({
     setCurrentPage(Math.min(Math.max(page, 1), Math.max(totalPages, 1)));
   }
 
-  function openProgram(program: PartnerProgramCard): void {
+  useEffect(() => {
+    if (!selectedProgram || !showReviewForm || !pendingReviewScrollRef.current) return;
+    pendingReviewScrollRef.current = false;
+    window.requestAnimationFrame(() => {
+      reviewFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, [selectedProgram, showReviewForm]);
+
+  function openProgram(program: PartnerProgramCard, options?: { openReview?: boolean }): void {
+    const shouldOpenReview = Boolean(options?.openReview);
+    pendingReviewScrollRef.current = shouldOpenReview;
     setSelectedProgram(program);
-    setShowReviewForm(false);
+    setShowReviewForm(shouldOpenReview);
     setShowReferralModal(false);
+  }
+
+  function focusReviewForm(): void {
+    pendingReviewScrollRef.current = true;
+    if (showReviewForm) {
+      pendingReviewScrollRef.current = false;
+      window.requestAnimationFrame(() => {
+        reviewFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return;
+    }
+    setShowReviewForm(true);
   }
 
   function toggleDescription(slug: string): void {
@@ -994,7 +1018,8 @@ export function PartnerProgramsBrowser({
           const visibleTags = program.communityTags.length >= 1 ? program.communityTags : program.tags;
           const isDescriptionExpanded = expandedDescriptionSlugs.includes(program.slug);
           const multiProjectHint = getMultiProjectCardHint(program.slug, micro1Opportunities.length);
-          const hasForeignLanguage = program.languages.some((language) => language !== 'Português');
+          const hasForeignLanguage = program.languages.some((language) => !language.toLowerCase().includes('portugu'));
+          const cardPlatformOptions = getMultiPlatformChoices(program.slug);
           const catalogOutbound = buildPartnerOutboundUrl({
             baseUrl: program.affiliateUrl ?? program.websiteUrl,
             subidParamName: program.subidParamName,
@@ -1041,7 +1066,7 @@ export function PartnerProgramsBrowser({
                   <h2 className="mt-1 line-clamp-2 break-words font-playfair text-xl font-bold leading-snug sm:text-2xl">{program.name}</h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <button id={index === 0 ? 'nota-comunidade' : undefined} data-tutorial={index === 0 ? 'program-rating' : undefined} type="button" onClick={(event) => { event.stopPropagation(); openProgram(program); }} className="community-rating min-h-8 shrink-0 rounded-full border border-neon px-2.5 py-1 text-xs font-bold transition-colors hover:bg-neon hover:text-black" aria-label={`Avaliar ${program.name}`}>
+                  <button id={index === 0 ? 'nota-comunidade' : undefined} data-tutorial={index === 0 ? 'program-rating' : undefined} type="button" onClick={(event) => { event.stopPropagation(); openProgram(program, { openReview: true }); }} className="community-rating min-h-8 shrink-0 cursor-pointer rounded-full border border-neon px-2.5 py-1 text-xs font-bold transition-colors hover:bg-neon hover:text-black" aria-label={`Avaliar ${program.name}`}>
                     {rating.toFixed(1)}/10
                   </button>
                   <span className="pointer-events-none select-none inline-flex max-w-full items-center rounded-full border border-neon/40 bg-neon/10 px-2.5 py-1 text-xs font-bold leading-tight text-neon">
@@ -1089,7 +1114,13 @@ export function PartnerProgramsBrowser({
                         {visibleTags.includes('dólar') && <span className="whitespace-nowrap rounded-full border border-neon/60 px-2.5 py-1 text-xs font-bold text-neon">Pode pagar em dólar</span>}
                         <SmartTagList tags={visibleTags} />
                       </div>
-                      <p className="mt-1 text-xs opacity-50">{ratingLabel} · Clique na nota para avaliar</p>
+                      <button
+                        type="button"
+                        onClick={(event) => { event.stopPropagation(); openProgram(program, { openReview: true }); }}
+                        className="mt-1 cursor-pointer text-left text-xs opacity-50 underline-offset-2 transition hover:text-neon hover:underline hover:opacity-100"
+                      >
+                        {ratingLabel} · Clique na nota para avaliar
+                      </button>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {program.slug === 'quintoandar-indica-ai' ? (
@@ -1136,6 +1167,8 @@ export function PartnerProgramsBrowser({
                         trackingId={program.slug}
                         sponsored={Boolean(program.affiliateUrl)}
                         stopPropagation
+                        platformOptions={cardPlatformOptions}
+                        foreignLanguage={hasForeignLanguage}
                         clickTracking={{
                           programId: program.id,
                           programSlug: program.slug,
@@ -1245,9 +1278,14 @@ export function PartnerProgramsBrowser({
               <button type="button" onClick={() => setSelectedProgram(null)} className="text-2xl opacity-60 hover:opacity-100" aria-label="Fechar">×</button>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center rounded-full border border-orange-500/40 bg-orange-500/10 px-3 py-1 font-bold text-orange-500 dark:text-orange-400">
+              <button
+                type="button"
+                onClick={focusReviewForm}
+                className="inline-flex cursor-pointer items-center rounded-full border border-orange-500/40 bg-orange-500/10 px-3 py-1 font-bold text-orange-500 transition-colors hover:border-orange-500 hover:bg-orange-500 hover:text-black dark:text-orange-400"
+                aria-label={`Avaliar ${selectedProgram.name}`}
+              >
                 Nota {selectedProgram.editorialRating.toFixed(1)}/10
-              </span>
+              </button>
               <span className="inline-flex items-center rounded-full border border-border bg-background px-3 py-1 font-bold">
                 Potencial: {selectedProgram.earningPotential ?? selectedProgram.averageEarning}
               </span>
@@ -1274,12 +1312,16 @@ export function PartnerProgramsBrowser({
                   placementSubids: selectedProgram.placementSubids,
                   placement: 'renda_extra_catalogo',
                 });
+                const modalPlatformOptions = getMultiPlatformChoices(selectedProgram.slug);
+                const modalForeignLanguage = !selectedProgram.languages.some((l) => l.toLowerCase().includes('portugu'));
                 return (
                 <AccessPlatformButton
                   href={modalOutbound.url}
                   programName={selectedProgram.name}
                   trackingId={selectedProgram.slug}
                   sponsored={Boolean(selectedProgram.affiliateUrl)}
+                  platformOptions={modalPlatformOptions}
+                  foreignLanguage={modalForeignLanguage}
                   clickTracking={{
                     programId: selectedProgram.id,
                     programSlug: selectedProgram.slug,
@@ -1396,7 +1438,7 @@ export function PartnerProgramsBrowser({
                   <span>Compartilhar</span>
                 </button>
               </div>
-              {showReviewForm && <form action={reviewAction} className="mt-4 space-y-4 border-t border-border pt-5">
+              {showReviewForm && <form ref={reviewFormRef} action={reviewAction} className="mt-4 scroll-mt-6 space-y-4 border-t border-border pt-5">
                 <input type="hidden" name="programId" value={selectedProgram.id} />
                 <h3 className="font-playfair text-xl font-bold">Avalie esta oportunidade</h3>
                 <label className="block text-sm font-bold">Nota de 0 a 10

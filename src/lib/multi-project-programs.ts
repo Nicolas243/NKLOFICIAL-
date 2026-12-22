@@ -9,6 +9,15 @@ export type CompactProjectItem = {
   shareUrl?: string;
 };
 
+export type PlatformChoice = {
+  id: string;
+  label: string;
+  summaryPtBr: string;
+  payLabel: string;
+  href: string;
+  trackingId: string;
+};
+
 export type MultiProjectGroup = {
   heading: string;
   cardHint: string;
@@ -263,7 +272,7 @@ const RAW_MULTI_PROJECT_GROUPS: Record<string, MultiProjectGroup> = {
         id: 'b2b-make',
         summaryPtBr: 'Receber comissão recorrente indicando automações Make',
         payLabel: '35% por 12 meses',
-        href: 'https://www.make.com/en/partners-affiliates',
+        href: 'https://www.make.com/en/register?pc=nkloficial',
         trackingId: 'b2b-make',
       },
     ],
@@ -416,7 +425,7 @@ const RAW_MULTI_PROJECT_GROUPS: Record<string, MultiProjectGroup> = {
         id: 'clip-whop',
         summaryPtBr: 'Campanhas pagas por views na Whop',
         payLabel: 'US$ 1–5 / 1k views',
-        href: 'https://whop.com/discover/c/content-rewards/',
+        href: 'https://whop.com/c/content-rewards/?a=nicolassantos3555',
         trackingId: 'clip-whop',
       },
       {
@@ -430,12 +439,114 @@ const RAW_MULTI_PROJECT_GROUPS: Record<string, MultiProjectGroup> = {
         id: 'clip-opusclip',
         summaryPtBr: 'Recortar vídeos longos rápido com OpusClip',
         payLabel: 'Ferramenta de IA',
-        href: 'https://www.opus.pro/',
+        href: 'https://opus.pro/?via=nicolasf5',
         trackingId: 'clip-opusclip',
       },
     ],
   },
 };
+
+const PLATFORM_CHOICE_LABELS: Record<string, string> = {
+  'mkt-ml': 'Mercado Livre',
+  'mkt-shopee': 'Shopee',
+  'mkt-amazon': 'Amazon Associados',
+  'mkt-magalu': 'Influenciador Magalu',
+  'mkt-aliexpress': 'AliExpress',
+  'mkt-shein': 'Shein',
+  'mkt-ebay': 'eBay Partner Network',
+  'mkt-temu': 'Temu',
+  'mkt-etsy': 'Etsy Affiliates',
+  'mkt-walmart': 'Walmart Affiliates',
+  'serp-welocalize': 'Welocalize',
+  'serp-telus': 'TELUS Digital',
+  'b2b-respondent-cadastro': 'Respondent',
+  'b2b-respondent-projetos': 'Respondent (Projetos)',
+  'b2b-user-interviews': 'User Interviews',
+  'video-ia-higgsfield': 'Higgsfield',
+  'video-ia-heygen': 'HeyGen',
+  'video-ia-elevenlabs': 'ElevenLabs',
+  'video-ia-runway': 'Runway',
+  'vibe-lovable': 'Lovable',
+  'vibe-replit': 'Replit',
+  'vibe-emergent': 'Claude Code',
+  'b2b-tubebuddy': 'TubeBuddy',
+  'b2b-make': 'Make',
+  'web-brave': 'Brave Creators',
+  'web-bmac': 'Buy Me a Coffee',
+  'comm-skool': 'Skool',
+  'comm-systeme': 'Systeme.io',
+  'pod-printful': 'Printful',
+  'pod-printify': 'Printify',
+  'tpl-gumroad': 'Gumroad',
+  'tpl-etsy': 'Etsy',
+  'l2e-kaggle': 'Kaggle',
+  'l2e-hackerone': 'HackerOne',
+  'clip-whop': 'Whop',
+  'clip-clipped': 'Clipped.gg',
+  'clip-opusclip': 'OpusClip',
+};
+
+function normalizeChoiceOriginPath(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    return `${parsed.origin.toLowerCase()}${parsed.pathname.replace(/\/+$/u, '').toLowerCase()}`;
+  } catch {
+    return rawUrl.trim().toLowerCase();
+  }
+}
+
+function derivePlatformLabel(item: CompactProjectItem): string {
+  const mapped = PLATFORM_CHOICE_LABELS[item.id];
+  if (mapped) return mapped;
+  try {
+    const host = new URL(item.href).hostname.replace(/^www\./iu, '');
+    const base = host.split('.')[0] ?? item.id;
+    return base.charAt(0).toUpperCase() + base.slice(1);
+  } catch {
+    return item.id;
+  }
+}
+
+export function getMultiPlatformChoices(slug: string): PlatformChoice[] {
+  const group = RAW_MULTI_PROJECT_GROUPS[slug];
+  if (!group) return [];
+  const distinctTargets = new Set(group.items.map((item) => normalizeChoiceOriginPath(item.href)));
+  if (distinctTargets.size < 2) return [];
+  return group.items.map((item) => ({
+    id: item.id,
+    label: derivePlatformLabel(item),
+    summaryPtBr: enforceMaxSevenWords(item.summaryPtBr),
+    payLabel: item.payLabel,
+    href: item.href,
+    trackingId: item.trackingId,
+  }));
+}
+
+export function buildPtBrTranslateUrl(rawUrl: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return null;
+  }
+  const hostname = parsed.hostname.toLowerCase();
+  const pathname = parsed.pathname.toLowerCase();
+  if (
+    hostname === 'translate.google.com'
+    || hostname.endsWith('.translate.goog')
+    || hostname.endsWith('.com.br')
+    || pathname.includes('/pt-br')
+    || pathname.includes('/pt_br')
+    || pathname.includes('/pt/')
+    || pathname === '/pt'
+  ) {
+    return null;
+  }
+  return `https://translate.google.com/translate?sl=auto&tl=pt&u=${encodeURIComponent(rawUrl)}`;
+}
 
 export function getMultiProjectGroup(slug: string): MultiProjectGroup | null {
   const group = RAW_MULTI_PROJECT_GROUPS[slug];

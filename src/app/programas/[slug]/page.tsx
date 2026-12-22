@@ -20,6 +20,7 @@ import { PwaInstallButton } from '@/components/pwa';
 import { Micro1OpportunitiesSection } from '@/components/micro1-opportunities-section';
 import { MultiProjectSection } from '@/components/income/multi-project-section';
 import { getMicro1Opportunities } from '@/lib/micro1-opportunities';
+import { buildPtBrTranslateUrl, getMultiPlatformChoices } from '@/lib/multi-project-programs';
 import { buildPartnerOutboundUrl } from '@/lib/partner-commercial';
 import { getRecommendedCourseForProgram } from '@/lib/partner-program-courses';
 import { getMatchingProgramHubs } from '@/lib/program-hubs';
@@ -139,6 +140,11 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
     placementSubids: program.placementSubids,
     placement: 'renda_extra_ficha',
   });
+  const platformOptions = getMultiPlatformChoices(program.slug);
+  const foreignLanguage = !program.languages.some((l) => l.toLowerCase().includes('portugu'));
+  const singleTranslateUrl = platformOptions.length < 2 && foreignLanguage
+    ? buildPtBrTranslateUrl(outbound.url)
+    : null;
   const siteUrl = SITE_URL;
   const canonicalUrl = absoluteSiteUrl(`/programas/${program.slug}`);
   const dateModified = program.lastVerifiedAt ?? SITE_CONTENT_LAST_MODIFIED;
@@ -233,6 +239,8 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
               programName={program.name}
               trackingId={`${program.slug}-header`}
               sponsored={Boolean(program.affiliateUrl)}
+              platformOptions={platformOptions}
+              foreignLanguage={foreignLanguage}
               clickTracking={{
                 programId: program.id,
                 programSlug: program.slug,
@@ -243,6 +251,16 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
             >
               Acessar plataforma
             </AccessPlatformButton>
+            {singleTranslateUrl && (
+              <a
+                href={singleTranslateUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center justify-center rounded-md border border-border px-3.5 py-2 text-xs font-medium text-foreground/75 transition-colors hover:border-neon hover:text-neon"
+              >
+                Abrir traduzido (PT-BR)
+              </a>
+            )}
             <ProgramActions name={program.name} slug={program.slug} url={canonicalUrl} />
             {recommendedCourse && (
               <OutboundLink
@@ -262,11 +280,14 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
               <p className="text-xs uppercase tracking-wide opacity-55">Remuneração de referência</p>
               <p className="mt-2 font-bold text-neon">{program.averageEarning}</p>
             </div>
-            <div className="rounded-xl border border-border bg-income-card/80 p-4">
+            <a
+              href="#avaliar-oportunidade"
+              className="block rounded-xl border border-border bg-income-card/80 p-4 transition-colors hover:border-neon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon"
+            >
               <p className="text-xs uppercase tracking-wide opacity-55">Nota</p>
               <p className="mt-2 font-bold">{program.finalRating}/10</p>
-              <p className="text-xs opacity-55">{program.communityReviewCount > 0 ? `${program.communityReviewCount} avaliações` : 'nota editorial'}</p>
-            </div>
+              <p className="text-xs opacity-55">{program.communityReviewCount > 0 ? `${program.communityReviewCount} avaliações` : 'nota editorial'} · Avaliar</p>
+            </a>
             <div className="rounded-xl border border-border bg-income-card/80 p-4">
               <p className="text-xs uppercase tracking-wide opacity-55">Idioma</p>
               <p className="mt-2 font-bold">{program.languages.join(' · ')}</p>
@@ -383,6 +404,8 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
                 programName={program.name}
                 trackingId={`${program.slug}-detail`}
                 sponsored={Boolean(program.affiliateUrl)}
+                platformOptions={platformOptions}
+                foreignLanguage={foreignLanguage}
                 clickTracking={{
                   programId: program.id,
                   programSlug: program.slug,
@@ -393,6 +416,16 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
               >
                 Acessar plataforma
               </AccessPlatformButton>
+              {singleTranslateUrl && (
+                <a
+                  href={singleTranslateUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center justify-center rounded-md border border-border px-4 py-2 text-center text-xs font-medium text-foreground/75 transition-colors hover:border-neon hover:text-neon"
+                >
+                  Abrir traduzido (PT-BR)
+                </a>
+              )}
               {program.ctaHint && (
                 <p className="rounded-xl border border-border bg-income-card/80 px-3.5 py-2.5 text-xs leading-relaxed text-foreground/80">
                   {program.ctaHint}
@@ -465,6 +498,29 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
               </div>
             </section>
           )}
+          <section
+            id="avaliar-oportunidade"
+            aria-label={`Avaliações de ${program.name}`}
+            className="scroll-mt-24 rounded-xl border border-border bg-income-card/80 p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-neon">Avaliações transparentes</p>
+                <h2 className="mt-1 font-playfair text-2xl font-bold">
+                  Nota {program.finalRating}/10 {program.communityReviewCount > 0 ? `(${program.communityReviewCount} avaliações)` : '(nota editorial)'}
+                </h2>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed opacity-75">
+                  Já testou {program.name}? Envie sua nota anônima e conte como foi sua experiência para ajudar outras pessoas a decidir.
+                </p>
+              </div>
+              <Link
+                href={`/programas?q=${encodeURIComponent(program.name)}`}
+                className="inline-flex min-h-11 items-center justify-center rounded-md border border-neon px-4 py-2 text-sm font-bold text-neon transition-colors hover:bg-neon hover:text-black"
+              >
+                Avaliar no catálogo
+              </Link>
+            </div>
+          </section>
           <AffiliateDisclaimer />
           <AuthorBio updatedLabel={verifiedDate ? `Ficha conferida em ${verifiedDate}` : 'Ficha editorial Portal NKL'} />
         </div>

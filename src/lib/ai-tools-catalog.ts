@@ -162,6 +162,19 @@ export const AI_TOOLS_CATALOG: readonly AiToolEntry[] = [
     url: 'https://n8n.io/',
   },
   {
+    id: 'make',
+    name: 'Make.com',
+    category: 'agentes-autonomos',
+    tagline: 'Automação visual sem código que conecta WhatsApp, planilhas, CRM, e-mail e IA.',
+    bestFor: 'Montar fluxos automáticos rápidos para pequenas empresas, lojas online e atendimento comercial.',
+    freePlan: 'Sim (plano gratuito com operações mensais)',
+    howToMakeMoney: 'Implantar automações sob medida para negócios locais cobrando taxa de setup + manutenção mensal.',
+    url: 'https://www.make.com/',
+    affiliateUrl: 'https://www.make.com/en/register?pc=nkloficial',
+    affiliateProgramNote: 'Link de afiliado oficial ativo no Portal NKL.',
+    highlight: true,
+  },
+  {
     id: 'opusclip',
     name: 'OpusClip',
     category: 'videos-clipping-audio',
@@ -170,7 +183,8 @@ export const AI_TOOLS_CATALOG: readonly AiToolEntry[] = [
     freePlan: 'Sim (minutos gratuitos todo mês)',
     howToMakeMoney: 'Participar de campanhas de clipping pagas por views ou vender pacotes de 20 a 30 cortes por mês para criadores.',
     url: 'https://www.opus.pro/',
-    affiliateProgramNote: 'Tem programa de afiliados oficial recorrente — adicione seu link em affiliateUrl após cadastro.',
+    affiliateUrl: 'https://opus.pro/?via=nicolasf5',
+    affiliateProgramNote: 'Link de afiliado oficial ativo no Portal NKL.',
     highlight: true,
   },
   {
@@ -193,6 +207,8 @@ export const AI_TOOLS_CATALOG: readonly AiToolEntry[] = [
     freePlan: 'Sim (créditos de teste)',
     howToMakeMoney: 'Produzir criativos de anúncios e vídeos promocionais para lojas online e negócios locais.',
     url: 'https://higgsfield.ai/',
+    affiliateUrl: 'https://higgsfield.ai?fpr=nicolas-02403d',
+    affiliateProgramNote: 'Link de parceiro oficial ativo no Portal NKL.',
   },
   {
     id: 'canva',

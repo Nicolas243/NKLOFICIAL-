@@ -9,13 +9,14 @@ import {
   stringsCatalog,
   userProfiles,
 } from '@/db/schema';
+import { ArrowRight, Compass, Layers, SlidersHorizontal } from 'lucide-react';
 import { AdBanner } from '@/components/ads/ad-banner';
 import { HomeMenuFallback } from '@/components/home-menu-fallback';
 import { PwaInstallButton } from '@/components/pwa';
 import { RadialMenu } from '@/components/radial-menu';
 import { absoluteSiteUrl } from '@/lib/site';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'NKL Cordas — Naipe de Cordas e Luthieria',
@@ -122,6 +123,63 @@ export default async function NaipeCordasPage() {
           <PwaInstallButton kind="music" />
         </div>
         <RadialMenu />
+      </section>
+
+      {/* Destaque: Mapas de Timbre Interativos */}
+      <section aria-labelledby="sound-charts-showcase-heading">
+        <div className="rounded-2xl border border-border bg-surface p-6 md:p-8 lg:p-10 transition-colors hover:border-neon/60">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-neon/40 bg-background px-3 py-1 text-xs font-bold uppercase tracking-wider text-neon">
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                Novo Estúdio Interativo
+              </div>
+              <h2
+                id="sound-charts-showcase-heading"
+                className="font-playfair text-2xl md:text-3xl font-bold leading-tight text-foreground"
+              >
+                Mapas de Timbre Interativos (Sound Charts)
+              </h2>
+              <p className="text-sm md:text-base opacity-80 leading-relaxed">
+                Compare visualmente brilho, projeção, preço em reais e estabilidade ao clima do
+                Brasil em um mapa 2D filtrável com acesso direto às 4 principais lojas.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {[
+                  { label: 'Cordas: Violino', icon: Compass },
+                  { label: 'Viola, Cello e Contrabaixo', icon: Compass },
+                  { label: 'Violino Elétrico', icon: Compass },
+                  { label: 'Breus (Resinas)', icon: Layers },
+                  { label: 'Cavaletes', icon: Layers },
+                  { label: 'Equipamentos', icon: SlidersHorizontal },
+                ].map((chip) => {
+                  const Icon = chip.icon;
+                  return (
+                    <span
+                      key={chip.label}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground/90"
+                    >
+                      <Icon className="h-3.5 w-3.5 text-neon" aria-hidden="true" />
+                      {chip.label}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+              <Link
+                href="/guia-de-cordas"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-neon px-6 py-3.5 text-sm md:text-base font-bold text-white dark:text-slate-950 transition-all hover:opacity-90 focus-visible:outline-none"
+              >
+                Abrir Mapas Interativos
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <span className="text-xs opacity-65 text-center lg:text-right">
+                Sem Canva. Filtros por preço, núcleo e clima.
+              </span>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* HERO — abaixo da pizza */}

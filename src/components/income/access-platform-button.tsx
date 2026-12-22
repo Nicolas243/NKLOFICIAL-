@@ -1,11 +1,17 @@
 'use client';
 
-import { Bell, CheckCircle2, Download, X } from 'lucide-react';
+import { Bell, CheckCircle2, Download, ExternalLink, Languages, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { sendProgramClickBeacon, type ProgramClickTracking } from '@/components/ui/outbound-link';
 import { trackAnalyticsEvent } from '@/lib/analytics';
+import {
+  buildPtBrTranslateUrl,
+  type PlatformChoice,
+} from '@/lib/multi-project-programs';
 import { consumeDeferredInstallPrompt } from '@/lib/pwa/deferred-install-prompt';
+
+export { buildPtBrTranslateUrl };
 import {
   PWA_INSTALLED_EVENT,
   detectInstallPlatform,
@@ -27,6 +33,8 @@ type Props = {
   className?: string;
   stopPropagation?: boolean;
   clickTracking?: ProgramClickTracking;
+  platformOptions?: readonly PlatformChoice[];
+  foreignLanguage?: boolean;
   children?: ReactNode;
 };
 
@@ -106,44 +114,64 @@ export function AccessPlatformButton({
   className,
   stopPropagation = false,
   clickTracking,
+  platformOptions,
+  foreignLanguage = false,
   children = 'Acessar plataforma',
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [installGuide, setInstallGuide] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const hasMultiPlatformPicker = Boolean(platformOptions && platformOptions.length >= 2);
+  const singleTranslateUrl = foreignLanguage ? buildPtBrTranslateUrl(href) : null;
+
   useEffect(() => {
-    if (!open) return;
+    if (!open && !pickerOpen) return;
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         setOpen(false);
+        setPickerOpen(false);
         setInstallGuide(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open]);
+  }, [open, pickerOpen]);
 
-  function openDestinationTab(): void {
-    sendProgramClickBeacon(clickTracking, href);
+  function openUrlWithTracking(targetHref: string, targetTrackingId: string): void {
+    sendProgramClickBeacon(clickTracking, targetHref);
     trackAnalyticsEvent('outbound_click', {
-      destination: href,
+      destination: targetHref,
       sponsored,
-      tracking_id: trackingId,
+      tracking_id: targetTrackingId,
       ...(clickTracking?.placement ? { placement: clickTracking.placement } : {}),
       ...(clickTracking?.subid ? { subid: clickTracking.subid } : {}),
     });
-    window.open(href, '_blank', 'noopener,noreferrer');
+    window.open(targetHref, '_blank', 'noopener,noreferrer');
+  }
+
+  function openDestinationTab(): void {
+    openUrlWithTracking(href, trackingId);
   }
 
   function handleTriggerClick(event: React.MouseEvent<HTMLButtonElement>): void {
     if (stopPropagation) event.stopPropagation();
+    if (hasMultiPlatformPicker) {
+      setPickerOpen(true);
+      return;
+    }
     if (shouldSkipPlatformGate()) {
       openDestinationTab();
       return;
     }
     setInstallGuide(null);
     setOpen(true);
+  }
+
+  function handleChoiceClick(choice: PlatformChoice): void {
+    openUrlWithTracking(choice.href, choice.trackingId);
+    setPickerOpen(false);
   }
 
   function handleOnlyAccess(): void {
@@ -298,8 +326,115 @@ export function AccessPlatformButton({
               >
                 Apenas acessar plataforma
               </button>
+
+              {singleTranslateUrl && (
+                <a
+                  href={singleTranslateUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    markPlatformGateSeen();
+                    setOpen(false);
+                    setInstallGuide(null);
+                  }}
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-foreground/65 underline underline-offset-4 transition hover:text-neon"
+                >
+                  <Languages size={13} aria-hidden="true" />
+                  <span>Abrir página traduzida (PT-BR)</span>
+                </a>
+              )}
             </div>
           )}
+        </div>
+      </div>,
+      document.body,
+    )
+    : null;
+
+  const pickerModal = pickerOpen && hasMultiPlatformPicker && platformOptions && typeof document !== 'undefined'
+    ? createPortal(
+      <div
+        className="fixed inset-0 z-[280] flex items-center justify-center bg-black/75 p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`platform-picker-title-${trackingId}`}
+        data-testid="platform-picker-modal"
+        onMouseDown={(event) => {
+          event.stopPropagation();
+          if (event.target === event.currentTarget) {
+            setPickerOpen(false);
+          }
+        }}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div
+          className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-neon/40 bg-income-surface p-5 shadow-2xl sm:p-6"
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-neon">
+                {programName}
+              </p>
+              <h2
+                id={`platform-picker-title-${trackingId}`}
+                className="mt-1 font-playfair text-2xl font-bold text-foreground"
+              >
+                Escolha por qual plataforma deseja entrar
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPickerOpen(false)}
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg opacity-70 transition hover:bg-background hover:opacity-100"
+              aria-label="Fechar escolha de plataforma"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+
+          <ul className="mt-4 space-y-2.5">
+            {platformOptions.map((option) => {
+              const optionTranslateUrl = foreignLanguage ? buildPtBrTranslateUrl(option.href) : null;
+              return (
+                <li
+                  key={option.id}
+                  className="rounded-xl border border-border bg-background/85 p-3.5 transition-colors hover:border-neon/50"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-foreground">{option.label}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-foreground/75">{option.summaryPtBr}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-neon/40 bg-neon/10 px-2.5 py-0.5 text-[11px] font-bold text-neon">
+                      {option.payLabel}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleChoiceClick(option)}
+                      className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-neon px-3.5 py-1.5 text-xs font-bold text-black transition-opacity hover:opacity-90"
+                    >
+                      <span>Entrar em {option.label}</span>
+                      <ExternalLink size={13} aria-hidden="true" />
+                    </button>
+                    {optionTranslateUrl && (
+                      <a
+                        href={optionTranslateUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-foreground/65 underline underline-offset-4 transition hover:text-neon"
+                      >
+                        <Languages size={13} aria-hidden="true" />
+                        <span>Traduzir PT-BR</span>
+                      </a>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>,
       document.body,
@@ -316,6 +451,7 @@ export function AccessPlatformButton({
         {children}
       </button>
       {modal}
+      {pickerModal}
     </>
   );
 }
