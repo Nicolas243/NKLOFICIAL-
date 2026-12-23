@@ -1,5 +1,6 @@
 import { pgEnum, pgTable, text, timestamp, numeric, integer, uuid, varchar, unique, primaryKey, boolean, jsonb, time, check, index } from 'drizzle-orm/pg-core';
 import { relations, sql, type InferInsertModel, type InferSelectModel } from 'drizzle-orm';
+import type { AdminSubProjectsConfig } from '../lib/multi-project-programs';
 
 export const businessTechLevelEnum = pgEnum('business_tech_level', ['low', 'medium', 'high']);
 export const businessRiskLevelEnum = pgEnum('business_risk_level', ['low', 'medium', 'high']);
@@ -249,6 +250,12 @@ export const partnerPrograms = pgTable('partner_programs', {
   ctaHint: text('cta_hint'),
   subidParamName: varchar('subid_param_name', { length: 40 }).notNull().default('subid'),
   placementSubids: jsonb('placement_subids').$type<Record<string, string>>().notNull().default({}),
+  isBeginnerRecommended: boolean('is_beginner_recommended'),
+  deviceProfile: jsonb('device_profile').$type<{
+    devices: ('iphone' | 'android' | 'computador')[];
+    iphonePriority?: boolean;
+  } | null>(),
+  subProjects: jsonb('sub_projects').$type<AdminSubProjectsConfig | null>(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

@@ -195,6 +195,45 @@ function ProgramLogo({ program, priority = false }: { program: PartnerProgramCar
   );
 }
 
+const DEVICE_LABELS_MAP: Record<ProgramDeviceKey, string> = {
+  iphone: 'iPhone',
+  android: 'Android',
+  computador: 'Computador',
+};
+
+function resolveDeviceProfile(program: PartnerProgramCard) {
+  return program.deviceProfile && program.deviceProfile.devices.length > 0
+    ? program.deviceProfile
+    : getProgramDeviceProfile(program.slug);
+}
+
+function resolveDeviceLabels(program: PartnerProgramCard): string[] {
+  if (!program.deviceProfile || program.deviceProfile.devices.length === 0) {
+    return getProgramDeviceLabels(program.slug);
+  }
+  return program.deviceProfile.devices.map((device) => DEVICE_LABELS_MAP[device]);
+}
+
+function resolveDeviceSearchTerms(program: PartnerProgramCard): string[] {
+  if (!program.deviceProfile || program.deviceProfile.devices.length === 0) {
+    return getProgramDeviceSearchTerms(program.slug);
+  }
+  const profile = program.deviceProfile;
+  const terms: string[] = [];
+  if (profile.devices.includes('iphone')) terms.push('iphone', 'ios', 'apple');
+  if (profile.devices.includes('android')) terms.push('android');
+  if (profile.devices.includes('computador')) terms.push('computador', 'pc', 'notebook', 'desktop');
+  if (profile.iphonePriority) terms.push('prioridade iphone');
+  return terms;
+}
+
+function programMatchesDevice(program: PartnerProgramCard, device: ProgramDeviceKey): boolean {
+  if (!program.deviceProfile || program.deviceProfile.devices.length === 0) {
+    return matchesProgramDevice(program.slug, device);
+  }
+  return program.deviceProfile.devices.includes(device);
+}
+
 const CLARU_PARTNER_URL = 'https://app.claru.ai/signup?ref=yzv3jv9q&mode=partner';
 const BUY_ME_A_COFFEE_SLUG = 'monetizacao-atencao-web';
 const BUY_ME_A_COFFEE_INVITE_URL = 'https://www.buymeacoffee.com/invite/ni2co3san9c';
@@ -388,14 +427,14 @@ export function PartnerProgramsBrowser({
         program.shortDescription,
         ...program.tags,
         ...program.communityTags,
-        ...getProgramDeviceSearchTerms(program.slug),
+        ...resolveDeviceSearchTerms(program),
       ].join(' ').toLocaleLowerCase('pt-BR');
 
       const objectiveMatches = urlObjective !== 'celular'
         || DISCOVERY_TAGS.find((tag) => tag.label === 'Renda extra pelo celular')?.slugs.includes(program.slug);
       const currencyMatches = urlCurrency !== 'usd' || program.averageEarning.startsWith('US$');
       const englishMatches = urlEnglish !== 'nao' || program.languages.includes('Português');
-      const deviceMatches = !selectedDevice || matchesProgramDevice(program.slug, selectedDevice);
+      const deviceMatches = !selectedDevice || programMatchesDevice(program, selectedDevice);
 
       const matchesSelectedTag = !selectedSlugs
         || selectedSlugs.includes(program.slug)
@@ -414,8 +453,8 @@ export function PartnerProgramsBrowser({
     return [...filtered].sort((left, right) => {
       if (sort === 'relevancia') {
         if (isIphoneContext) {
-          const leftPriority = getProgramDeviceProfile(left.slug).iphonePriority ? 1 : 0;
-          const rightPriority = getProgramDeviceProfile(right.slug).iphonePriority ? 1 : 0;
+          const leftPriority = resolveDeviceProfile(left).iphonePriority ? 1 : 0;
+          const rightPriority = resolveDeviceProfile(right).iphonePriority ? 1 : 0;
           if (leftPriority !== rightPriority) return rightPriority - leftPriority;
         }
         return comparePartnerProgramRelevance(left, right);
@@ -1090,9 +1129,13 @@ export function PartnerProgramsBrowser({
           const ratingLabel = program.communityRating === null ? 'nota editorial' : `${program.communityReviewCount} avaliações`;
           const visibleTags = program.communityTags.length >= 1 ? program.communityTags : program.tags;
           const isDescriptionExpanded = expandedDescriptionSlugs.includes(program.slug);
-          const multiProjectHint = getMultiProjectCardHint(program.slug, micro1Opportunities.length);
+          const multiProjectHint = getMultiProjectCardHint(
+            program.slug,
+            micro1Opportunities.length,
+            program.subProjects,
+          );
           const hasForeignLanguage = program.languages.some((language) => !language.toLowerCase().includes('portugu'));
-          const cardPlatformOptions = getMultiPlatformChoices(program.slug);
+          const cardPlatformOptions = getMultiPlatformChoices(program.slug, program.subProjects);
           const catalogOutbound = buildPartnerOutboundUrl({
             baseUrl: program.affiliateUrl ?? program.websiteUrl,
             subidParamName: program.subidParamName,
@@ -1135,7 +1178,7 @@ export function PartnerProgramsBrowser({
                         {program.commercialBadge}
                       </span>
                     )}
-                    {isIphoneContext && getProgramDeviceProfile(program.slug).iphonePriority && (
+                    {isIphoneContext && resolveDeviceProfile(program).iphonePriority && (
                       <span className="rounded-full border border-neon/50 bg-neon/10 px-2.5 py-0.5 text-[10px] font-bold text-neon">
                         Prioridade iPhone
                       </span>
@@ -1371,7 +1414,7 @@ export function PartnerProgramsBrowser({
                 {selectedProgram.difficulty}
               </span>
               <span className="inline-flex items-center rounded-full border border-border bg-background/60 px-3 py-1 font-medium">
-                Dispositivos: {getProgramDeviceLabels(selectedProgram.slug).join(', ')}
+                Dispositivos: {resolveDeviceLabels(selectedProgram).join(', ')}
               </span>
             </div>
             <p className="mt-4 whitespace-pre-line text-sm leading-relaxed opacity-85">
@@ -1393,7 +1436,10 @@ export function PartnerProgramsBrowser({
                   placementSubids: selectedProgram.placementSubids,
                   placement: 'renda_extra_catalogo',
                 });
-                const modalPlatformOptions = getMultiPlatformChoices(selectedProgram.slug);
+                const modalPlatformOptions = getMultiPlatformChoices(
+                  selectedProgram.slug,
+                  selectedProgram.subProjects,
+                );
                 const modalForeignLanguage = !selectedProgram.languages.some((l) => l.toLowerCase().includes('portugu'));
                 return (
                 <AccessPlatformButton
@@ -1458,7 +1504,11 @@ export function PartnerProgramsBrowser({
                 />
               </div>
             ) : (
-              <MultiProjectSection slug={selectedProgram.slug} programName={selectedProgram.name} />
+              <MultiProjectSection
+                slug={selectedProgram.slug}
+                programName={selectedProgram.name}
+                subProjects={selectedProgram.subProjects}
+              />
             )}
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {selectedProgram.languages.map((language) => <span key={`language-${language}`} className="rounded-full border border-neon/50 px-2.5 py-1 text-xs font-medium text-neon">{language}</span>)}

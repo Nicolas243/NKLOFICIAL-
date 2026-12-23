@@ -6,7 +6,24 @@ export type CompactProjectItem = {
   payLabel: string;
   href: string;
   trackingId: string;
+  subid?: string;
   shareUrl?: string;
+};
+
+export type AdminSubProjectItem = {
+  id: string;
+  summaryPtBr: string;
+  payLabel: string;
+  href: string;
+  trackingId?: string;
+  subid?: string;
+  shareUrl?: string;
+};
+
+export type AdminSubProjectsConfig = {
+  heading: string;
+  cardHint: string;
+  items: AdminSubProjectItem[];
 };
 
 export type PlatformChoice = {
@@ -507,8 +524,101 @@ function derivePlatformLabel(item: CompactProjectItem): string {
   }
 }
 
-export function getMultiPlatformChoices(slug: string): PlatformChoice[] {
+export function buildSubProjectGoUrl(
+  slug: string,
+  subProjectId: string,
+  placement = 'subprojeto',
+): string {
+  return `/api/programs/go/${encodeURIComponent(slug)}?subproject=${encodeURIComponent(subProjectId)}&placement=${encodeURIComponent(placement)}`;
+}
+
+export function getDefaultSubProjectsForAdmin(slug: string): AdminSubProjectsConfig {
   const group = RAW_MULTI_PROJECT_GROUPS[slug];
+  if (!group) {
+    return { heading: '', cardHint: '', items: [] };
+  }
+  return {
+    heading: group.heading,
+    cardHint: group.cardHint,
+    items: group.items.map((item) => ({
+      id: item.id,
+      summaryPtBr: item.summaryPtBr,
+      payLabel: item.payLabel,
+      href: item.href,
+      trackingId: item.trackingId,
+      subid: item.subid ?? item.trackingId ?? item.id,
+      shareUrl: item.shareUrl ?? item.href,
+    })),
+  };
+}
+
+export function resolveEffectiveMultiProjectGroup(
+  slug: string,
+  dbConfig?: AdminSubProjectsConfig | null,
+): MultiProjectGroup | null {
+  if (dbConfig && Array.isArray(dbConfig.items) && dbConfig.items.length > 0) {
+    const fallbackGroup = RAW_MULTI_PROJECT_GROUPS[slug];
+    const normalizedItems: CompactProjectItem[] = [];
+
+    for (let index = 0; index < dbConfig.items.length; index += 1) {
+      const rawItem = dbConfig.items[index];
+      const href = typeof rawItem?.href === 'string' ? rawItem.href.trim() : '';
+      const summary = typeof rawItem?.summaryPtBr === 'string' ? rawItem.summaryPtBr.trim() : '';
+      const payLabel = typeof rawItem?.payLabel === 'string' ? rawItem.payLabel.trim() : '';
+      if (!href || !summary) continue;
+
+      const id = (typeof rawItem.id === 'string' && rawItem.id.trim())
+        ? rawItem.id.trim()
+        : `${slug}-sub-${index + 1}`;
+      const trackingId = (typeof rawItem.trackingId === 'string' && rawItem.trackingId.trim())
+        ? rawItem.trackingId.trim()
+        : id;
+      const subid = typeof rawItem.subid === 'string' && rawItem.subid.trim()
+        ? rawItem.subid.trim()
+        : undefined;
+      const shareUrl = typeof rawItem.shareUrl === 'string' && rawItem.shareUrl.trim()
+        ? rawItem.shareUrl.trim()
+        : href;
+
+      normalizedItems.push({
+        id,
+        summaryPtBr: enforceMaxSevenWords(summary),
+        payLabel: payLabel || 'Consulte valores',
+        href,
+        trackingId,
+        ...(subid ? { subid } : {}),
+        shareUrl,
+      });
+    }
+
+    if (normalizedItems.length > 0) {
+      return {
+        heading: dbConfig.heading?.trim() || fallbackGroup?.heading || 'Projetos e frentes disponíveis',
+        cardHint:
+          dbConfig.cardHint?.trim()
+          || fallbackGroup?.cardHint
+          || `${normalizedItems.length} ${normalizedItems.length === 1 ? 'frente disponível' : 'frentes disponíveis'}`,
+        items: normalizedItems,
+      };
+    }
+  }
+
+  const group = RAW_MULTI_PROJECT_GROUPS[slug];
+  if (!group) return null;
+  return {
+    ...group,
+    items: group.items.map((item) => ({
+      ...item,
+      summaryPtBr: enforceMaxSevenWords(item.summaryPtBr),
+    })),
+  };
+}
+
+export function getMultiPlatformChoices(
+  slug: string,
+  dbConfig?: AdminSubProjectsConfig | null,
+): PlatformChoice[] {
+  const group = resolveEffectiveMultiProjectGroup(slug, dbConfig);
   if (!group) return [];
   const distinctTargets = new Set(group.items.map((item) => normalizeChoiceOriginPath(item.href)));
   if (distinctTargets.size < 2) return [];
@@ -549,22 +659,23 @@ export function buildPtBrTranslateUrl(rawUrl: string): string | null {
 }
 
 export function getMultiProjectGroup(slug: string): MultiProjectGroup | null {
-  const group = RAW_MULTI_PROJECT_GROUPS[slug];
-  if (!group) return null;
-  return {
-    ...group,
-    items: group.items.map((item) => ({
-      ...item,
-      summaryPtBr: enforceMaxSevenWords(item.summaryPtBr),
-    })),
-  };
+  return resolveEffectiveMultiProjectGroup(slug);
 }
 
-export function getMultiProjectCardHint(slug: string, micro1Count = 0): string | null {
+export function getMultiProjectCardHint(
+  slug: string,
+  micro1Count = 0,
+  dbConfig?: AdminSubProjectsConfig | null,
+): string | null {
   if (slug === 'micro1') {
     return micro1Count > 0
       ? `${micro1Count} serviços e projetos em várias áreas`
       : 'Vários serviços e projetos em várias áreas';
+  }
+  if (dbConfig && Array.isArray(dbConfig.items) && dbConfig.items.length > 0) {
+    return dbConfig.cardHint?.trim()
+      || RAW_MULTI_PROJECT_GROUPS[slug]?.cardHint
+      || `${dbConfig.items.length} ${dbConfig.items.length === 1 ? 'frente disponível' : 'frentes disponíveis'}`;
   }
   return RAW_MULTI_PROJECT_GROUPS[slug]?.cardHint ?? null;
 }

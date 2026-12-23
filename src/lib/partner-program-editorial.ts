@@ -24,22 +24,41 @@ const WITHDRAWAL_TAGS: Record<string, string> = {
   fluencify: '1º saque em 15 dias',
 };
 
-export function editorialProgramTags(slug: string, tags: string[]): string[] {
+export function isBeginnerProgramEffective(
+  slug: string,
+  isBeginnerOverride?: boolean | null,
+): boolean {
+  if (isBeginnerOverride === true) return true;
+  if (isBeginnerOverride === false) return false;
+  return BEGINNER_EDITORIAL_SLUGS.has(slug);
+}
+
+export function editorialProgramTags(
+  slug: string,
+  tags: string[],
+  isBeginnerOverride?: boolean | null,
+): string[] {
   const withUgc = slug === 'sideshift' && !tags.includes('UGC')
     ? [...tags, 'UGC']
     : tags;
-  const withBeginnerTag = BEGINNER_EDITORIAL_SLUGS.has(slug)
-    && !withUgc.includes(BEGINNER_EDITORIAL_TAG)
-    ? [BEGINNER_EDITORIAL_TAG, ...withUgc]
-    : withUgc;
+  const isBeginner = isBeginnerProgramEffective(slug, isBeginnerOverride);
+  const withBeginnerTag = isBeginner
+    ? (withUgc.includes(BEGINNER_EDITORIAL_TAG) ? withUgc : [BEGINNER_EDITORIAL_TAG, ...withUgc])
+    : withUgc.filter((tag) => tag !== BEGINNER_EDITORIAL_TAG);
   const withdrawalTag = WITHDRAWAL_TAGS[slug];
   return withdrawalTag && !withBeginnerTag.includes(withdrawalTag)
     ? [...withBeginnerTag, withdrawalTag]
     : withBeginnerTag;
 }
 
-export function editorialProgramRating(slug: string, rating: number): number {
-  return BEGINNER_EDITORIAL_SLUGS.has(slug) ? BEGINNER_EDITORIAL_RATING : Math.min(9, Math.max(6, rating));
+export function editorialProgramRating(
+  slug: string,
+  rating: number,
+  isBeginnerOverride?: boolean | null,
+): number {
+  return isBeginnerProgramEffective(slug, isBeginnerOverride)
+    ? BEGINNER_EDITORIAL_RATING
+    : Math.min(9, Math.max(6, rating));
 }
 
 export function getReviewedWithdrawalTag(slug: string): string | null {

@@ -72,6 +72,10 @@ function makeProgramFixture(overrides: Partial<PartnerProgramCard>): PartnerProg
     commissionModel: null,
     pilotStartsAt: null,
     pilotEndsAt: null,
+    isBeginnerRecommended: null,
+    isBeginnerEffective: false,
+    deviceProfile: null,
+    subProjects: null,
     ...overrides,
   };
 }

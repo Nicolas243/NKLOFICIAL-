@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { db } from '@/db';
 import { userProfiles } from '@/db/schema';
 import { SocialPublisherStudio } from '@/components/admin/social-publisher-studio';
+import { AdminAreaNav } from '@/components/admin/admin-area-nav';
 import { getChannelConnectionStatus } from '../../../../tools/social-publisher/validators';
 
 export const metadata = {
@@ -32,7 +33,7 @@ export default async function AdminSocialPublisherPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <div className="mb-8 flex flex-col justify-between gap-4 border-b border-border pb-6 md:flex-row md:items-center">
+      <div className="mb-6 flex flex-col justify-between gap-4 border-b border-border pb-6 md:flex-row md:items-center">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-neon">
             Administração · Distribuição Oficial
@@ -56,6 +57,12 @@ export default async function AdminSocialPublisherPage() {
           </Link>
         </div>
       </div>
+
+      {isAdmin && (
+        <div className="mb-8">
+          <AdminAreaNav active="publicador" />
+        </div>
+      )}
 
       {!isAdmin ? (
         <div className="rounded-xl border border-border bg-surface p-8 text-center">

@@ -140,7 +140,7 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
     placementSubids: program.placementSubids,
     placement: 'renda_extra_ficha',
   });
-  const platformOptions = getMultiPlatformChoices(program.slug);
+  const platformOptions = getMultiPlatformChoices(program.slug, program.subProjects);
   const foreignLanguage = !program.languages.some((l) => l.toLowerCase().includes('portugu'));
   const singleTranslateUrl = platformOptions.length < 2 && foreignLanguage
     ? buildPtBrTranslateUrl(outbound.url)
@@ -351,7 +351,11 @@ export default async function PartnerProgramDetailsPage(props: { params: Params 
                 </div>
               )}
               {program.slug !== 'micro1' && (
-                <MultiProjectSection slug={program.slug} programName={program.name} />
+                <MultiProjectSection
+                  slug={program.slug}
+                  programName={program.name}
+                  subProjects={program.subProjects}
+                />
               )}
               {program.slug === BUY_ME_A_COFFEE_SLUG && (
                 <section className="mt-5 rounded-xl border border-neon/25 bg-neon/5 p-5">

@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { partnerProgramClicks, partnerPrograms } from '@/db/schema';
+import {
+  resolveEffectiveMultiProjectGroup,
+  type AdminSubProjectsConfig,
+} from '@/lib/multi-project-programs';
 import { buildPartnerOutboundUrl, sanitizeSubidToken } from '@/lib/partner-commercial';
 
 export const runtime = 'nodejs';
@@ -11,11 +15,21 @@ type RouteContext = {
   params: Promise<{ slug: string }>;
 };
 
+function isMissingColumnError(error: unknown): boolean {
+  if (!(error instanceof Error) || !('cause' in error)) return false;
+  const cause = error.cause;
+  return typeof cause === 'object'
+    && cause !== null
+    && 'code' in cause
+    && cause.code === '42703';
+}
+
 export async function GET(request: Request, context: RouteContext): Promise<NextResponse> {
   const { slug } = await context.params;
   const searchParams = new URL(request.url).searchParams;
   const rawPlacement = searchParams.get('placement');
-  const placement = sanitizeSubidToken(rawPlacement) ?? 'external';
+  const rawSubproject = searchParams.get('subproject');
+  const subprojectId = sanitizeSubidToken(rawSubproject);
   const explicitSubid = sanitizeSubidToken(searchParams.get('subid'));
 
   const [program] = await db
@@ -35,14 +49,46 @@ export async function GET(request: Request, context: RouteContext): Promise<Next
     return NextResponse.json({ error: 'program_not_found' }, { status: 404 });
   }
 
-  const baseUrl = program.affiliateUrl?.trim() || program.websiteUrl;
-  const destination = buildPartnerOutboundUrl({
-    baseUrl,
-    subidParamName: program.subidParamName,
-    placementSubids: program.placementSubids,
-    placement,
-    fallbackSubid: explicitSubid,
-  });
+  let dbSubProjects: AdminSubProjectsConfig | null = null;
+  if (subprojectId) {
+    const [cmsRow] = await db
+      .select({ subProjects: partnerPrograms.subProjects })
+      .from(partnerPrograms)
+      .where(eq(partnerPrograms.id, program.id))
+      .limit(1)
+      .catch((error: unknown) => {
+        if (!isMissingColumnError(error)) throw error;
+        return [] as Array<{ subProjects: AdminSubProjectsConfig | null }>;
+      });
+    dbSubProjects = cmsRow?.subProjects ?? null;
+  }
+
+  const effectiveGroup = subprojectId
+    ? resolveEffectiveMultiProjectGroup(program.slug, dbSubProjects)
+    : null;
+  const matchedSubproject = subprojectId && effectiveGroup
+    ? effectiveGroup.items.find((item) => item.id === subprojectId) ?? null
+    : null;
+
+  const placement = matchedSubproject
+    ? (sanitizeSubidToken(rawPlacement) ?? 'subprojeto')
+    : (sanitizeSubidToken(rawPlacement) ?? 'external');
+
+  const destination = matchedSubproject
+    ? buildPartnerOutboundUrl({
+      baseUrl: matchedSubproject.href,
+      subidParamName: program.subidParamName,
+      placementSubids: {},
+      placement,
+      fallbackSubid: explicitSubid ?? sanitizeSubidToken(matchedSubproject.subid || matchedSubproject.trackingId || matchedSubproject.id),
+    })
+    : buildPartnerOutboundUrl({
+      baseUrl: program.affiliateUrl?.trim() || program.websiteUrl,
+      subidParamName: program.subidParamName,
+      placementSubids: program.placementSubids,
+      placement,
+      fallbackSubid: explicitSubid,
+    });
 
   try {
     await db.insert(partnerProgramClicks).values({

@@ -2,20 +2,32 @@
 
 import { useState } from 'react';
 import { DraggableProjectList } from '@/components/income/draggable-project-list';
-import { getMultiProjectGroup, type CompactProjectItem } from '@/lib/multi-project-programs';
+import {
+  buildSubProjectGoUrl,
+  resolveEffectiveMultiProjectGroup,
+  type AdminSubProjectsConfig,
+  type CompactProjectItem,
+} from '@/lib/multi-project-programs';
 import { getProgramShareUrl } from '@/lib/share-url';
 import { SITE_URL } from '@/lib/site';
 
 type MultiProjectSectionProps = {
   slug: string;
   programName: string;
+  subProjects?: AdminSubProjectsConfig | null;
 };
 
-export function MultiProjectSection({ slug, programName }: MultiProjectSectionProps) {
-  const group = getMultiProjectGroup(slug);
+export function MultiProjectSection({ slug, programName, subProjects }: MultiProjectSectionProps) {
+  const group = resolveEffectiveMultiProjectGroup(slug, subProjects);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
 
   if (!group) return null;
+
+  const trackedItems: CompactProjectItem[] = group.items.map((item) => ({
+    ...item,
+    shareUrl: item.shareUrl ?? item.href,
+    href: buildSubProjectGoUrl(slug, item.id, 'subprojeto'),
+  }));
 
   async function handleShareItem(item: CompactProjectItem): Promise<void> {
     const shareUrl = getProgramShareUrl(slug, SITE_URL, item.shareUrl);
@@ -57,7 +69,7 @@ export function MultiProjectSection({ slug, programName }: MultiProjectSectionPr
       </div>
 
       <DraggableProjectList
-        items={group.items}
+        items={trackedItems}
         onShareItem={handleShareItem}
         testId={`multi-project-list-${slug}`}
       />
