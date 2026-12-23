@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getProfessorsDirectory, type ProfessorCard } from '@/actions/directory';
-import { BusinessCard } from '@/components/directory/business-card';
 import { absoluteSiteUrl } from '@/lib/site';
+import { ProfessorsDirectoryClient } from './professores-client';
 
 export const metadata: Metadata = {
   title: 'Diretório de Professores de Música',
@@ -61,26 +61,7 @@ export default async function ProfessoresPage() {
         </p>
       </div>
 
-      {profiles.length > 0 ? (
-        <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {profiles.map((professor) => (
-            <BusinessCard
-              key={professor.id}
-              name={professor.name}
-              specialty={professor.instrumento ?? 'Aulas de música'}
-              location={professor.city && professor.state ? `${professor.city} · ${professor.state}` : professor.city ?? professor.state ?? 'Atendimento online'}
-              contactUrl={professor.id.startsWith('demo-') ? '/contatos' : `/professores/${professor.id}`}
-              reportTargetType="teacher"
-              reportTargetId={professor.id}
-            />
-          ))}
-        </section>
-      ) : (
-        <div className="bg-surface/50 border border-dashed border-border rounded-xl p-12 text-center text-neutral-400">
-          <p className="text-lg font-medium mb-2">Diretório em sincronização</p>
-          <p>Nenhum professor encontrado no momento. Novos perfis estarão disponíveis em breve.</p>
-        </div>
-      )}
+      <ProfessorsDirectoryClient profiles={profiles} />
     </main>
   );
 }

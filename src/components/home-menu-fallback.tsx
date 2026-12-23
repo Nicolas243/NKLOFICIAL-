@@ -2,100 +2,119 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { MUSIC_PORTAL_HOME } from '@/lib/income-portal'
+import {
+  MUSIC_INSTRUMENTS,
+  withMusicInstrumentHref,
+  type MusicInstrumentSlug,
+} from '@/lib/music-instrument-context'
+import { useSelectedMusicInstrument } from '@/components/music/use-selected-instrument'
 
-type MenuItem = { href: string; label: string }
+type MenuItem = { href: string; label: string; instrument?: MusicInstrumentSlug }
 type MenuSection = { heading?: string; items: MenuItem[] }
 type MenuGroup = { label: string; sections: MenuSection[] }
 
-const groups: MenuGroup[] = [
-  {
-    label: 'Instrumento',
-    sections: [
-      {
-        heading: 'Escolha o instrumento',
-        items: [
-          { href: '/guia-de-cordas?tab=cordas&instrument=violino', label: 'Violino (Padrão)' },
-          { href: '/guia-de-cordas?tab=cordas&instrument=viola', label: 'Viola' },
-          { href: '/guia-de-cordas?tab=cordas&instrument=violoncelo', label: 'Violoncelo' },
-          { href: '/guia-de-cordas?tab=cordas&instrument=contrabaixo', label: 'Contrabaixo' },
-          { href: '/guia-de-cordas?tab=cordas&instrument=violino-eletrico', label: 'Violino Elétrico' },
-        ],
-      },
-    ],
-  },
-  {
-    label: 'Cordas',
-    sections: [
-      {
-        heading: 'Ferramentas e Guias',
-        items: [
-          { href: '/catalogo', label: 'Catálogo de Cordas' },
-          { href: '/comparar', label: 'Comparador' },
-          { href: '/musica/diagnostico', label: 'Diagnóstico Acústico' },
-          { href: '/musica/ferramentas', label: 'Afinador e Metrônomo' },
-          { href: '/luthiers', label: 'Luthiers' },
-        ],
-      },
-    ],
-  },
-  {
-    label: 'Gráficos',
-    sections: [
-      {
-        items: [
-          { href: '/guia-de-cordas?tab=cordas&instrument=violino', label: 'Cordas' },
-          { href: '/guia-de-cordas?tab=breus', label: 'Breus' },
-          { href: '/guia-de-cordas?tab=cavaletes', label: 'Cavaletes' },
-          { href: '/guia-de-cordas?tab=espaleiras', label: 'Espaleiras' },
-          { href: '/guia-de-cordas?tab=queixeiras', label: 'Queixeiras' },
-          { href: '/guia-de-cordas?tab=arcos', label: 'Arcos' },
-          { href: '/guia-de-cordas?tab=estojos', label: 'Estojos (Cases)' },
-          { href: '/guia-de-cordas?tab=tipos-violino', label: 'Tipos de Violino' },
-          { href: '/guia-de-cordas?tab=contrabaixo-equipamentos', label: 'Contrabaixo e Equipamentos' },
-        ],
-      },
-    ],
-  },
-  {
-    label: 'Luteria',
-    sections: [
-      {
-        items: [
-          { href: '/clinica', label: 'Clínica de Luteria' },
-          { href: '/fisica-do-som', label: 'Física do Som' },
-        ],
-      },
-    ],
-  },
-  {
-    label: 'Notícias',
-    sections: [
-      {
-        items: [
-          { href: '/noticias', label: 'Notícias' },
-          { href: '/musica/parceria-lojas', label: 'Parceria para Lojas' },
-          { href: '/noticias#anunciar', label: 'Anunciar' },
-        ],
-      },
-    ],
-  },
-  {
-    label: 'Encontre um...',
-    sections: [
-      {
-        items: [
-          { href: '/luthiers', label: 'Luthier' },
-          { href: '/lojas', label: 'Loja' },
-          { href: '/professores', label: 'Professor(a)' },
-          { href: '/musica/parceria-lojas', label: 'Seja Loja Parceira' },
-        ],
-      },
-    ],
-  },
-]
+function buildFallbackGroups(instrument: MusicInstrumentSlug): MenuGroup[] {
+  return [
+    {
+      label: 'Instrumento',
+      sections: [
+        {
+          heading: 'Escolha o instrumento',
+          items: MUSIC_INSTRUMENTS.map((item) => ({
+            href: withMusicInstrumentHref('/guia-de-cordas?tab=cordas', item.slug),
+            label: item.label,
+            instrument: item.slug,
+          })),
+        },
+      ],
+    },
+    {
+      label: 'Cordas',
+      sections: [
+        {
+          heading: 'Ferramentas e Guias',
+          items: [
+            { href: '/catalogo', label: 'Catálogo de Cordas' },
+            { href: '/comparar', label: 'Comparador' },
+            {
+              href: withMusicInstrumentHref('/musica/diagnostico', instrument),
+              label: 'Diagnóstico Acústico',
+            },
+            {
+              href: withMusicInstrumentHref('/musica/ferramentas', instrument),
+              label: 'Afinador e Metrônomo',
+            },
+            {
+              href: withMusicInstrumentHref('/luthiers', instrument),
+              label: 'Luthiers',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      label: 'Gráficos',
+      sections: [
+        {
+          items: [
+            { href: withMusicInstrumentHref('/guia-de-cordas?tab=cordas', instrument), label: 'Cordas' },
+            { href: withMusicInstrumentHref('/guia-de-cordas?tab=breus', instrument), label: 'Breus' },
+            { href: withMusicInstrumentHref('/guia-de-cordas?tab=cavaletes', instrument), label: 'Cavaletes' },
+            { href: withMusicInstrumentHref('/guia-de-cordas?tab=espaleiras', instrument), label: 'Espaleiras' },
+            { href: withMusicInstrumentHref('/guia-de-cordas?tab=queixeiras', instrument), label: 'Queixeiras' },
+            { href: withMusicInstrumentHref('/guia-de-cordas?tab=arcos', instrument), label: 'Arcos' },
+            { href: withMusicInstrumentHref('/guia-de-cordas?tab=estojos', instrument), label: 'Estojos (Cases)' },
+            { href: withMusicInstrumentHref('/guia-de-cordas?tab=tipos-instrumento', instrument), label: 'Tipos de Instrumento' },
+          ],
+        },
+      ],
+    },
+    {
+      label: 'Luteria',
+      sections: [
+        {
+          items: [
+            { href: '/clinica', label: 'Clínica de Luteria' },
+            { href: '/fisica-do-som', label: 'Física do Som' },
+            { href: '/importacao', label: 'Importação (Método NKL)' },
+          ],
+        },
+      ],
+    },
+    {
+      label: 'Notícias',
+      sections: [
+        {
+          items: [
+            { href: '/noticias', label: 'Notícias' },
+            { href: '/musica/parceria-lojas', label: 'Parceria para Lojas' },
+            { href: '/noticias#anunciar', label: 'Anunciar' },
+          ],
+        },
+      ],
+    },
+    {
+      label: 'Encontre um...',
+      sections: [
+        {
+          items: [
+            { href: withMusicInstrumentHref('/luthiers', instrument), label: 'Luthier' },
+            { href: withMusicInstrumentHref('/lojas', instrument), label: 'Loja' },
+            { href: withMusicInstrumentHref('/professores', instrument), label: 'Professor(a)' },
+            {
+              href: withMusicInstrumentHref('/recomendados', instrument),
+              label: 'Equipamentos Recomendados',
+            },
+            { href: '/musica/parceria-lojas', label: 'Seja Loja Parceira' },
+          ],
+        },
+      ],
+    },
+  ]
+}
 
 /**
  * Menu rapido de atalhos do Naipe de Cordas (/musica/naipe_cordas).
@@ -103,6 +122,8 @@ const groups: MenuGroup[] = [
  */
 export function HomeMenuFallback() {
   const pathname = usePathname()
+  const { instrument, setInstrument } = useSelectedMusicInstrument()
+  const groups = useMemo(() => buildFallbackGroups(instrument), [instrument])
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -142,7 +163,7 @@ export function HomeMenuFallback() {
         aria-label="Menu de navegação"
         aria-expanded={open}
         aria-controls="home-menu-fallback-panel"
-        className="flex h-11 w-11 items-center justify-center rounded-md border border-border bg-surface/90 shadow-sm transition-colors hover:border-orange hover:bg-accent"
+        className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface/90 shadow-sm transition-colors hover:border-orange hover:bg-accent"
       >
         {open ? <X size={20} /> : <Menu size={20} />}
       </button>
@@ -185,7 +206,12 @@ export function HomeMenuFallback() {
                     <Link
                       key={`${group.label}-${item.label}-${item.href}`}
                       href={item.href}
-                      onClick={() => setOpen(false)}
+                      onClick={() => {
+                        if (item.instrument) {
+                          setInstrument(item.instrument)
+                        }
+                        setOpen(false)
+                      }}
                       className="rounded px-1 py-0.5 text-sm opacity-85 transition-colors hover:bg-accent hover:text-neon hover:opacity-100"
                     >
                       {item.label}

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import {
   useCallback,
   useEffect,
@@ -11,6 +12,10 @@ import {
   useSyncExternalStore,
 } from 'react';
 import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   ArrowRightLeft,
   ArrowUpRight,
   Bookmark,
@@ -27,31 +32,47 @@ import {
   SlidersHorizontal,
   Star,
   Store,
+  Tag,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import type { MusicStoreLink, StoreKey } from '@/lib/music-affiliate-links';
 import {
-  BASS_EQUIPMENT_CHART_ITEMS,
   BOW_CHART_ITEMS,
   BRIDGE_CHART_ITEMS,
+  buildDynamicPricePresets,
   CASE_CHART_ITEMS,
   CHINREST_CHART_ITEMS,
+  buildInstrumentTypeStoreLinks,
+  INSTRUMENT_TYPE_CHART_ITEMS,
   NON_VIOLIN_STRINGS,
   parseViolinCatalogToChartItems,
   RECENT_VIOLIN_STRINGS,
+  resolveItemPriceRange,
   ROSIN_CHART_ITEMS,
   SHOULDER_REST_CHART_ITEMS,
-  VIOLIN_TYPE_CHART_ITEMS,
   type MusicEquipmentTab,
   type SoundChartItem,
+  type SoundChartPricePreset,
   type StringInstrumentTab,
   type VisualShapeKind,
 } from '@/lib/music-sound-charts-data';
 import { DualRangeSlider } from './dual-range-slider';
-import { StoreBrandIcon, StorePurchaseGrid } from './music-store-links';
+import {
+  CompactStoreRow,
+  StoreBrandIcon,
+  StorePurchaseGrid,
+} from './music-store-links';
 import { useSavedStrings } from './sortable-specs-table';
+import {
+  setSelectedMusicInstrument,
+  useSelectedMusicInstrument,
+} from './use-selected-instrument';
+import {
+  getMusicInstrumentMeta,
+  normalizeMusicInstrument,
+} from '@/lib/music-instrument-context';
 
 export type ViolinCatalogRowInput = {
   id: string;
@@ -75,20 +96,58 @@ export type SoundChartStudioProps = {
 };
 
 type InstrumentFilter = StringInstrumentTab | 'todos';
-type PricePresetKey = 'all' | 'under150' | '150to400' | '400to800' | 'over800';
+type PricePresetKey = string;
 type LevelFilter = 'todos' | SoundChartItem['level'];
 
-const CANVAS_W = 1080;
-const CANVAS_H = 720;
-const TILE_SIZE = 48;
-const CANVAS_PAD = 56;
-const MIN_CENTER_DIST = 40;
-const MIN_ZOOM = 0.45;
-const MAX_ZOOM = 2.2;
+const CANVAS_W = 1640;
+const CANVAS_H = 1180;
+const TILE_SIZE = 72;
+const MIN_AXIS_SEP_X = TILE_SIZE + 16;
+const MIN_AXIS_SEP_Y = TILE_SIZE + 28;
+const CANVAS_PAD = 84;
+const MIN_ZOOM = 0.35;
+const MAX_ZOOM = 2.8;
 
 const USER_RATINGS_STORAGE_KEY = 'nkl_user_music_ratings_v1';
 const USER_RATINGS_EVENT = 'nkl:user-music-ratings-changed';
 const EMPTY_RATINGS_RAW = '{}';
+const USER_REVIEWS_STORAGE_KEY = 'nkl_user_music_reviews_v2';
+const USER_REVIEWS_EVENT = 'nkl:user-music-reviews-changed';
+const EMPTY_REVIEWS_RAW = '{}';
+
+type AxisReviewPosition = 'lower' | 'correct' | 'higher';
+type HorizontalReviewPosition = 'left' | 'correct' | 'right';
+
+type UserMusicReview = {
+  score?: number;
+  xPosition?: HorizontalReviewPosition;
+  yPosition?: AxisReviewPosition;
+  projection?: number;
+  durability?: number;
+  valueForMoney?: number;
+  comment?: string;
+  updatedAt: string;
+};
+
+type UserMusicReviewDraft = {
+  score: number | null;
+  xPosition: HorizontalReviewPosition | '';
+  yPosition: AxisReviewPosition | '';
+  projection: number | null;
+  durability: number | null;
+  valueForMoney: number | null;
+  comment: string;
+};
+
+const EMPTY_USER_MUSIC_REVIEW_DRAFT: UserMusicReviewDraft = {
+  score: null,
+  xPosition: '',
+  yPosition: '',
+  projection: null,
+  durability: null,
+  valueForMoney: null,
+  comment: '',
+};
 
 const EQUIPMENT_TABS: ReadonlyArray<{
   key: MusicEquipmentTab;
@@ -97,70 +156,64 @@ const EQUIPMENT_TABS: ReadonlyArray<{
   description: string;
   defaultShape: VisualShapeKind;
 }> = [
-  {
-    key: 'cordas',
-    label: 'Cordas',
-    shortLabel: 'Cordas',
-    description: 'Violino, viola, violoncelo, contrabaixo e violino elétrico.',
-    defaultShape: 'pack',
-  },
-  {
-    key: 'breus',
-    label: 'Breus',
-    shortLabel: 'Breus',
-    description: 'Aderência, poeira, resposta ao arco e temperatura sonora.',
-    defaultShape: 'rosin',
-  },
-  {
-    key: 'cavaletes',
-    label: 'Cavaletes',
-    shortLabel: 'Cavaletes',
-    description: 'Densidade de bordo, corte de estúdio e projeção de palco.',
-    defaultShape: 'bridge',
-  },
-  {
-    key: 'espaleiras',
-    label: 'Espaleiras',
-    shortLabel: 'Espaleiras',
-    description: 'Ergonomia, altura, absorção de vibração e estabilidade.',
-    defaultShape: 'shoulder-rest',
-  },
-  {
-    key: 'queixeiras',
-    label: 'Queixeiras',
-    shortLabel: 'Queixeiras',
-    description: 'Formato anatômico, madeira, encaixe lateral ou central.',
-    defaultShape: 'chinrest',
-  },
-  {
-    key: 'arcos',
-    label: 'Arcos',
-    shortLabel: 'Arcos',
-    description: 'Carbono, brasil e pernambuco: flexibilidade e projeção.',
-    defaultShape: 'bow',
-  },
-  {
-    key: 'estojos',
-    label: 'Estojos',
-    shortLabel: 'Estojos',
-    description: 'Peso, isolamento térmico, higrômetro e proteção de viagem.',
-    defaultShape: 'case',
-  },
-  {
-    key: 'tipos-violino',
-    label: 'Tipos de Violino',
-    shortLabel: 'Violinos',
-    description: 'Estudante, intermediário, oficina, luthier e elétrico.',
-    defaultShape: 'violin',
-  },
-  {
-    key: 'contrabaixo-equipamentos',
-    label: 'Contrabaixo e Equip.',
-    shortLabel: 'Contrabaixo',
-    description: 'Breus, arcos, captadores, cavaletes e acessórios de baixo.',
-    defaultShape: 'bass-gear',
-  },
-];
+    {
+      key: 'cordas',
+      label: 'Cordas',
+      shortLabel: 'Cordas',
+      description: 'Violino, viola, violoncelo, contrabaixo e violino elétrico.',
+      defaultShape: 'pack',
+    },
+    {
+      key: 'breus',
+      label: 'Breus',
+      shortLabel: 'Breus',
+      description: 'Aderência, poeira, resposta ao arco e temperatura sonora.',
+      defaultShape: 'rosin',
+    },
+    {
+      key: 'cavaletes',
+      label: 'Cavaletes',
+      shortLabel: 'Cavaletes',
+      description: 'Densidade de bordo, corte de estúdio e projeção de palco.',
+      defaultShape: 'bridge',
+    },
+    {
+      key: 'espaleiras',
+      label: 'Espaleiras',
+      shortLabel: 'Espaleiras',
+      description: 'Ergonomia, altura, absorção de vibração e estabilidade.',
+      defaultShape: 'shoulder-rest',
+    },
+    {
+      key: 'queixeiras',
+      label: 'Queixeiras',
+      shortLabel: 'Queixeiras',
+      description: 'Formato anatômico, madeira, encaixe lateral ou central.',
+      defaultShape: 'chinrest',
+    },
+    {
+      key: 'arcos',
+      label: 'Arcos',
+      shortLabel: 'Arcos',
+      description: 'Carbono, brasil e pernambuco: flexibilidade e projeção.',
+      defaultShape: 'bow',
+    },
+    {
+      key: 'estojos',
+      label: 'Estojos',
+      shortLabel: 'Estojos',
+      description: 'Peso, isolamento térmico, higrômetro e proteção de viagem.',
+      defaultShape: 'case',
+    },
+    {
+      key: 'tipos-instrumento',
+      label: 'Tipos de Instrumento',
+      shortLabel: 'Tipos',
+      description:
+        'Da fábrica e madeiras não tradicionais até oficina, acabados no branco e luthiers de autor (referência para violino, viola, cello e baixo).',
+      defaultShape: 'violin',
+    },
+  ];
 
 const VALID_TAB_KEYS = new Set<MusicEquipmentTab>(EQUIPMENT_TABS.map((t) => t.key));
 
@@ -183,8 +236,11 @@ const INSTRUMENT_ORDER: ReadonlyArray<StringInstrumentTab> = [
 
 function parseTabParam(raw: string | null): MusicEquipmentTab | null {
   if (!raw) return null;
-  const normalized = raw.trim().toLowerCase() as MusicEquipmentTab;
-  return VALID_TAB_KEYS.has(normalized) ? normalized : null;
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === 'tipos-violino') return 'tipos-instrumento';
+  if (normalized === 'contrabaixo-equipamentos') return 'cordas';
+  const candidate = normalized as MusicEquipmentTab;
+  return VALID_TAB_KEYS.has(candidate) ? candidate : null;
 }
 
 function parseInstrumentParam(raw: string | null): InstrumentFilter | null {
@@ -301,44 +357,19 @@ const AXIS_CONFIG: Record<MusicEquipmentTab, AxisConfig> = {
     qBottomLeft: 'Compacto de Estudo',
     qBottomRight: 'Robusto de Estudo',
   },
-  'tipos-violino': {
-    xLeft: 'Doce / Aveludado',
-    xRight: 'Aberto / Potente',
-    yBottom: 'Estudante / Fábrica',
-    yTop: 'Luthier / Solista',
-    xMetricLabel: 'Projeção / Abertura',
-    yMetricLabel: 'Categoria',
-    qTopLeft: 'Doce de Luthier',
-    qTopRight: 'Potente de Luthier',
-    qBottomLeft: 'Doce de Estudo',
-    qBottomRight: 'Aberto de Estudo',
-  },
-  'contrabaixo-equipamentos': {
-    xLeft: 'Orquestral / Profundo',
-    xRight: 'Jazz / Definido',
-    yBottom: 'Estudo / Prático',
-    yTop: 'Palco / Profissional',
-    xMetricLabel: 'Definição / Ataque',
-    yMetricLabel: 'Nível de Palco',
-    qTopLeft: 'Orquestral de Palco',
-    qTopRight: 'Definido de Palco',
-    qBottomLeft: 'Orquestral de Estudo',
-    qBottomRight: 'Definido de Estudo',
+  'tipos-instrumento': {
+    xLeft: 'Tradicional / Clássico',
+    xRight: 'Alternativo / Moderno / Elétrico',
+    yBottom: 'Fábrica / Entrada',
+    yTop: 'Autor / Master',
+    xMetricLabel: 'Perfil Construtivo',
+    yMetricLabel: 'Nível de Construção',
+    qTopLeft: 'Clássico de Autor',
+    qTopRight: 'Moderno / Elétrico Pro',
+    qBottomLeft: 'Clássico de Entrada',
+    qBottomRight: 'Fábrica / Alternativo',
   },
 };
-
-const PRICE_PRESETS: ReadonlyArray<{
-  key: PricePresetKey;
-  label: string;
-  min?: number;
-  max?: number;
-}> = [
-  { key: 'all', label: 'Todos' },
-  { key: 'under150', label: 'Até R$ 150', max: 150 },
-  { key: '150to400', label: 'R$ 150–400', min: 150, max: 400 },
-  { key: '400to800', label: 'R$ 400–800', min: 400, max: 800 },
-  { key: 'over800', label: 'Acima de R$ 800', min: 800 },
-];
 
 const STORE_ORDER: ReadonlyArray<{ key: StoreKey; fallbackLabel: string }> = [
   { key: 'amazon', fallbackLabel: 'Amazon Brasil' },
@@ -383,16 +414,192 @@ function formatPriceRange(min: number, max: number): string {
   return `${BRL_FORMATTER.format(safeMin)} – ${BRL_FORMATTER.format(safeMax)}`;
 }
 
+const LEVEL_BADGE_SHORT: Record<SoundChartItem['level'], string> = {
+  Estudante: 'EST',
+  Intermediário: 'INT',
+  Profissional: 'PRO',
+  Solista: 'SOL',
+};
+
+function formatCompactAvgPrice(min: number, max: number): string {
+  const safeMin = Number.isFinite(min) ? Math.max(0, min) : 0;
+  const safeMax = Number.isFinite(max) ? Math.max(safeMin, max) : safeMin;
+  const avg = (safeMin + safeMax) / 2;
+  if (avg <= 0) return '—';
+  if (avg >= 1000) {
+    const k = avg / 1000;
+    return `R$${k >= 10 ? Math.round(k) : k.toFixed(1).replace('.', ',')}k`;
+  }
+  return `R$${Math.round(avg)}`;
+}
+
+function removeNamePhrases(value: string, phrases: ReadonlyArray<string>): string {
+  let result = value;
+  const orderedPhrases = [...phrases].sort((a, b) => b.length - a.length);
+  for (const phrase of orderedPhrases) {
+    const escaped = phrase
+      .split(/\s+/)
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('\\s+');
+    result = result.replace(
+      new RegExp(`(^|[^A-Za-z0-9À-ÿ])${escaped}(?=$|[^A-Za-z0-9À-ÿ])`, 'gi'),
+      ' ',
+    );
+  }
+  return result;
+}
+
+function cleanCompactName(value: string): string {
+  return value
+    .replace(/[()[\],.;:—–-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function compactNameKey(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR')
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+const INSTRUMENT_NAME_PHRASES = [
+  'Violino Elétrico',
+  'Violino Eletrico',
+  'Electric Violin',
+  'Double Bass',
+  'Contrabaixo',
+  'Violoncelo',
+  'Violin',
+  'Violino',
+  'Viola',
+  'Cello',
+  'Bass',
+];
+
+const EQUIPMENT_NAME_PHRASES: Partial<Record<MusicEquipmentTab, ReadonlyArray<string>>> = {
+  cavaletes: ['Cavaletes', 'Cavalete', 'Bridges', 'Bridge'],
+  espaleiras: ['Espaleiras', 'Espaleira', 'Shoulder Rests', 'Shoulder Rest'],
+  queixeiras: ['Queixeiras', 'Queixeira', 'Chin Rests', 'Chin Rest'],
+  arcos: ['Arcos', 'Arco', 'Bows', 'Bow'],
+  estojos: ['Estojos', 'Estojo', 'Cases', 'Case'],
+};
+
+export function buildUniqueCompactTileNames(
+  items: ReadonlyArray<SoundChartItem>,
+  tab: MusicEquipmentTab,
+): Map<string, string> {
+  const sortedItems = [...items].sort((a, b) => a.id.localeCompare(b.id));
+  const candidates = sortedItems.map((item) => {
+    let name = item.name;
+
+    if (tab === 'breus') {
+      name = name.replace(/^\s*Breu(?:s)?\b/i, ' ');
+      const suffixes = [
+        'Double Bass',
+        'Contrabaixo',
+        'Rosin',
+        'Violin',
+        'Viola',
+        'Cello',
+        'Bass',
+      ];
+      let previousName = '';
+      while (name !== previousName) {
+        previousName = name;
+        name = removeNamePhrasesAtEnd(name, suffixes);
+      }
+    } else if (tab === 'cordas') {
+      name = name
+        .replace(/\(\s*A\s*\/\s*D\s*\/\s*G\s*\/\s*C\s*\)/gi, ' ')
+        .replace(/\b4\s*\/\s*4\b/gi, ' ');
+      name = removeNamePhrases(name, [
+        'Electric Violin Strings',
+        'Violino Eletrico',
+        'Violino Elétrico',
+        'Violin Strings',
+        'Double Bass',
+        'Contrabaixo',
+        'Violoncelo',
+        'Strings',
+        'Violin',
+        'Violino',
+        'Viola',
+        'Cello',
+        'Bass',
+      ]);
+      if (item.brand.trim()) {
+        const brandPhrases = item.brand
+          .trim()
+          .split(/[^A-Za-z0-9À-ÿ]+/)
+          .filter((word) => word.length > 2);
+        name = removeNamePhrases(name, [item.brand.trim(), ...brandPhrases]);
+      }
+    } else if (tab === 'tipos-instrumento') {
+      const number = item.name.match(/^\s*(\d+)/)?.[1];
+      const level = item.chartLabel?.trim() ?? cleanCompactName(item.name);
+      name = number ? `${number} · ${level}` : level;
+    } else {
+      name = removeNamePhrases(name, [
+        ...(EQUIPMENT_NAME_PHRASES[tab] ?? []),
+        ...INSTRUMENT_NAME_PHRASES,
+      ]);
+    }
+
+    return { item, name: cleanCompactName(name) };
+  });
+
+  const candidateCounts = new Map<string, number>();
+  for (const candidate of candidates) {
+    const key = compactNameKey(candidate.name);
+    candidateCounts.set(key, (candidateCounts.get(key) ?? 0) + 1);
+  }
+
+  const names = new Map<string, string>();
+  const usedNames = new Set<string>();
+  for (const [index, candidate] of candidates.entries()) {
+    let name = candidate.name || candidate.item.brand.trim() || `Item ${index + 1}`;
+    const key = compactNameKey(name);
+    if ((candidateCounts.get(key) ?? 0) > 1) {
+      const brand = cleanCompactName(candidate.item.brand);
+      name = brand ? `${brand} ${name}` : `${name} ${index + 1}`;
+    }
+
+    const baseName = name;
+    let suffix = 2;
+    while (usedNames.has(compactNameKey(name))) {
+      name = `${baseName} ${suffix}`;
+      suffix += 1;
+    }
+    usedNames.add(compactNameKey(name));
+    names.set(candidate.item.id, name);
+  }
+  return names;
+}
+
+function removeNamePhrasesAtEnd(value: string, phrases: ReadonlyArray<string>): string {
+  let result = value;
+  const orderedPhrases = [...phrases].sort((a, b) => b.length - a.length);
+  for (const phrase of orderedPhrases) {
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    result = result.replace(new RegExp(`(?:^|\\s)${escaped}\\s*$`, 'i'), ' ');
+  }
+  return result;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function matchesPricePreset(item: SoundChartItem, key: PricePresetKey): boolean {
-  if (key === 'all') return true;
-  if (key === 'under150') return item.priceMin <= 150;
-  if (key === '150to400') return item.priceMax >= 150 && item.priceMin <= 400;
-  if (key === '400to800') return item.priceMax >= 400 && item.priceMin <= 800;
-  return item.priceMax > 800;
+function matchesPricePreset(
+  item: SoundChartItem,
+  preset: SoundChartPricePreset,
+): boolean {
+  if (preset.key === 'all') return true;
+  if (preset.min !== undefined && item.priceMax < preset.min) return false;
+  if (preset.max !== undefined && item.priceMin > preset.max) return false;
+  return true;
 }
 
 function getSaveKey(item: SoundChartItem): string {
@@ -510,7 +717,7 @@ function climateBadgeClasses(stability: SoundChartItem['climateStability']): str
 /* -------------------------------------------------------------------------- */
 
 function subscribeUserRatings(callback: () => void): () => void {
-  if (typeof window === 'undefined') return () => {};
+  if (typeof window === 'undefined') return () => { };
   const handleStorage = (event: StorageEvent) => {
     if (event.key === null || event.key === USER_RATINGS_STORAGE_KEY) {
       callback();
@@ -554,24 +761,6 @@ function parseRatingsMap(raw: string): Record<string, number> {
   }
 }
 
-function writeUserRating(itemId: string, score: number | null): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const current = parseRatingsMap(
-      window.localStorage.getItem(USER_RATINGS_STORAGE_KEY) ?? EMPTY_RATINGS_RAW,
-    );
-    if (score === null) {
-      delete current[itemId];
-    } else {
-      current[itemId] = clamp(Math.round(score), 0, 10);
-    }
-    window.localStorage.setItem(USER_RATINGS_STORAGE_KEY, JSON.stringify(current));
-    window.dispatchEvent(new CustomEvent(USER_RATINGS_EVENT));
-  } catch {
-    // Storage unavailable (private mode or restricted quota)
-  }
-}
-
 function useUserMusicRatings() {
   const raw = useSyncExternalStore(
     subscribeUserRatings,
@@ -580,11 +769,128 @@ function useUserMusicRatings() {
   );
   const ratings = useMemo(() => parseRatingsMap(raw), [raw]);
 
-  const setRating = useCallback((itemId: string, score: number | null) => {
-    writeUserRating(itemId, score);
-  }, []);
+  return ratings;
+}
 
-  return { ratings, setRating };
+function subscribeUserReviews(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => { };
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === USER_REVIEWS_STORAGE_KEY) {
+      callback();
+    }
+  };
+  const handleCustom = () => callback();
+  window.addEventListener('storage', handleStorage);
+  window.addEventListener(USER_REVIEWS_EVENT, handleCustom);
+  return () => {
+    window.removeEventListener('storage', handleStorage);
+    window.removeEventListener(USER_REVIEWS_EVENT, handleCustom);
+  };
+}
+
+function getUserReviewsSnapshot(): string {
+  if (typeof window === 'undefined') return EMPTY_REVIEWS_RAW;
+  try {
+    return window.localStorage.getItem(USER_REVIEWS_STORAGE_KEY) ?? EMPTY_REVIEWS_RAW;
+  } catch {
+    return EMPTY_REVIEWS_RAW;
+  }
+}
+
+function getUserReviewsServerSnapshot(): string {
+  return EMPTY_REVIEWS_RAW;
+}
+
+function parseUserReviews(raw: string): Record<string, UserMusicReview> {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const result: Record<string, UserMusicReview> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+      const source = value as Record<string, unknown>;
+      const review: UserMusicReview = {
+        updatedAt: typeof source.updatedAt === 'string' ? source.updatedAt : '',
+      };
+      if (typeof source.score === 'number' && source.score >= 0 && source.score <= 10) {
+        review.score = Math.round(source.score);
+      }
+      if (source.xPosition === 'left' || source.xPosition === 'correct' || source.xPosition === 'right') {
+        review.xPosition = source.xPosition;
+      }
+      if (source.yPosition === 'lower' || source.yPosition === 'correct' || source.yPosition === 'higher') {
+        review.yPosition = source.yPosition;
+      }
+      if (typeof source.projection === 'number' && source.projection >= 1 && source.projection <= 5) {
+        review.projection = Math.round(source.projection);
+      }
+      if (typeof source.durability === 'number' && source.durability >= 1 && source.durability <= 5) {
+        review.durability = Math.round(source.durability);
+      }
+      if (typeof source.valueForMoney === 'number' && source.valueForMoney >= 1 && source.valueForMoney <= 5) {
+        review.valueForMoney = Math.round(source.valueForMoney);
+      }
+      if (typeof source.comment === 'string') {
+        review.comment = source.comment.slice(0, 2000);
+      }
+      result[key] = review;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function useUserMusicReviews() {
+  const raw = useSyncExternalStore(
+    subscribeUserReviews,
+    getUserReviewsSnapshot,
+    getUserReviewsServerSnapshot,
+  );
+  return useMemo(() => parseUserReviews(raw), [raw]);
+}
+
+function writeUserMusicReview(itemId: string, draft: UserMusicReviewDraft): boolean {
+  if (typeof window === 'undefined') return false;
+
+  const review: UserMusicReview = { updatedAt: new Date().toISOString() };
+  if (draft.score !== null) review.score = clamp(Math.round(draft.score), 0, 10);
+  if (draft.xPosition) review.xPosition = draft.xPosition;
+  if (draft.yPosition) review.yPosition = draft.yPosition;
+  if (draft.projection !== null) review.projection = clamp(Math.round(draft.projection), 1, 5);
+  if (draft.durability !== null) review.durability = clamp(Math.round(draft.durability), 1, 5);
+  if (draft.valueForMoney !== null) review.valueForMoney = clamp(Math.round(draft.valueForMoney), 1, 5);
+  const comment = draft.comment.trim().slice(0, 2000);
+  if (comment) review.comment = comment;
+
+  try {
+    const reviews = parseUserReviews(
+      window.localStorage.getItem(USER_REVIEWS_STORAGE_KEY) ?? EMPTY_REVIEWS_RAW,
+    );
+    reviews[itemId] = review;
+    window.localStorage.setItem(USER_REVIEWS_STORAGE_KEY, JSON.stringify(reviews));
+
+    const ratings = parseRatingsMap(
+      window.localStorage.getItem(USER_RATINGS_STORAGE_KEY) ?? EMPTY_RATINGS_RAW,
+    );
+    if (review.score === undefined) {
+      delete ratings[itemId];
+    } else {
+      ratings[itemId] = review.score;
+    }
+    window.localStorage.setItem(USER_RATINGS_STORAGE_KEY, JSON.stringify(ratings));
+    window.dispatchEvent(new CustomEvent(USER_REVIEWS_EVENT));
+    window.dispatchEvent(new CustomEvent(USER_RATINGS_EVENT));
+    return true;
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.name === 'SecurityError' || error.name === 'QuotaExceededError')
+    ) {
+      return false;
+    }
+    throw error;
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -883,6 +1189,7 @@ function ProductTileArt({
   onImageError: (itemId: string) => void;
 }) {
   const accent = resolveAccentColor(item);
+  const categoryColor = resolveCategoryStyle(item).color;
   const shape = resolveVisualShape(item);
   const shortCode = item.shortCode?.trim() || deriveShortCode(item.name);
   const hasImage = Boolean(item.imageUrl && item.imageUrl.trim() !== '') && !imageFailed;
@@ -890,9 +1197,10 @@ function ProductTileArt({
   if (hasImage && item.imageUrl) {
     return (
       <span
-        className="flex h-full w-full items-center justify-center overflow-hidden rounded-md bg-white p-0.5"
+        className="flex h-full w-full items-center justify-center overflow-hidden rounded-md border-[3px] bg-white p-0"
         style={{
-          boxShadow: `inset 0 0 0 1.5px ${accent}`,
+          borderColor: categoryColor,
+          boxShadow: '0 0 0 1px var(--background)',
         }}
       >
         <img
@@ -907,11 +1215,21 @@ function ProductTileArt({
     );
   }
 
-  return <ProductShapeSvg shape={shape} accent={accent} shortCode={shortCode} />;
+  return (
+    <span
+      className="flex h-full w-full items-center justify-center overflow-hidden rounded-md border-[3px] bg-background p-0"
+      style={{
+        borderColor: categoryColor,
+        boxShadow: '0 0 0 1px var(--background)',
+      }}
+    >
+      <ProductShapeSvg shape={shape} accent={accent} shortCode={shortCode} />
+    </span>
+  );
 }
 
 /* -------------------------------------------------------------------------- */
-/* Deterministic Repulsion-Relaxed Tile Layout (<= 16.7% max overlap)         */
+/* Deterministic AABB Separation Layout (0% tile overlap, neat clusters)      */
 /* -------------------------------------------------------------------------- */
 
 type PositionedChartItem = {
@@ -928,24 +1246,41 @@ function layoutChartTiles(items: ReadonlyArray<SoundChartItem>): PositionedChart
   const maxX = CANVAS_W - CANVAS_PAD;
   const minY = CANVAS_PAD;
   const maxY = CANVAS_H - CANVAS_PAD;
+  const midX = CANVAS_W / 2;
+  const midY = CANVAS_H / 2;
   const spanX = maxX - minX;
   const spanY = maxY - minY;
+
+  const hasChartLabels = sorted.some(
+    (item) => item.tab === 'tipos-instrumento' && Boolean(item.chartLabel),
+  );
+  const minSepX = MIN_AXIS_SEP_X + (hasChartLabels ? 36 : 0);
+  const minSepY = MIN_AXIS_SEP_Y + (hasChartLabels ? 26 : 0);
 
   const nodes = sorted.map((item) => {
     const targetX = clamp(minX + (item.x / 100) * spanX, minX, maxX);
     const targetY = clamp(minY + ((100 - item.y) / 100) * spanY, minY, maxY);
+    const qLeft = item.x < 50;
+    const qTop = item.y >= 50;
     return {
       item,
       x: targetX,
       y: targetY,
       targetX,
       targetY,
+      qMinX: qLeft ? minX : midX + TILE_SIZE * 0.65,
+      qMaxX: qLeft ? midX - TILE_SIZE * 0.65 : maxX,
+      qMinY: qTop ? minY : midY + TILE_SIZE * 0.65,
+      qMaxY: qTop ? midY - TILE_SIZE * 0.65 : maxY,
     };
   });
 
-  const maxPasses = 80;
+  // Main AABB separation passes with decaying attraction + quadrant preservation
+  const maxPasses = 140;
   for (let pass = 0; pass < maxPasses; pass += 1) {
     let moved = false;
+    const attract = 0.06 * (1 - pass / (maxPasses * 1.15));
+    const keepQuadrant = pass < 100;
 
     for (let i = 0; i < nodes.length; i += 1) {
       const a = nodes[i];
@@ -953,24 +1288,29 @@ function layoutChartTiles(items: ReadonlyArray<SoundChartItem>): PositionedChart
         const b = nodes[j];
         const dx = b.x - a.x;
         const dy = b.y - a.y;
-        const dist = Math.hypot(dx, dy);
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
 
-        if (dist < MIN_CENTER_DIST) {
-          let nx: number;
-          let ny: number;
-          if (dist < 0.001) {
+        if (absX < minSepX && absY < minSepY) {
+          const overlapX = minSepX - absX;
+          const overlapY = minSepY - absY;
+          if (absX < 0.01 && absY < 0.01) {
             const angle = ((i * 137.508 + j * 47.1) % 360) * (Math.PI / 180);
-            nx = Math.cos(angle);
-            ny = Math.sin(angle);
+            a.x -= Math.cos(angle) * minSepX * 0.52;
+            a.y -= Math.sin(angle) * minSepY * 0.52;
+            b.x += Math.cos(angle) * minSepX * 0.52;
+            b.y += Math.sin(angle) * minSepY * 0.52;
+          } else if (overlapX <= overlapY) {
+            const dir = dx >= 0 ? 1 : -1;
+            const push = overlapX * 0.52;
+            a.x -= dir * push;
+            b.x += dir * push;
           } else {
-            nx = dx / dist;
-            ny = dy / dist;
+            const dir = dy >= 0 ? 1 : -1;
+            const push = overlapY * 0.52;
+            a.y -= dir * push;
+            b.y += dir * push;
           }
-          const push = (MIN_CENTER_DIST - dist) * 0.52;
-          a.x -= nx * push;
-          a.y -= ny * push;
-          b.x += nx * push;
-          b.y += ny * push;
           moved = true;
         }
       }
@@ -978,22 +1318,29 @@ function layoutChartTiles(items: ReadonlyArray<SoundChartItem>): PositionedChart
 
     for (let i = 0; i < nodes.length; i += 1) {
       const n = nodes[i];
-      const pullX = (n.targetX - n.x) * 0.08;
-      const pullY = (n.targetY - n.y) * 0.08;
-      if (Math.abs(pullX) > 0.05 || Math.abs(pullY) > 0.05) {
-        n.x += pullX;
-        n.y += pullY;
-        moved = true;
+      if (attract > 0.002) {
+        const pullX = (n.targetX - n.x) * attract;
+        const pullY = (n.targetY - n.y) * attract;
+        if (Math.abs(pullX) > 0.05 || Math.abs(pullY) > 0.05) {
+          n.x += pullX;
+          n.y += pullY;
+          moved = true;
+        }
       }
-      n.x = clamp(n.x, minX, maxX);
-      n.y = clamp(n.y, minY, maxY);
+      if (keepQuadrant) {
+        n.x = clamp(n.x, n.qMinX, n.qMaxX);
+        n.y = clamp(n.y, n.qMinY, n.qMaxY);
+      } else {
+        n.x = clamp(n.x, minX, maxX);
+        n.y = clamp(n.y, minY, maxY);
+      }
     }
 
-    if (!moved) break;
+    if (!moved && pass > 40) break;
   }
 
-  // Final pure repulsion pass so gentle attraction never leaves center distance < MIN_CENTER_DIST
-  for (let pass = 0; pass < 16; pass += 1) {
+  // Final strict pure-AABB sweep (zero attraction) guaranteeing no stacked tiles
+  for (let pass = 0; pass < 80; pass += 1) {
     let adjusted = false;
     for (let i = 0; i < nodes.length; i += 1) {
       const a = nodes[i];
@@ -1001,23 +1348,22 @@ function layoutChartTiles(items: ReadonlyArray<SoundChartItem>): PositionedChart
         const b = nodes[j];
         const dx = b.x - a.x;
         const dy = b.y - a.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < MIN_CENTER_DIST) {
-          let nx: number;
-          let ny: number;
-          if (dist < 0.001) {
-            const angle = ((i * 137.508 + j * 47.1) % 360) * (Math.PI / 180);
-            nx = Math.cos(angle);
-            ny = Math.sin(angle);
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        if (absX < minSepX && absY < minSepY) {
+          const overlapX = minSepX - absX;
+          const overlapY = minSepY - absY;
+          if (overlapX <= overlapY) {
+            const dir = dx >= 0 ? 1 : -1;
+            const push = overlapX * 0.52;
+            a.x = clamp(a.x - dir * push, minX, maxX);
+            b.x = clamp(b.x + dir * push, minX, maxX);
           } else {
-            nx = dx / dist;
-            ny = dy / dist;
+            const dir = dy >= 0 ? 1 : -1;
+            const push = overlapY * 0.52;
+            a.y = clamp(a.y - dir * push, minY, maxY);
+            b.y = clamp(b.y + dir * push, minY, maxY);
           }
-          const push = (MIN_CENTER_DIST - dist) * 0.52;
-          a.x = clamp(a.x - nx * push, minX, maxX);
-          a.y = clamp(a.y - ny * push, minY, maxY);
-          b.x = clamp(b.x + nx * push, minX, maxX);
-          b.y = clamp(b.y + ny * push, minY, maxY);
           adjusted = true;
         }
       }
@@ -1032,70 +1378,6 @@ function layoutChartTiles(items: ReadonlyArray<SoundChartItem>): PositionedChart
     categoryLabel: resolveCategoryStyle(n.item).label,
     accent: resolveAccentColor(n.item),
   }));
-}
-
-/* -------------------------------------------------------------------------- */
-/* Compact 0-10 Rating Control                                                */
-/* -------------------------------------------------------------------------- */
-
-function RatingControl({
-  itemId,
-  value,
-  onChange,
-}: {
-  itemId: string;
-  value: number | undefined;
-  onChange: (id: string, score: number | null) => void;
-}) {
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider opacity-80">
-          <Star className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
-          Sua avaliação (0–10)
-        </span>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-neon tabular-nums">
-            {value !== undefined ? `Nota ${value}/10` : 'Sem nota ainda'}
-          </span>
-          {value !== undefined && (
-            <button
-              type="button"
-              onClick={() => onChange(itemId, null)}
-              className="text-[11px] font-semibold opacity-70 underline hover:opacity-100 hover:text-neon cursor-pointer"
-            >
-              Limpar
-            </button>
-          )}
-        </div>
-      </div>
-      <div
-        role="radiogroup"
-        aria-label="Avaliar este item de 0 a 10"
-        className="flex flex-wrap gap-1"
-      >
-        {Array.from({ length: 11 }, (_, score) => {
-          const isSelected = value === score;
-          return (
-            <button
-              key={score}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              onClick={() => onChange(itemId, isSelected ? null : score)}
-              className={`h-8 min-w-[2rem] rounded-md border text-xs font-bold tabular-nums transition-colors cursor-pointer ${
-                isSelected
-                  ? 'border-neon bg-neon text-white dark:text-slate-950'
-                  : 'border-border bg-background text-foreground/85 hover:border-neon hover:text-neon'
-              }`}
-            >
-              {score}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1127,8 +1409,10 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     worldMidY: number;
   } | null>(null);
   const suppressClickRef = useRef(false);
+  const reviewDialogRef = useRef<HTMLDivElement | null>(null);
   const { isSaved, toggleSaved } = useSavedStrings();
-  const { ratings, setRating } = useUserMusicRatings();
+  const ratings = useUserMusicRatings();
+  const reviews = useUserMusicReviews();
 
   const allItems = useMemo<SoundChartItem[]>(() => {
     const parsedViolins = parseViolinCatalogToChartItems(violinStrings).map((item) => {
@@ -1160,30 +1444,9 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
       ...CHINREST_CHART_ITEMS,
       ...BOW_CHART_ITEMS,
       ...CASE_CHART_ITEMS,
-      ...VIOLIN_TYPE_CHART_ITEMS,
-      ...BASS_EQUIPMENT_CHART_ITEMS,
+      ...INSTRUMENT_TYPE_CHART_ITEMS,
     ];
   }, [violinStrings]);
-
-  const tabCounts = useMemo<Record<MusicEquipmentTab, number>>(() => {
-    const counts: Record<MusicEquipmentTab, number> = {
-      cordas: 0,
-      breus: 0,
-      cavaletes: 0,
-      espaleiras: 0,
-      queixeiras: 0,
-      arcos: 0,
-      estojos: 0,
-      'tipos-violino': 0,
-      'contrabaixo-equipamentos': 0,
-    };
-    for (const item of allItems) {
-      if (item.tab in counts) {
-        counts[item.tab] += 1;
-      }
-    }
-    return counts;
-  }, [allItems]);
 
   const getAvailableSubtabs = useCallback(
     (tab: MusicEquipmentTab): InstrumentFilter[] => {
@@ -1204,24 +1467,35 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     [allItems],
   );
 
-  // Initialize from URL query parameters (?tab=...&instrument=...)
+  const { instrument: globalInstrument, meta: globalInstrumentMeta } =
+    useSelectedMusicInstrument();
+  const urlTabParam = searchParams.get('tab');
+  const urlInstrumentParam = searchParams.get('instrument');
+
+  // Initialize from URL query parameters (?tab=...&instrument=...), falling back to global instrument
   const initialSelection = useMemo<{ tab: MusicEquipmentTab; instrument: InstrumentFilter }>(() => {
-    const urlTab = parseTabParam(searchParams.get('tab')) ?? 'cordas';
+    const urlTab = parseTabParam(urlTabParam) ?? 'cordas';
     const validSubtabs = getAvailableSubtabs(urlTab);
-    const urlInstrument = parseInstrumentParam(searchParams.get('instrument'));
+    const urlInstrument = parseInstrumentParam(urlInstrumentParam);
     if (urlInstrument && validSubtabs.includes(urlInstrument)) {
       return { tab: urlTab, instrument: urlInstrument };
+    }
+    if (validSubtabs.includes(globalInstrumentMeta.soundChartKey)) {
+      return { tab: urlTab, instrument: globalInstrumentMeta.soundChartKey };
     }
     return {
       tab: urlTab,
       instrument: validSubtabs[0] ?? 'violino',
     };
-  }, [searchParams, getAvailableSubtabs]);
+  }, [urlTabParam, urlInstrumentParam, getAvailableSubtabs, globalInstrumentMeta.soundChartKey]);
 
   const [activeTab, setActiveTab] = useState<MusicEquipmentTab>(initialSelection.tab);
   const [activeInstrument, setActiveInstrument] = useState<InstrumentFilter>(
     initialSelection.instrument,
   );
+  const lastAppliedGlobalRef = useRef(globalInstrument);
+  const lastSeenUrlRef = useRef(`${urlTabParam ?? ''}|${urlInstrumentParam ?? ''}`);
+  const lastAppliedUrlRef = useRef(`${urlTabParam ?? ''}|${urlInstrumentParam ?? ''}`);
 
   // Collapsed by default: 100% focus on the 2D visual chart
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -1232,16 +1506,116 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
   const [priceRange, setPriceRange] = useState<[number, number] | null>(null);
   const [selectedMaterial, setSelectedMaterial] = useState<string>('todos');
   const [selectedLevel, setSelectedLevel] = useState<LevelFilter>('todos');
-  const [selectedQuality, setSelectedQuality] = useState<string>('todos');
+  const [minimumScore, setMinimumScore] = useState<number | null>(null);
   const [selectedBrand, setSelectedBrand] = useState<string>('todos');
   const [onlyHighClimate, setOnlyHighClimate] = useState(false);
   const [onlySaved, setOnlySaved] = useState(false);
 
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [purchaseOpenId, setPurchaseOpenId] = useState<string | null>(null);
+  const [reviewItemId, setReviewItemId] = useState<string | null>(null);
+  const [reviewDraft, setReviewDraft] = useState<UserMusicReviewDraft>(
+    EMPTY_USER_MUSIC_REVIEW_DRAFT,
+  );
+  const [reviewError, setReviewError] = useState<string | null>(null);
+
+  const tabCounts = useMemo<Record<MusicEquipmentTab, number>>(() => {
+    const counts: Record<MusicEquipmentTab, number> = {
+      cordas: 0,
+      breus: 0,
+      cavaletes: 0,
+      espaleiras: 0,
+      queixeiras: 0,
+      arcos: 0,
+      estojos: 0,
+      'tipos-instrumento': 0,
+    };
+    for (const item of allItems) {
+      if (!(item.tab in counts)) continue;
+      if (
+        activeInstrument === 'todos' ||
+        item.instrument === activeInstrument ||
+        item.instruments.includes(activeInstrument)
+      ) {
+        counts[item.tab] += 1;
+      }
+    }
+    return counts;
+  }, [allItems, activeInstrument]);
+
+  // Sync when header links navigate inside /guia-de-cordas (?tab=...&instrument=...)
+  useEffect(() => {
+    const signature = `${urlTabParam ?? ''}|${urlInstrumentParam ?? ''}`;
+    if (signature === lastSeenUrlRef.current) return;
+    lastSeenUrlRef.current = signature;
+    if (signature === lastAppliedUrlRef.current) return;
+    lastAppliedUrlRef.current = signature;
+
+    const nextTab = parseTabParam(urlTabParam) ?? 'cordas';
+    const validSubtabs = getAvailableSubtabs(nextTab);
+    const parsedUrlInst = parseInstrumentParam(urlInstrumentParam);
+    const normalizedGlobal = normalizeMusicInstrument(urlInstrumentParam);
+    if (normalizedGlobal) {
+      setSelectedMusicInstrument(normalizedGlobal);
+      lastAppliedGlobalRef.current = normalizedGlobal;
+    }
+
+    const nextInstrument =
+      parsedUrlInst && validSubtabs.includes(parsedUrlInst)
+        ? parsedUrlInst
+        : validSubtabs.includes(globalInstrumentMeta.soundChartKey)
+          ? globalInstrumentMeta.soundChartKey
+          : (validSubtabs[0] ?? 'violino');
+
+    const rafId = window.requestAnimationFrame(() => {
+      setActiveTab(nextTab);
+      setActiveInstrument(nextInstrument);
+      setHoveredItemId(null);
+      setSelectedItemId(null);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [urlTabParam, urlInstrumentParam, getAvailableSubtabs, globalInstrumentMeta.soundChartKey]);
+
+  // Sync when user changes instrument directly from the global header
+  useEffect(() => {
+    if (globalInstrument === lastAppliedGlobalRef.current) return;
+    lastAppliedGlobalRef.current = globalInstrument;
+    const validSubtabs = getAvailableSubtabs(activeTab);
+    const mapped = getMusicInstrumentMeta(globalInstrument).soundChartKey;
+    if (!validSubtabs.includes(mapped) || activeInstrument === mapped) return;
+
+    const rafId = window.requestAnimationFrame(() => {
+      setActiveInstrument(mapped);
+      setHoveredItemId(null);
+      setSelectedItemId(null);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [globalInstrument, activeTab, activeInstrument, getAvailableSubtabs]);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenSheetOpen, setFullscreenSheetOpen] = useState(true);
-  const [zoom, setZoom] = useState(1);
+  const [legendPanelOpen, setLegendPanelOpen] = useState(false);
+  const [showNameBadge, setShowNameBadge] = useState(true);
+  const [showPriceBadge, setShowPriceBadge] = useState(false);
+  const [showLevelBadge, setShowLevelBadge] = useState(false);
+  const [showScoreBadge, setShowScoreBadge] = useState(false);
+  const activeBadgeCount =
+    (showNameBadge ? 1 : 0) +
+    (showPriceBadge ? 1 : 0) +
+    (showLevelBadge ? 1 : 0) +
+    (showScoreBadge ? 1 : 0);
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+    const frameId = window.requestAnimationFrame(() => {
+      if (desktopQuery.matches) setLegendPanelOpen(true);
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, []);
+
+  const [zoom, setZoom] = useState(0.72);
+  const [fitZoom, setFitZoom] = useState(0.72);
+  const fitZoomRef = useRef(0.72);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareExpanded, setCompareExpanded] = useState(false);
@@ -1249,10 +1623,36 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
   const [failedImageIds, setFailedImageIds] = useState<ReadonlySet<string>>(() => new Set());
 
   const applyView = useCallback((nextZoom: number, nextPanX: number, nextPanY: number) => {
-    const clampedZoom = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
-    viewStateRef.current = { zoom: clampedZoom, panX: nextPanX, panY: nextPanY };
+    const effectiveMinZoom = Math.max(MIN_ZOOM, Math.min(fitZoomRef.current, 1));
+    const clampedZoom = clamp(nextZoom, effectiveMinZoom, MAX_ZOOM);
+
+    let clampedPanX = nextPanX;
+    let clampedPanY = nextPanY;
+    const el = viewportRef.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const scaledW = CANVAS_W * clampedZoom;
+        const scaledH = CANVAS_H * clampedZoom;
+        const edgeMargin = 24;
+
+        if (scaledW <= rect.width - edgeMargin * 2) {
+          clampedPanX = (rect.width - scaledW) / 2;
+        } else {
+          clampedPanX = clamp(nextPanX, rect.width - scaledW - edgeMargin, edgeMargin);
+        }
+
+        if (scaledH <= rect.height - edgeMargin * 2) {
+          clampedPanY = (rect.height - scaledH) / 2;
+        } else {
+          clampedPanY = clamp(nextPanY, rect.height - scaledH - edgeMargin, edgeMargin);
+        }
+      }
+    }
+
+    viewStateRef.current = { zoom: clampedZoom, panX: clampedPanX, panY: clampedPanY };
     setZoom(clampedZoom);
-    setPan({ x: nextPanX, y: nextPanY });
+    setPan({ x: clampedPanX, y: clampedPanY });
   }, []);
 
   const centerCanvas = useCallback(
@@ -1261,8 +1661,15 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
       if (!el) return;
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const defaultZoom = rect.width < 640 ? 0.85 : rect.width < 1024 ? 0.92 : 1.0;
-      const nextZoom = clamp(customZoom ?? defaultZoom, MIN_ZOOM, MAX_ZOOM);
+      const computedFit = clamp(
+        Math.min((rect.width - 16) / CANVAS_W, (rect.height - 16) / CANVAS_H),
+        MIN_ZOOM,
+        1.15,
+      );
+      fitZoomRef.current = computedFit;
+      setFitZoom(computedFit);
+      const defaultZoom = rect.width < 768 ? Math.max(computedFit, 0.42) : computedFit;
+      const nextZoom = clamp(customZoom ?? defaultZoom, Math.max(MIN_ZOOM, Math.min(computedFit, 1)), MAX_ZOOM);
       const nextPanX = (rect.width - CANVAS_W * nextZoom) / 2;
       const nextPanY = (rect.height - CANVAS_H * nextZoom) / 2;
       applyView(nextZoom, nextPanX, nextPanY);
@@ -1272,7 +1679,8 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
 
   const zoomAtViewportPoint = useCallback(
     (targetZoom: number, vx: number, vy: number) => {
-      const nextZoom = clamp(targetZoom, MIN_ZOOM, MAX_ZOOM);
+      const effectiveMinZoom = Math.max(MIN_ZOOM, Math.min(fitZoomRef.current, 1));
+      const nextZoom = clamp(targetZoom, effectiveMinZoom, MAX_ZOOM);
       const curr = viewStateRef.current;
       const worldX = (vx - curr.panX) / curr.zoom;
       const worldY = (vy - curr.panY) / curr.zoom;
@@ -1291,12 +1699,43 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     [zoomAtViewportPoint],
   );
 
+  const panBy = useCallback((deltaX: number, deltaY: number) => {
+    const current = viewStateRef.current;
+    applyView(current.zoom, current.panX + deltaX, current.panY + deltaY);
+  }, [applyView]);
+
   useEffect(() => {
-    const rafId = window.requestAnimationFrame(() => {
-      centerCanvas();
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        centerCanvas();
+      });
     });
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
   }, [centerCanvas, activeTab, activeInstrument, isFullscreen]);
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let lastW = 0;
+    let lastH = 0;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const w = Math.round(entry.contentRect.width);
+      const h = Math.round(entry.contentRect.height);
+      if (Math.abs(w - lastW) > 4 || Math.abs(h - lastH) > 4) {
+        lastW = w;
+        lastH = h;
+        centerCanvas();
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [centerCanvas, isFullscreen]);
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -1323,9 +1762,29 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     const el = viewportRef.current;
     if (!el) return;
     const handleWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
       const rect = el.getBoundingClientRect();
+      event.preventDefault();
+      if (!event.ctrlKey && !event.metaKey) {
+        const current = viewStateRef.current;
+        const scaledW = CANVAS_W * current.zoom;
+        const scaledH = CANVAS_H * current.zoom;
+        const canPanX = scaledW > rect.width - 48;
+        const canPanY = scaledH > rect.height - 48;
+
+        if (event.shiftKey) {
+          if (!canPanX) return;
+          const horizontalDelta = event.deltaX !== 0 ? event.deltaX : event.deltaY;
+          applyView(current.zoom, current.panX - horizontalDelta, current.panY);
+        } else {
+          if (!canPanX && !canPanY) return;
+          applyView(
+            current.zoom,
+            current.panX - event.deltaX,
+            current.panY - event.deltaY,
+          );
+        }
+        return;
+      }
       const vx = event.clientX - rect.left;
       const vy = event.clientY - rect.top;
       const factor = event.deltaY < 0 ? 1.1 : 0.9;
@@ -1335,7 +1794,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     return () => {
       el.removeEventListener('wheel', handleWheel);
     };
-  }, [zoomAtViewportPoint]);
+  }, [applyView, isFullscreen, zoomAtViewportPoint]);
 
   const handleViewportPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -1389,7 +1848,8 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
         const midX = (p1.x + p2.x) / 2 - rect.left;
         const midY = (p1.y + p2.y) / 2 - rect.top;
         const pinch = pinchStateRef.current;
-        const nextZoom = clamp(pinch.startZoom * (dist / pinch.startDist), MIN_ZOOM, MAX_ZOOM);
+        const effectiveMinZoom = Math.max(MIN_ZOOM, Math.min(fitZoomRef.current, 1));
+        const nextZoom = clamp(pinch.startZoom * (dist / pinch.startDist), effectiveMinZoom, MAX_ZOOM);
         applyView(nextZoom, midX - pinch.worldMidX * nextZoom, midY - pinch.worldMidY * nextZoom);
         suppressClickRef.current = true;
         return;
@@ -1487,12 +1947,23 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
 
   // Items matching active equipment tab + instrument sub-tab
   const scopedItems = useMemo(() => {
-    return allItems.filter((item) => {
-      if (item.tab !== activeTab) return false;
-      if (activeInstrument === 'todos') return true;
-      return item.instrument === activeInstrument || item.instruments.includes(activeInstrument);
-    });
+    return allItems
+      .filter((item) => {
+        if (item.tab !== activeTab) return false;
+        if (activeInstrument === 'todos') return true;
+        return item.instrument === activeInstrument || item.instruments.includes(activeInstrument);
+      })
+      .map((item) => {
+        const [priceMin, priceMax] = resolveItemPriceRange(item, activeInstrument);
+        return { ...item, priceMin, priceMax };
+      });
   }, [allItems, activeTab, activeInstrument]);
+
+  function getStoreLinksForItem(item: SoundChartItem): MusicStoreLink[] {
+    return item.tab === 'tipos-instrumento'
+      ? buildInstrumentTypeStoreLinks(item, activeInstrument)
+      : item.stores;
+  }
 
   const maxCatalogPrice = useMemo(() => {
     let highest = 200;
@@ -1542,16 +2013,6 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     return order.filter((level) => present.has(level));
   }, [scopedItems]);
 
-  const availableQualities = useMemo(() => {
-    const set = new Set<string>();
-    for (const item of scopedItems) {
-      if (item.qualityGrade && item.qualityGrade.trim() !== '') {
-        set.add(item.qualityGrade.trim());
-      }
-    }
-    return [...set].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  }, [scopedItems]);
-
   const availableBrands = useMemo(() => {
     const set = new Set<string>();
     for (const item of scopedItems) {
@@ -1561,10 +2022,12 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
   }, [scopedItems]);
 
   const availablePricePresets = useMemo(() => {
-    return PRICE_PRESETS.filter(
-      (preset) => preset.key === 'all' || scopedItems.some((item) => matchesPricePreset(item, preset.key)),
-    );
+    return buildDynamicPricePresets(scopedItems);
   }, [scopedItems]);
+  const selectedPricePreset =
+    availablePricePresets.find((preset) => preset.key === pricePreset) ??
+    availablePricePresets[0];
+  const selectedPricePresetKey = selectedPricePreset?.key ?? 'all';
 
   const climateFilterCounts = useMemo(() => {
     let high = 0;
@@ -1589,9 +2052,8 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
 
     return scopedItems.filter((item) => {
       if (normalizedQuery) {
-        const haystack = `${item.name} ${item.brand} ${item.coreOrMaterial} ${
-          item.soundColorLabel ?? ''
-        } ${item.qualityGrade ?? ''} ${item.summary}`.toLowerCase();
+        const haystack = `${item.name} ${item.brand} ${item.coreOrMaterial} ${item.soundColorLabel ?? ''
+          } ${item.qualityGrade ?? ''} ${item.summary}`.toLowerCase();
         if (!haystack.includes(normalizedQuery)) return false;
       }
 
@@ -1603,7 +2065,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
         return false;
       }
 
-      if (selectedQuality !== 'todos' && (item.qualityGrade ?? '').trim() !== selectedQuality) {
+      if (minimumScore !== null && (item.communityScore ?? 0) < minimumScore) {
         return false;
       }
 
@@ -1619,7 +2081,11 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
         return false;
       }
 
-      if (pricePreset !== 'all' && !matchesPricePreset(item, pricePreset)) {
+      if (
+        selectedPricePreset &&
+        selectedPricePresetKey !== 'all' &&
+        !matchesPricePreset(item, selectedPricePreset)
+      ) {
         return false;
       }
 
@@ -1636,11 +2102,12 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     searchQuery,
     selectedMaterial,
     selectedLevel,
-    selectedQuality,
+    minimumScore,
     selectedBrand,
     onlyHighClimate,
     onlySaved,
-    pricePreset,
+    selectedPricePreset,
+    selectedPricePresetKey,
     isPriceRangeActive,
     effectivePriceRange,
     isSaved,
@@ -1649,28 +2116,36 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (searchQuery.trim() !== '') count += 1;
-    if (pricePreset !== 'all') count += 1;
+    if (selectedPricePresetKey !== 'all') count += 1;
     if (isPriceRangeActive) count += 1;
     if (selectedMaterial !== 'todos') count += 1;
     if (selectedLevel !== 'todos') count += 1;
-    if (selectedQuality !== 'todos') count += 1;
+    if (minimumScore !== null) count += 1;
     if (selectedBrand !== 'todos') count += 1;
     if (onlyHighClimate) count += 1;
     if (onlySaved) count += 1;
     return count;
   }, [
     searchQuery,
-    pricePreset,
+    selectedPricePresetKey,
     isPriceRangeActive,
     selectedMaterial,
     selectedLevel,
-    selectedQuality,
+    minimumScore,
     selectedBrand,
     onlyHighClimate,
     onlySaved,
   ]);
 
   const plottedTiles = useMemo(() => layoutChartTiles(filteredItems), [filteredItems]);
+  const compactTileNames = useMemo(
+    () =>
+      buildUniqueCompactTileNames(
+        plottedTiles.map((tile) => tile.item),
+        activeTab,
+      ),
+    [plottedTiles, activeTab],
+  );
 
   const activeLegend = useMemo<LegendCategory[]>(() => {
     const seen = new Map<string, LegendCategory>();
@@ -1688,6 +2163,11 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     return allItems.find((item) => item.id === selectedItemId) ?? null;
   }, [allItems, selectedItemId]);
 
+  const reviewItem = useMemo(() => {
+    if (!reviewItemId) return null;
+    return allItems.find((item) => item.id === reviewItemId) ?? null;
+  }, [allItems, reviewItemId]);
+
   const compareItems = useMemo(() => {
     const byId = new Map(allItems.map((item) => [item.id, item]));
     return compareIds
@@ -1698,13 +2178,88 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
   const axis = AXIS_CONFIG[activeTab];
   const activeTabMeta = EQUIPMENT_TABS.find((t) => t.key === activeTab) ?? EQUIPMENT_TABS[0];
 
+  function openReview(item: SoundChartItem) {
+    const saved = reviews[item.id];
+    setReviewDraft({
+      ...EMPTY_USER_MUSIC_REVIEW_DRAFT,
+      ...saved,
+      score: saved?.score ?? ratings[item.id] ?? null,
+      xPosition: saved?.xPosition ?? '',
+      yPosition: saved?.yPosition ?? '',
+      projection: saved?.projection ?? null,
+      durability: saved?.durability ?? null,
+      valueForMoney: saved?.valueForMoney ?? null,
+      comment: saved?.comment ?? '',
+    });
+    setReviewError(null);
+    setReviewItemId(item.id);
+  }
+
+  function saveReview() {
+    if (!reviewItemId) return;
+    try {
+      if (!writeUserMusicReview(reviewItemId, reviewDraft)) {
+        setReviewError('Não foi possível salvar. Verifique o armazenamento do navegador e tente novamente.');
+        return;
+      }
+      setReviewItemId(null);
+      setReviewError(null);
+    } catch {
+      setReviewError('Não foi possível salvar a avaliação e sincronizar a nota. Tente novamente.');
+    }
+  }
+
+  useEffect(() => {
+    if (!reviewItemId) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    document.body.style.overflow = 'hidden';
+    const focusFrame = window.requestAnimationFrame(() => {
+      reviewDialogRef.current
+        ?.querySelector<HTMLElement>('[data-review-initial-focus]')
+        ?.focus();
+    });
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setReviewItemId(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const focusable = reviewDialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]',
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocus?.focus();
+    };
+  }, [reviewItemId]);
+
   function resetFilterValues() {
     setSearchQuery('');
     setPricePreset('all');
     setPriceRange(null);
     setSelectedMaterial('todos');
     setSelectedLevel('todos');
-    setSelectedQuality('todos');
+    setMinimumScore(null);
     setSelectedBrand('todos');
     setOnlyHighClimate(false);
     setOnlySaved(false);
@@ -1712,13 +2267,19 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
 
   function handleTabChange(nextTab: MusicEquipmentTab) {
     const nextSubtabs = getAvailableSubtabs(nextTab);
-    const nextInstrument = nextSubtabs[0] ?? 'violino';
+    const nextInstrument = nextSubtabs.includes(activeInstrument)
+      ? activeInstrument
+      : nextSubtabs.includes(globalInstrumentMeta.soundChartKey)
+        ? globalInstrumentMeta.soundChartKey
+        : (nextSubtabs[0] ?? 'violino');
     setActiveTab(nextTab);
     setActiveInstrument(nextInstrument);
     resetFilterValues();
     setHoveredItemId(null);
     setSelectedItemId(null);
     syncUrlQuery(nextTab, nextInstrument);
+    lastAppliedUrlRef.current = `${nextTab}|${nextInstrument === 'todos' ? '' : serializeInstrumentParam(nextInstrument)
+      }`;
   }
 
   function handleInstrumentChange(nextInstrument: InstrumentFilter) {
@@ -1727,6 +2288,14 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     setHoveredItemId(null);
     setSelectedItemId(null);
     syncUrlQuery(activeTab, nextInstrument);
+    const normalized =
+      nextInstrument === 'todos' ? null : normalizeMusicInstrument(nextInstrument);
+    if (normalized) {
+      lastAppliedGlobalRef.current = normalized;
+      setSelectedMusicInstrument(normalized);
+    }
+    lastAppliedUrlRef.current = `${activeTab}|${nextInstrument === 'todos' ? '' : serializeInstrumentParam(nextInstrument)
+      }`;
   }
 
   function selectItem(item: SoundChartItem, scrollToPanel = true) {
@@ -1766,7 +2335,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
       aria-label="Estúdio interativo de mapas de timbre"
       className="flex flex-col gap-4 pb-24"
     >
-      {/* 9 Equipment Chart Tabs + Instrument Sub-Tabs */}
+      {/* 8 Equipment Chart Tabs + Instrument Sub-Tabs */}
       <div className="rounded-2xl border border-border bg-surface p-3 md:p-4">
         <div
           role="tablist"
@@ -1783,20 +2352,20 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleTabChange(tab.key)}
-                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                  isActive
+                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${isActive
                     ? 'border-neon bg-neon text-white dark:text-slate-950 shadow-sm'
-                    : 'border-border bg-background/70 text-foreground hover:border-neon/70'
-                }`}
+                    : count === 0
+                      ? 'border-border bg-background/50 text-foreground opacity-55 hover:opacity-100 hover:border-neon/60'
+                      : 'border-border bg-background/70 text-foreground hover:border-neon/70'
+                  }`}
               >
                 <span className="sm:hidden">{tab.shortLabel}</span>
                 <span className="hidden sm:inline">{tab.label}</span>
                 <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                    isActive
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${isActive
                       ? 'bg-white/20 text-white dark:bg-slate-950/15 dark:text-slate-950'
                       : 'bg-surface border border-border text-neon'
-                  }`}
+                    }`}
                 >
                   {count}
                 </span>
@@ -1822,11 +2391,10 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => handleInstrumentChange(instrument)}
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                      isSelected
+                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${isSelected
                         ? 'border-neon bg-neon/15 text-neon font-bold'
                         : 'border-border bg-background/60 text-foreground/80 hover:border-neon/60 hover:text-foreground'
-                    }`}
+                      }`}
                   >
                     {INSTRUMENT_LABELS[instrument]}
                   </button>
@@ -1834,6 +2402,12 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
               })}
             </div>
           </div>
+        )}
+
+        {activeTab === 'tipos-instrumento' && (
+          <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-950 dark:text-amber-200">
+            <strong>Referência de preço:</strong> faixas estimadas por instrumento; contrabaixos referem-se ao modelo acústico 3/4. Acima do nível 15 existem ainda os <strong>instrumentos históricos certificados</strong> (museu e solistas internacionais, acima de R$ 250 mil com laudo dendrocronológico).
+          </p>
         )}
       </div>
 
@@ -1882,7 +2456,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
             id="sound-chart-smart-filters"
             className="border-t border-border px-4 py-4 space-y-4"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <label className="relative flex flex-col gap-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
                   Busca rápida
@@ -1902,85 +2476,82 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                 </span>
               </label>
 
-              {availableMaterials.length > 1 && (
-                <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-                    Núcleo / Material
-                  </span>
-                  <select
-                    value={selectedMaterial}
-                    onChange={(e) => setSelectedMaterial(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-neon focus:outline-none"
-                  >
-                    <option value="todos">Todos os materiais</option>
-                    {availableMaterials.map((material) => (
-                      <option key={material} value={material}>
-                        {material}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
+                  Núcleo / Material
+                </span>
+                <select
+                  value={selectedMaterial}
+                  onChange={(e) => setSelectedMaterial(e.target.value)}
+                  disabled={availableMaterials.length <= 1}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-neon focus:outline-none disabled:opacity-60"
+                >
+                  <option value="todos">Todos os materiais</option>
+                  {availableMaterials.map((material) => (
+                    <option key={material} value={material}>
+                      {material}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-              {availableLevels.length > 1 && (
-                <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-                    Nível
-                  </span>
-                  <select
-                    value={selectedLevel}
-                    onChange={(e) => setSelectedLevel(e.target.value as LevelFilter)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-neon focus:outline-none"
-                  >
-                    <option value="todos">Todos os níveis</option>
-                    {availableLevels.map((level) => (
-                      <option key={level} value={level}>
-                        {level}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
+                  Nível
+                </span>
+                <select
+                  value={selectedLevel}
+                  onChange={(e) => setSelectedLevel(e.target.value as LevelFilter)}
+                  disabled={availableLevels.length <= 1}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-neon focus:outline-none disabled:opacity-60"
+                >
+                  <option value="todos">Todos os níveis</option>
+                  {availableLevels.map((level) => (
+                    <option key={level} value={level}>
+                      {level}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-              {availableQualities.length > 1 && (
-                <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-                    Qualidade
-                  </span>
-                  <select
-                    value={selectedQuality}
-                    onChange={(e) => setSelectedQuality(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-neon focus:outline-none"
-                  >
-                    <option value="todos">Todas as notas</option>
-                    {availableQualities.map((grade) => (
-                      <option key={grade} value={grade}>
-                        {grade}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
+                  Nota mínima
+                </span>
+                <select
+                  value={minimumScore === null ? 'todas' : String(minimumScore)}
+                  onChange={(e) =>
+                    setMinimumScore(e.target.value === 'todas' ? null : Number(e.target.value))
+                  }
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-neon focus:outline-none"
+                >
+                  <option value="todas">Todas</option>
+                  {[7.5, 8, 8.5, 9].map((score) => (
+                    <option key={score} value={String(score)}>
+                      {score.toFixed(1).replace('.', ',')}+
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-              {availableBrands.length > 1 && (
-                <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-                    Marca
-                  </span>
-                  <select
-                    value={selectedBrand}
-                    onChange={(e) => setSelectedBrand(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-neon focus:outline-none"
-                  >
-                    <option value="todos">Todas as marcas</option>
-                    {availableBrands.map((brand) => (
-                      <option key={brand} value={brand}>
-                        {brand}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
+                  Marca
+                </span>
+                <select
+                  value={selectedBrand}
+                  onChange={(e) => setSelectedBrand(e.target.value)}
+                  disabled={availableBrands.length <= 1}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-neon focus:outline-none disabled:opacity-60"
+                >
+                  <option value="todos">Todas as marcas</option>
+                  {availableBrands.map((brand) => (
+                    <option key={brand} value={brand}>
+                      {brand}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
             {/* Price Range + Smart Toggles */}
@@ -2014,7 +2585,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                 {availablePricePresets.length > 2 && (
                   <div className="flex flex-wrap gap-1.5" role="group" aria-label="Faixas de preço">
                     {availablePricePresets.map((preset) => {
-                      const isActive = pricePreset === preset.key;
+                      const isActive = selectedPricePresetKey === preset.key;
                       return (
                         <button
                           key={preset.key}
@@ -2023,11 +2594,10 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                             setPricePreset(preset.key);
                             setPriceRange(null);
                           }}
-                          className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                            isActive
+                          className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${isActive
                               ? 'border-neon bg-neon text-white dark:text-slate-950'
                               : 'border-border bg-background/60 text-foreground/85 hover:border-neon/60'
-                          }`}
+                            }`}
                         >
                           {preset.label}
                         </button>
@@ -2044,11 +2614,10 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                     role="switch"
                     aria-checked={onlyHighClimate}
                     onClick={() => setOnlyHighClimate((prev) => !prev)}
-                    className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                      onlyHighClimate
+                    className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${onlyHighClimate
                         ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
                         : 'border-border bg-background/60 text-foreground/85 hover:border-neon/60'
-                    }`}
+                      }`}
                   >
                     <Droplets className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Clima estável</span>
@@ -2061,11 +2630,10 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                     role="switch"
                     aria-checked={onlySaved}
                     onClick={() => setOnlySaved((prev) => !prev)}
-                    className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                      onlySaved
+                    className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${onlySaved
                         ? 'border-neon bg-neon/15 text-neon'
                         : 'border-border bg-background/60 text-foreground/85 hover:border-neon/60'
-                    }`}
+                      }`}
                   >
                     <Bookmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Somente salvos ({savedInScopeCount})</span>
@@ -2077,25 +2645,33 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
         )}
       </div>
 
-      {/* Main Visual 2D Sound Chart (Pannable, Zoomable & Fullscreen) */}
+      {/* Main Visual 2D Sound Chart (Pannable, Zoomable & Fullscreen Portal) */}
+      {isFullscreen && (
+        <div
+          aria-hidden="true"
+          className="h-[460px] sm:h-[580px] lg:h-[720px] xl:h-[780px] rounded-2xl border border-dashed border-border bg-surface/40"
+        />
+      )}
+      {(() => {
+        const chartCardNode = (
       <div
+        data-chart-card="true"
+        data-fullscreen={isFullscreen ? 'true' : 'false'}
         className={
           isFullscreen
-            ? 'fixed inset-0 z-[100] bg-background flex flex-col p-3 sm:p-4 gap-2.5'
-            : 'rounded-2xl border border-border bg-surface p-3.5 sm:p-5 md:p-6 space-y-3.5'
+            ? 'fixed inset-0 z-[300] h-[100dvh] w-screen bg-background flex flex-col p-3 sm:p-4 gap-2.5 overflow-hidden'
+            : 'rounded-2xl border border-border bg-background p-3.5 sm:p-5 md:p-6 space-y-3.5'
         }
       >
         <div
-          className={`flex flex-wrap items-center justify-between gap-2.5 ${
-            isFullscreen ? 'shrink-0 border-b border-border pb-2.5' : ''
-          }`}
+          className={`flex flex-wrap items-center justify-between gap-2.5 ${isFullscreen ? 'shrink-0 border-b border-border pb-2.5' : ''
+            }`}
         >
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2
-                className={`font-playfair font-bold text-foreground ${
-                  isFullscreen ? 'text-lg sm:text-xl' : 'text-xl md:text-2xl'
-                }`}
+                className={`font-playfair font-bold text-foreground ${isFullscreen ? 'text-lg sm:text-xl' : 'text-xl md:text-2xl'
+                  }`}
               >
                 {activeTabMeta.label}
                 {activeInstrument !== 'todos' ? ` — ${INSTRUMENT_LABELS[activeInstrument]}` : ''}
@@ -2133,7 +2709,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                 aria-live="polite"
                 className="min-w-[3.2rem] text-center text-xs font-bold text-foreground tabular-nums"
               >
-                {Math.round(zoom * 100)}%
+                {Math.round((zoom / Math.max(fitZoom, 0.01)) * 100)}%
               </span>
               <button
                 type="button"
@@ -2175,32 +2751,9 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
           </div>
         </div>
 
-        {/* Legend & Subtle Pan/Zoom Hint */}
+        {/* Subtle Pan/Zoom Hint */}
         {!isFullscreen && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {activeLegend.length > 0 ? (
-              <div
-                aria-label="Legenda de cores"
-                className="flex flex-wrap items-center gap-2.5 rounded-xl border border-border bg-background/70 px-3 py-1.5"
-              >
-                {activeLegend.map((entry) => (
-                  <span
-                    key={entry.id}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium"
-                  >
-                    <span
-                      className="h-2.5 w-2.5 rounded-sm ring-1 ring-black/20 dark:ring-white/30"
-                      style={{ backgroundColor: entry.color }}
-                      aria-hidden="true"
-                    />
-                    {entry.label}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <span />
-            )}
-
+          <div className="flex justify-end">
             <p className="text-[11px] font-medium opacity-65">
               Arraste para explorar · pinça ou botões para zoom
             </p>
@@ -2216,13 +2769,141 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
           onPointerCancel={handleViewportPointerEnd}
           role="region"
           aria-label={`Mapa 2D interativo comparando ${axis.xLeft} até ${axis.xRight} no eixo horizontal, e ${axis.yBottom} até ${axis.yTop} no eixo vertical`}
-          className={`relative w-full overflow-hidden touch-none cursor-grab active:cursor-grabbing rounded-xl border border-border bg-background select-none ${
-            isFullscreen
+          className={`relative w-full overflow-hidden touch-none cursor-grab active:cursor-grabbing rounded-xl border border-border bg-background select-none ${isFullscreen
               ? 'flex-1 min-h-0'
-              : 'h-[430px] sm:h-[520px] lg:h-[600px]'
-          }`}
+              : 'h-[460px] sm:h-[580px] lg:h-[720px] xl:h-[780px]'
+            }`}
         >
-          {/* Fixed 1080x720 Canvas */}
+          {!legendPanelOpen && (
+            <button
+              type="button"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                setLegendPanelOpen(true);
+              }}
+              aria-expanded={false}
+              aria-controls="nkl-chart-legendas-panel"
+              className="absolute right-3 top-3 z-50 inline-flex items-center gap-1.5 rounded-xl border border-neon/40 bg-surface/95 px-3 py-2 text-xs font-bold text-foreground shadow-xl backdrop-blur-sm hover:border-neon cursor-pointer"
+            >
+              <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Legendas ({activeBadgeCount})</span>
+            </button>
+          )}
+
+          {legendPanelOpen && (
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              id="nkl-chart-legendas-panel"
+              role="region"
+              aria-label="Opções de legendas nos itens do mapa"
+              className="absolute right-3 top-3 z-50 w-64 rounded-xl border border-neon/40 bg-surface/95 p-3 shadow-xl backdrop-blur-sm space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+                <span className="text-xs font-bold text-foreground">Legendas</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = activeBadgeCount < 4;
+                      setShowNameBadge(next);
+                      setShowPriceBadge(next);
+                      setShowLevelBadge(next);
+                      setShowScoreBadge(next);
+                    }}
+                    className="text-[11px] font-semibold text-neon hover:underline cursor-pointer"
+                  >
+                    {activeBadgeCount < 4 ? 'Ativar todos' : 'Ocultar todos'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLegendPanelOpen(false)}
+                    aria-label="Fechar painel de legendas"
+                    className="rounded p-0.5 text-foreground/70 hover:text-neon cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/70 px-2.5 py-2 text-xs font-medium text-foreground cursor-pointer hover:border-neon/60">
+                  <span className="font-bold">Nome</span>
+                  <input
+                    type="checkbox"
+                    checked={showNameBadge}
+                    onChange={(e) => setShowNameBadge(e.target.checked)}
+                    className="h-4 w-4 accent-sky-500 cursor-pointer"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/70 px-2.5 py-2 text-xs font-medium text-foreground cursor-pointer hover:border-neon/60">
+                  <span className="flex flex-col">
+                    <span className="font-bold">Preço médio</span>
+                    <span className="text-[10px] opacity-65">Canto superior esquerdo</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={showPriceBadge}
+                    onChange={(e) => setShowPriceBadge(e.target.checked)}
+                    className="h-4 w-4 accent-sky-500 cursor-pointer"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/70 px-2.5 py-2 text-xs font-medium text-foreground cursor-pointer hover:border-neon/60">
+                  <span className="flex flex-col">
+                    <span className="font-bold">Nível</span>
+                    <span className="text-[10px] opacity-65">EST · INT · PRO · SOL</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={showLevelBadge}
+                    onChange={(e) => setShowLevelBadge(e.target.checked)}
+                    className="h-4 w-4 accent-sky-500 cursor-pointer"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/70 px-2.5 py-2 text-xs font-medium text-foreground cursor-pointer hover:border-neon/60">
+                  <span className="flex flex-col">
+                    <span className="font-bold">Nota</span>
+                    <span className="text-[10px] opacity-65">Canto inferior direito</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={showScoreBadge}
+                    onChange={(e) => setShowScoreBadge(e.target.checked)}
+                    className="h-4 w-4 accent-sky-500 cursor-pointer"
+                  />
+                </label>
+              </div>
+
+              {activeLegend.length > 0 && (
+                <div className="border-t border-border pt-2 space-y-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider opacity-65">
+                    Cores da categoria
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeLegend.map((entry) => (
+                      <span
+                        key={entry.id}
+                        className="inline-flex items-center gap-1 rounded border border-border bg-background/60 px-1.5 py-0.5 text-[10px] font-medium"
+                      >
+                        <span
+                          className="h-2 w-2 rounded-xs ring-1 ring-black/20 dark:ring-white/30"
+                          style={{ backgroundColor: entry.color }}
+                          aria-hidden="true"
+                        />
+                        {entry.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Fixed 1640x1180 Canvas */}
           <div
             className="relative"
             style={{
@@ -2294,7 +2975,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
               <circle
                 cx={CANVAS_W / 2}
                 cy={CANVAS_H / 2}
-                r={150}
+                r={220}
                 fill="none"
                 stroke="currentColor"
                 strokeOpacity="0.08"
@@ -2303,7 +2984,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
               <circle
                 cx={CANVAS_W / 2}
                 cy={CANVAS_H / 2}
-                r={290}
+                r={420}
                 fill="none"
                 stroke="currentColor"
                 strokeOpacity="0.06"
@@ -2328,34 +3009,6 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
               />
             </svg>
 
-            {/* 4-Way Axis Labels Inside Canvas */}
-            <span className="pointer-events-none absolute top-9 left-1/2 -translate-x-1/2 rounded-full border border-border bg-surface/95 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-neon shadow-xs whitespace-nowrap">
-              {axis.yTop}
-            </span>
-            <span className="pointer-events-none absolute bottom-9 left-1/2 -translate-x-1/2 rounded-full border border-border bg-surface/95 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-neon shadow-xs whitespace-nowrap">
-              {axis.yBottom}
-            </span>
-            <span className="pointer-events-none absolute left-9 top-1/2 -translate-y-1/2 rounded-lg border border-border bg-surface/95 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-foreground/90 shadow-xs max-w-[140px] leading-tight">
-              {axis.xLeft}
-            </span>
-            <span className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 rounded-lg border border-border bg-surface/95 px-2.5 py-1 text-right text-[11px] font-bold uppercase tracking-wider text-foreground/90 shadow-xs max-w-[140px] leading-tight">
-              {axis.xRight}
-            </span>
-
-            {/* Corner Quadrant Hints */}
-            <span className="pointer-events-none absolute left-5 top-4 text-[11px] font-semibold uppercase tracking-wide opacity-45">
-              {axis.qTopLeft}
-            </span>
-            <span className="pointer-events-none absolute right-5 top-4 text-right text-[11px] font-semibold uppercase tracking-wide opacity-45">
-              {axis.qTopRight}
-            </span>
-            <span className="pointer-events-none absolute left-5 bottom-4 text-[11px] font-semibold uppercase tracking-wide opacity-45">
-              {axis.qBottomLeft}
-            </span>
-            <span className="pointer-events-none absolute right-5 bottom-4 text-right text-[11px] font-semibold uppercase tracking-wide opacity-45">
-              {axis.qBottomRight}
-            </span>
-
             {/* Interactive Product Tiles */}
             {plottedTiles.map((tile) => {
               const { item } = tile;
@@ -2372,9 +3025,8 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                 <div
                   key={item.id}
                   style={{ left: tile.plotX, top: tile.plotY }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 ${
-                    isHovered ? 'z-40' : isSelected ? 'z-30' : isPinned ? 'z-20' : 'z-10'
-                  }`}
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center ${isHovered ? 'z-40' : isSelected ? 'z-30' : isPinned ? 'z-20' : 'z-10'
+                    }`}
                 >
                   <button
                     type="button"
@@ -2400,17 +3052,15 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                       item.priceMin,
                       item.priceMax,
                     )}, Nível: ${item.level}. Clique para ver ficha completa e lojas.`}
-                    className={`group relative block transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange ${
-                      isRound ? 'rounded-full' : 'rounded-md'
-                    } ${
-                      isSelected
+                    className={`group relative block transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange ${isRound ? 'rounded-full' : 'rounded-md'
+                      } ${isSelected
                         ? 'scale-120 ring-2 ring-neon shadow-[0_0_0_4px_rgba(56,189,248,0.28)]'
                         : isHovered
                           ? 'scale-115 shadow-lg ring-2 ring-orange'
                           : isPinned
                             ? 'ring-2 ring-orange shadow-md'
                             : 'shadow-md hover:scale-115'
-                    }`}
+                      }`}
                   >
                     <ProductTileArt
                       item={item}
@@ -2418,34 +3068,90 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                       onImageError={handleImageError}
                     />
 
+                    {/* Optional corner badge: average price (top-left) */}
+                    {showPriceBadge && (
+                      <span
+                        data-badge="price"
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -left-1.5 -top-2 rounded bg-slate-950/92 px-1 py-[1px] text-[9px] font-bold text-emerald-300 shadow-sm tabular-nums whitespace-nowrap leading-tight"
+                      >
+                        {formatCompactAvgPrice(item.priceMin, item.priceMax)}
+                      </span>
+                    )}
+
+                    {/* Optional corner badge: level (top-right) */}
+                    {showLevelBadge && (
+                      <span
+                        data-badge="level"
+                        aria-hidden="true"
+                        style={{ backgroundColor: LEVEL_PALETTE[item.level].color }}
+                        className="pointer-events-none absolute -right-1.5 -top-2 rounded px-1 py-[1px] text-[8.5px] font-extrabold text-white shadow-sm leading-tight"
+                      >
+                        {LEVEL_BADGE_SHORT[item.level]}
+                      </span>
+                    )}
+
                     {/* Tiny status badge for saved items */}
                     {itemSaved && (
                       <span
                         aria-hidden="true"
-                        className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-neon text-white dark:text-slate-950 shadow-sm"
+                        className={`pointer-events-none absolute flex h-3.5 w-3.5 items-center justify-center rounded-full bg-neon text-white dark:text-slate-950 shadow-sm ${
+                          showLevelBadge ? '-left-1.5 -bottom-1.5' : '-right-1 -top-1'
+                        }`}
                       >
                         <Bookmark className="h-2 w-2 fill-current" />
                       </span>
                     )}
 
-                    {/* Tiny score badge if rated by user */}
-                    {userScore !== undefined && (
+                    {/* Optional corner badge: score (bottom-right) or user rating */}
+                    {showScoreBadge && (
                       <span
+                        data-badge="score"
                         aria-hidden="true"
-                        className="absolute -left-1 -bottom-1 flex h-4 min-w-[16px] items-center justify-center rounded bg-slate-950 px-0.5 text-[9px] font-bold text-amber-400 shadow-sm tabular-nums"
+                        className={`pointer-events-none absolute ${
+                          showScoreBadge && showNameBadge
+                            ? 'bottom-0.5 -right-2'
+                            : '-right-1.5 -bottom-2'
+                        } flex h-4 min-w-[20px] items-center justify-center rounded px-1 text-[9px] font-bold shadow-sm tabular-nums leading-tight ${
+                          userScore !== undefined
+                            ? 'bg-amber-500 text-slate-950'
+                            : 'bg-slate-950/92 text-amber-300'
+                        }`}
                       >
-                        {userScore}
+                        {userScore !== undefined
+                          ? userScore
+                          : item.communityScore !== undefined
+                            ? item.communityScore.toFixed(1)
+                            : '—'}
                       </span>
                     )}
                   </button>
+
+                  {showNameBadge && (
+                    <span
+                      data-badge="name"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1/2 top-full mt-0.5 -translate-x-1/2 max-w-[100px] truncate rounded border border-border/80 bg-surface/95 px-1.5 py-[1px] text-[9.5px] font-bold leading-tight text-foreground shadow-xs whitespace-nowrap"
+                    >
+                      {compactTileNames.get(item.id) ?? item.name}
+                    </span>
+                  )}
+
+                  {!showNameBadge && activeTab === 'tipos-instrumento' && item.chartLabel && (
+                    <span
+                      data-chart-type-label="true"
+                      className="pointer-events-none mt-1 block max-w-[116px] truncate rounded border border-border/80 bg-surface/95 px-1.5 py-0.5 text-center text-[11px] font-bold leading-tight text-foreground shadow-xs whitespace-nowrap"
+                    >
+                      {item.chartLabel}
+                    </span>
+                  )}
 
                   {/* Hover / Focus Tooltip Preview (Desktop only) */}
                   {isHovered && (
                     <div
                       role="tooltip"
-                      className={`pointer-events-none hidden sm:block absolute w-60 rounded-xl border border-neon/50 bg-surface p-3 shadow-xl ${
-                        tooltipLeftSide ? 'right-full mr-3' : 'left-full ml-3'
-                      } ${tooltipBelow ? 'top-0' : 'bottom-0'}`}
+                      className={`pointer-events-none hidden sm:block absolute w-60 rounded-xl border border-neon/50 bg-surface p-3 shadow-xl ${tooltipLeftSide ? 'right-full mr-3' : 'left-full ml-3'
+                        } ${tooltipBelow ? 'top-0' : 'bottom-0'}`}
                     >
                       <p className="font-playfair text-sm font-bold leading-snug text-foreground">
                         {item.name}
@@ -2457,9 +3163,9 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                         <span className="rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-bold text-foreground">
                           Nível: {item.level}
                         </span>
-                        {item.qualityGrade && (
-                          <span className="rounded border border-neon/40 bg-neon/10 px-1.5 py-0.5 text-[10px] font-bold text-neon">
-                            Qualidade: {item.qualityGrade}
+                        {item.communityScore !== undefined && item.communityScore > 0 && (
+                          <span className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                            Nota: {item.communityScore.toFixed(1)}/10
                           </span>
                         )}
                       </div>
@@ -2480,6 +3186,105 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                 </div>
               );
             })}
+          </div>
+
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
+            <span className="absolute left-1/2 top-2 max-w-[40%] -translate-x-1/2 rounded-full border border-border bg-background/95 px-2.5 py-1 text-center text-[10px] font-bold uppercase tracking-wide text-neon shadow-sm sm:top-3 sm:px-4 sm:text-xs">
+              {axis.yTop}
+            </span>
+            <span className="absolute bottom-2 left-1/2 max-w-[40%] -translate-x-1/2 rounded-full border border-border bg-background/95 px-2.5 py-1 text-center text-[10px] font-bold uppercase tracking-wide text-neon shadow-sm sm:bottom-3 sm:px-4 sm:text-xs">
+              {axis.yBottom}
+            </span>
+            <span className="absolute left-2 top-1/2 max-w-[27%] -translate-y-1/2 rounded-lg border border-border bg-background/95 px-2 py-1 text-[10px] font-bold uppercase leading-tight text-foreground shadow-sm sm:left-3 sm:max-w-[165px] sm:px-3 sm:text-xs">
+              {axis.xLeft}
+            </span>
+            <span className="absolute right-14 top-1/2 max-w-[27%] -translate-y-1/2 rounded-lg border border-border bg-background/95 px-2 py-1 text-right text-[10px] font-bold uppercase leading-tight text-foreground shadow-sm sm:right-14 sm:max-w-[165px] sm:px-3 sm:text-xs">
+              {axis.xRight}
+            </span>
+            <span className="absolute left-3 top-3 max-w-[30%] text-[8px] font-semibold uppercase leading-tight text-foreground/65 sm:left-5 sm:top-5 sm:text-[10px]">
+              {axis.qTopLeft}
+            </span>
+            <span className="absolute right-3 top-3 max-w-[30%] text-right text-[8px] font-semibold uppercase leading-tight text-foreground/65 sm:right-5 sm:top-5 sm:text-[10px]">
+              {axis.qTopRight}
+            </span>
+            <span className="absolute bottom-3 left-3 max-w-[30%] text-[8px] font-semibold uppercase leading-tight text-foreground/65 sm:bottom-5 sm:left-5 sm:text-[10px]">
+              {axis.qBottomLeft}
+            </span>
+            <span className="absolute bottom-3 right-3 max-w-[30%] text-right text-[8px] font-semibold uppercase leading-tight text-foreground/65 sm:bottom-5 sm:right-5 sm:text-[10px]">
+              {axis.qBottomRight}
+            </span>
+          </div>
+
+          <div
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+            className="absolute right-3 top-1/2 z-30 flex -translate-y-1/2 items-center gap-1.5"
+          >
+            <div
+              role="group"
+              aria-label="Zoom rápido no mapa"
+              className="flex flex-col items-center gap-1"
+            >
+              <button
+                type="button"
+                aria-label="Aumentar zoom no mapa"
+                title="Aumentar zoom"
+                onClick={() => zoomByFactor(1.25)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background/95 text-foreground shadow-sm hover:border-neon hover:text-neon cursor-pointer"
+              >
+                <ZoomIn className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Reduzir zoom no mapa"
+                title="Reduzir zoom"
+                onClick={() => zoomByFactor(0.8)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background/95 text-foreground shadow-sm hover:border-neon hover:text-neon cursor-pointer"
+              >
+                <ZoomOut className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Mover o gráfico"
+              className="flex flex-col items-center gap-1"
+            >
+              <button
+                type="button"
+                aria-label="Mover gráfico para cima"
+                onClick={() => panBy(0, 120)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background/95 text-foreground shadow-sm hover:border-neon hover:text-neon cursor-pointer"
+              >
+                <ArrowUp className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  aria-label="Mover gráfico para a esquerda"
+                  onClick={() => panBy(120, 0)}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background/95 text-foreground shadow-sm hover:border-neon hover:text-neon cursor-pointer"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Mover gráfico para a direita"
+                  onClick={() => panBy(-120, 0)}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background/95 text-foreground shadow-sm hover:border-neon hover:text-neon cursor-pointer"
+                >
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <button
+                type="button"
+                aria-label="Mover gráfico para baixo"
+                onClick={() => panBy(0, -120)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background/95 text-foreground shadow-sm hover:border-neon hover:text-neon cursor-pointer"
+              >
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           {/* Empty state overlay inside viewport */}
@@ -2529,7 +3334,9 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                     Marca: {selectedItem.brand} · Nível: {selectedItem.level}
                   </p>
                   <p className="text-xs font-bold text-neon mt-0.5 tabular-nums">
-                    {formatPriceRange(selectedItem.priceMin, selectedItem.priceMax)}
+                    {formatPriceRange(
+                      ...resolveItemPriceRange(selectedItem, activeInstrument),
+                    )}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -2560,6 +3367,111 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
           </p>
         )}
       </div>
+        );
+        return isFullscreen && typeof document !== 'undefined'
+          ? createPortal(chartCardNode, document.body)
+          : chartCardNode;
+      })()}
+
+      {/* Evolução dos Tipos de Instrumento + Valorização da Luteria Brasileira */}
+      {activeTab === 'tipos-instrumento' && (
+        <section
+          aria-label="Evolução dos tipos de instrumento"
+          className="rounded-2xl border border-border bg-surface p-5 sm:p-6 space-y-5"
+        >
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-neon">
+              Guia de Construção e Qualidade
+            </p>
+            <h2 className="font-playfair text-xl sm:text-2xl font-bold text-foreground">
+              Evolução da Construção: da Fábrica ao Instrumento de Autor
+            </h2>
+            <p className="text-sm leading-relaxed text-foreground/80 max-w-3xl">
+              Os rótulos abaixo de cada imagem neste mapa mostram exatamente onde cada categoria
+              se encaixa na escada de construção, acústica e risco de compra — do modelo escolar
+              mais simples até instrumentos feitos 100% à mão.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-sm leading-relaxed">
+            <div className="rounded-xl border border-border bg-background/70 p-4 space-y-1.5">
+              <h3 className="font-bold text-foreground">
+                1. Fábrica — Compensado, Entrada e Comercial
+              </h3>
+              <p className="text-xs sm:text-sm text-foreground/80">
+                <strong>Compensado</strong> usa madeira prensada e verniz grosso: serve para
+                primeiro contato e resistência física, mas tem pouca ressonância.{' '}
+                <strong>Entrada</strong> já usa madeira maciça simples e melhora muito após uma
+                regulagem de luthier. Cuidado com o <strong>Comercial</strong> (&quot;caro de
+                fábrica&quot;): muitas linhas enfeitadas cobram preço de oficina ou artesanal
+                inicial entregando bem menos projeção e timbre.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border bg-background/70 p-4 space-y-1.5">
+              <h3 className="font-bold text-foreground">
+                2. Madeiras Alternativas — Alternativo e Artesanal
+              </h3>
+              <p className="text-xs sm:text-sm text-foreground/80">
+                <strong>Alternativo</strong> engloba fábricas com madeiras brasileiras ou não
+                tradicionais (como Rolim e Nureson), ótimas em resistência climática.{' '}
+                <strong>Artesanal</strong> representa luthiers iniciantes esculpindo à mão com
+                madeiras alternativas — quase sempre superando modelos de fábrica na mesma faixa
+                de preço.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border bg-background/70 p-4 space-y-1.5">
+              <h3 className="font-bold text-foreground">
+                3. Armadilhas e Intermediários — Antigo, Oficina e Finalizado
+              </h3>
+              <p className="text-xs sm:text-sm text-foreground/80">
+                <strong>Antigo</strong> exige laudo: etiqueta famosa quase nunca prova autoria,
+                embora o envelhecimento da madeira possa dar timbre doce.{' '}
+                <strong>Oficina</strong> (chinesas e europeias sérias) traz graduação mais
+                equilibrada para estudo avançado. <strong>Finalizado</strong> é o instrumento
+                importado semi-pronto (&quot;no branco&quot;) e montado/envernizado aqui — o
+                resultado varia muito conforme quem fez a regraduação interna.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border bg-background/70 p-4 space-y-1.5">
+              <h3 className="font-bold text-foreground">
+                4. Tecnologia e Especialização — Elétrico, Carbono, Híbrido, Oficina Master e Barroco
+              </h3>
+              <p className="text-xs sm:text-sm text-foreground/80">
+                <strong>Elétrico</strong> atende estudo com fone e palco básico.{' '}
+                <strong>Carbono</strong> resiste a viagens e umidade extrema.{' '}
+                <strong>Híbrido</strong> entrega captação silenciosa de nível profissional para
+                shows e efeitos. <strong>Oficina Master</strong> sobe o patamar com verniz a óleo
+                e madeiras curadas, enquanto <strong>Barroco</strong> traz braço histórico, tripa
+                e afinação frequente em Lá=415 Hz.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-neon/40 border-l-4 border-l-neon bg-neon/5 p-4 sm:p-5 space-y-2">
+            <h3 className="font-playfair text-lg font-bold text-foreground">
+              Autor BR vs Autor Estrangeiro: por que valorizar a luteria brasileira
+            </h3>
+            <p className="text-sm leading-relaxed text-foreground/85">
+              No mercado brasileiro, muita gente ainda paga pouco por um instrumento nacional ou
+              desconfia de quem assina em português enquanto aceita preços inflacionados apenas
+              pelo peso do dólar/euro ou por uma etiqueta estrangeira. Na prática, o Brasil conta
+              com luthiers premiados que constroem <strong>100% à mão</strong>, selecionando
+              madeiras com rigor, graduando tampo e fundo por escuta e resposta acústica e
+              aplicando vernizes artesanais no mesmo nível técnico — e muitas vezes superiores —
+              aos de <strong>Autor Estrangeiro</strong>.
+            </p>
+            <p className="text-xs sm:text-sm leading-relaxed text-foreground/75">
+              Além do custo-benefício incomparável em reais, comprar de um{' '}
+              <strong>Autor BR</strong> traz ajuste de alma, cavalete e verniz direto com quem
+              construiu o instrumento, fortalecendo uma escola nacional que compete de igual para
+              igual nos maiores palcos.
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* Selected Item Detailed Panel (Directly Below Chart) */}
       {selectedItem && (
@@ -2587,7 +3499,9 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                     Marca: {selectedItem.brand}
                   </p>
                   <p className="text-sm sm:text-base font-bold text-neon mt-1 tabular-nums">
-                    {formatPriceRange(selectedItem.priceMin, selectedItem.priceMax)}
+                    {formatPriceRange(
+                      ...resolveItemPriceRange(selectedItem, activeInstrument),
+                    )}
                   </p>
                 </div>
               </div>
@@ -2607,11 +3521,6 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
               <span className="rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-bold text-foreground">
                 Nível: {selectedItem.level}
               </span>
-              {selectedItem.qualityGrade && (
-                <span className="rounded-md border border-neon/40 bg-neon/10 px-2.5 py-1 text-[11px] font-bold text-neon">
-                  Qualidade: {selectedItem.qualityGrade}
-                </span>
-              )}
               {selectedItem.communityScore !== undefined && selectedItem.communityScore > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 tabular-nums">
                   <Star className="h-3 w-3 fill-current" aria-hidden="true" />
@@ -2626,11 +3535,10 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                 type="button"
                 onClick={() => toggleSaved(getSaveKey(selectedItem))}
                 aria-pressed={isSaved(getSaveKey(selectedItem))}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                  isSaved(getSaveKey(selectedItem))
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${isSaved(getSaveKey(selectedItem))
                     ? 'border-neon bg-neon text-white dark:text-slate-950'
                     : 'border-border bg-background text-foreground hover:border-neon hover:text-neon'
-                }`}
+                  }`}
               >
                 <Bookmark
                   className={`h-3.5 w-3.5 ${isSaved(getSaveKey(selectedItem)) ? 'fill-current' : ''}`}
@@ -2643,11 +3551,10 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                 type="button"
                 onClick={() => toggleCompare(selectedItem.id)}
                 aria-pressed={compareIds.includes(selectedItem.id)}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                  compareIds.includes(selectedItem.id)
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${compareIds.includes(selectedItem.id)
                     ? 'border-orange bg-orange/15 text-orange'
                     : 'border-border bg-background text-foreground hover:border-neon hover:text-neon'
-                }`}
+                  }`}
               >
                 {compareIds.includes(selectedItem.id) ? (
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2752,20 +3659,33 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
             </div>
           </dl>
 
-          {/* Personal Rating + Catalog Link */}
+          {/* Structured Review + Catalog Link */}
           <div className="rounded-xl border border-border bg-background/60 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <RatingControl
-              itemId={selectedItem.id}
-              value={ratings[selectedItem.id]}
-              onChange={setRating}
-            />
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-foreground">
+                {ratings[selectedItem.id] !== undefined
+                  ? `Sua nota: ${ratings[selectedItem.id]}/10`
+                  : 'Sua avaliação'}
+              </p>
+              <p className="text-xs opacity-70">
+                Compartilhe sua experiência, sem campos obrigatórios.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => openReview(selectedItem)}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-neon px-4 py-2.5 text-sm font-bold text-white dark:text-slate-950 hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <Star className="h-4 w-4" aria-hidden="true" />
+              {reviews[selectedItem.id] ? 'Editar avaliação' : 'Avaliar item'}
+            </button>
 
             {selectedItem.catalogId && (
               <Link
                 href={`/catalogo/${selectedItem.catalogId}`}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-neon px-4 py-2.5 text-sm font-bold text-white dark:text-slate-950 hover:opacity-90 transition-opacity"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-bold text-foreground hover:border-neon hover:text-neon transition-colors"
               >
-                Ver ficha completa e avaliar
+                Ver ficha completa
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             )}
@@ -2777,7 +3697,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
               Onde encontrar
             </h4>
             <StorePurchaseGrid
-              stores={selectedItem.stores}
+              stores={getStoreLinksForItem(selectedItem)}
               itemName={selectedItem.name}
               layout="grid"
             />
@@ -2798,9 +3718,8 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
             <span>
               {listOpen
                 ? 'Recolher lista'
-                : `Ver lista completa (${filteredItems.length} ${
-                    filteredItems.length === 1 ? 'item' : 'itens'
-                  })`}
+                : `Ver lista completa (${filteredItems.length} ${filteredItems.length === 1 ? 'item' : 'itens'
+                })`}
             </span>
             {listOpen ? (
               <ChevronUp className="h-4 w-4 text-neon" aria-hidden="true" />
@@ -2845,23 +3764,21 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                 {filteredItems.map((item) => {
                   const saveKey = getSaveKey(item);
                   const itemSaved = isSaved(saveKey);
-                  const userScore = ratings[item.id];
                   const isPinned = compareIds.includes(item.id);
                   const isSelected = selectedItemId === item.id;
 
                   return (
                     <article
                       key={item.id}
-                      className={`flex flex-col rounded-2xl border bg-surface p-4 sm:p-5 transition-colors ${
-                        isSelected
+                      className={`flex flex-col rounded-2xl border bg-surface p-4 sm:p-5 transition-colors ${isSelected
                           ? 'border-neon ring-1 ring-neon/50'
                           : isPinned
                             ? 'border-orange'
                             : 'border-border hover:border-neon/60'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-start gap-3">
-                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-border bg-white p-0.5 shadow-xs">
+                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-border bg-white p-0 shadow-xs">
                           <ProductTileArt
                             item={item}
                             imageFailed={failedImageIds.has(item.id)}
@@ -2882,9 +3799,9 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                         <span className="rounded-md border border-border bg-background px-2 py-0.5 font-bold text-foreground">
                           Nível: {item.level}
                         </span>
-                        {item.qualityGrade && (
-                          <span className="rounded-md border border-neon/40 bg-neon/10 px-2 py-0.5 font-bold text-neon">
-                            Qualidade: {item.qualityGrade}
+                        {item.communityScore !== undefined && item.communityScore > 0 && (
+                          <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-bold text-amber-800 dark:text-amber-300">
+                            Nota: {item.communityScore.toFixed(1)}/10
                           </span>
                         )}
                       </div>
@@ -2912,46 +3829,6 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                         )}
                       </div>
 
-                      {/* Quick Rating Row */}
-                      <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/60 px-2.5 py-1.5 text-xs">
-                        <span className="font-semibold opacity-75">Sua nota (0–10):</span>
-                        <div className="flex items-center gap-1.5">
-                          <select
-                            aria-label={`Sua nota para ${item.name}`}
-                            value={userScore === undefined ? '' : String(userScore)}
-                            onChange={(e) => {
-                              const raw = e.target.value;
-                              setRating(item.id, raw === '' ? null : Number(raw));
-                            }}
-                            className="rounded border border-border bg-surface px-2 py-0.5 text-xs font-bold text-foreground focus:border-neon focus:outline-none tabular-nums"
-                          >
-                            <option value="">—</option>
-                            {Array.from({ length: 11 }, (_, n) => (
-                              <option key={n} value={String(n)}>
-                                {n}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            onClick={() => toggleSaved(saveKey)}
-                            aria-pressed={itemSaved}
-                            aria-label={itemSaved ? `Remover ${item.name} dos salvos` : `Salvar ${item.name}`}
-                            className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
-                              itemSaved
-                                ? 'border-neon bg-neon text-white dark:text-slate-950'
-                                : 'border-border bg-surface text-foreground hover:border-neon hover:text-neon'
-                            }`}
-                          >
-                            <Bookmark
-                              className={`h-3 w-3 ${itemSaved ? 'fill-current' : ''}`}
-                              aria-hidden="true"
-                            />
-                            {itemSaved ? 'Salva' : 'Salvar'}
-                          </button>
-                        </div>
-                      </div>
-
                       {/* Footer Price + Actions */}
                       <div className="mt-auto pt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/70">
                         <div>
@@ -2966,13 +3843,63 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
+                            onClick={() => toggleSaved(saveKey)}
+                            aria-pressed={itemSaved}
+                            aria-label={itemSaved ? `Remover ${item.name} dos salvos` : `Salvar ${item.name}`}
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${itemSaved
+                                ? 'border-neon bg-neon text-white dark:text-slate-950'
+                                : 'border-border bg-background text-foreground hover:border-neon hover:text-neon'
+                              }`}
+                          >
+                            <Bookmark
+                              className={`h-3.5 w-3.5 ${itemSaved ? 'fill-current' : ''}`}
+                              aria-hidden="true"
+                            />
+                            {itemSaved ? 'Salva' : 'Salvar'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openReview(item)}
+                            aria-label={
+                              reviews[item.id]
+                                ? `Editar avaliação de ${item.name}`
+                                : `Avaliar item ${item.name}`
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-neon/50 bg-neon/5 px-2.5 py-1.5 text-xs font-semibold text-neon transition-colors hover:border-neon hover:bg-neon/10 cursor-pointer"
+                          >
+                            <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{reviews[item.id] ? 'Editar avaliação' : 'Avaliar item'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-expanded={purchaseOpenId === item.id}
+                            aria-controls={
+                              purchaseOpenId === item.id
+                                ? `music-store-links-${item.id}`
+                                : undefined
+                            }
+                            onClick={() =>
+                              setPurchaseOpenId((currentId) =>
+                                currentId === item.id ? null : item.id,
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-neon/50 bg-neon/5 px-2.5 py-1.5 text-xs font-semibold text-neon transition-colors hover:border-neon hover:bg-neon/10 cursor-pointer"
+                          >
+                            <span>Comprar</span>
+                            {purchaseOpenId === item.id ? (
+                              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => toggleCompare(item.id)}
                             aria-pressed={isPinned}
-                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                              isPinned
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${isPinned
                                 ? 'border-orange bg-orange/15 text-orange'
                                 : 'border-border bg-background text-foreground hover:border-neon/60'
-                            }`}
+                              }`}
                           >
                             {isPinned ? (
                               <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2991,6 +3918,12 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                           </button>
                         </div>
                       </div>
+
+                      {purchaseOpenId === item.id && (
+                        <div id={`music-store-links-${item.id}`} className="mt-3">
+                          <CompactStoreRow stores={getStoreLinksForItem(item)} />
+                        </div>
+                      )}
 
                       {item.catalogId && (
                         <Link
@@ -3159,10 +4092,10 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                       ))}
                     </tr>
                     <tr className="border-b border-border/70">
-                      <td className="p-3 font-bold opacity-75">Nível / Qualidade</td>
+                      <td className="p-3 font-bold opacity-75">Nível</td>
                       {compareItems.map((item) => (
                         <td key={item.id} className="p-3">
-                          {item.qualityGrade ? `${item.level} (${item.qualityGrade})` : item.level}
+                          {item.level}
                         </td>
                       ))}
                     </tr>
@@ -3183,7 +4116,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                       {compareItems.map((item) => (
                         <td key={item.id} className="p-3 align-top">
                           <div className="flex flex-wrap gap-1.5">
-                            {getOrderedStores(item.stores).map((store) => (
+                            {getOrderedStores(getStoreLinksForItem(item)).map((store) => (
                               <a
                                 key={store.store}
                                 href={store.url}
@@ -3206,6 +4139,212 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
           </div>
         </aside>
       )}
+
+      {reviewItem && typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[350] flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setReviewItemId(null);
+            }}
+          >
+            <div
+              ref={reviewDialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="sound-chart-review-title"
+              aria-describedby="sound-chart-review-description"
+              className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-neon/50 bg-surface p-4 shadow-2xl sm:p-6"
+            >
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  saveReview();
+                }}
+                className="space-y-5"
+              >
+                <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
+                  <div className="min-w-0">
+                    <h2
+                      id="sound-chart-review-title"
+                      className="font-playfair text-xl font-bold text-foreground sm:text-2xl"
+                    >
+                      Avaliar item
+                    </h2>
+                    <p className="mt-1 truncate text-sm font-semibold text-neon">
+                      {reviewItem.name}
+                    </p>
+                    <p
+                      id="sound-chart-review-description"
+                      className="mt-1 text-xs leading-relaxed opacity-70"
+                    >
+                      Todos os campos são opcionais. A avaliação fica salva neste navegador.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReviewItemId(null)}
+                    aria-label="Fechar avaliação"
+                    data-review-initial-focus
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-foreground hover:border-neon hover:text-neon cursor-pointer"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                    <span>Nota (0–10)</span>
+                    <select
+                      value={reviewDraft.score === null ? '' : String(reviewDraft.score)}
+                      onChange={(event) =>
+                        setReviewDraft((draft) => ({
+                          ...draft,
+                          score: event.target.value === '' ? null : Number(event.target.value),
+                        }))
+                      }
+                      className="min-h-11 rounded-lg border border-border bg-background px-3 text-base text-foreground focus:border-neon focus:outline-none sm:text-sm"
+                    >
+                      <option value="">Sem nota</option>
+                      {Array.from({ length: 11 }, (_, score) => (
+                        <option key={score} value={String(score)}>
+                          {score}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                    <span>Posição no eixo X</span>
+                    <select
+                      value={reviewDraft.xPosition}
+                      onChange={(event) =>
+                        {
+                          const value = event.target.value;
+                          setReviewDraft((draft) => ({
+                            ...draft,
+                            xPosition:
+                              value === 'left' || value === 'correct' || value === 'right'
+                                ? value
+                                : '',
+                          }));
+                        }
+                      }
+                      className="min-h-11 rounded-lg border border-border bg-background px-3 text-base text-foreground focus:border-neon focus:outline-none sm:text-sm"
+                    >
+                      <option value="">Não informado</option>
+                      <option value="left">Mais para esquerda</option>
+                      <option value="correct">Correta</option>
+                      <option value="right">Mais para direita</option>
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                    <span>Posição no eixo Y</span>
+                    <select
+                      value={reviewDraft.yPosition}
+                      onChange={(event) =>
+                        {
+                          const value = event.target.value;
+                          setReviewDraft((draft) => ({
+                            ...draft,
+                            yPosition:
+                              value === 'lower' || value === 'correct' || value === 'higher'
+                                ? value
+                                : '',
+                          }));
+                        }
+                      }
+                      className="min-h-11 rounded-lg border border-border bg-background px-3 text-base text-foreground focus:border-neon focus:outline-none sm:text-sm"
+                    >
+                      <option value="">Não informado</option>
+                      <option value="lower">Mais para baixo</option>
+                      <option value="correct">Correta</option>
+                      <option value="higher">Mais para cima</option>
+                    </select>
+                  </label>
+                </div>
+
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-bold text-foreground">
+                    Pontos rápidos (opcionais, de 1 a 5)
+                  </legend>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {([
+                      ['projection', 'Projeção'],
+                      ['durability', 'Durabilidade'],
+                      ['valueForMoney', 'Custo-benefício'],
+                    ] as const).map(([key, label]) => (
+                      <label key={key} className="flex flex-col gap-1.5 text-sm font-semibold">
+                        <span>{label}</span>
+                        <select
+                          value={reviewDraft[key] === null ? '' : String(reviewDraft[key])}
+                          onChange={(event) =>
+                            setReviewDraft((draft) => ({
+                              ...draft,
+                              [key]: event.target.value === '' ? null : Number(event.target.value),
+                            }))
+                          }
+                          className="min-h-11 rounded-lg border border-border bg-background px-3 text-base text-foreground focus:border-neon focus:outline-none sm:text-sm"
+                        >
+                          <option value="">Não avaliado</option>
+                          {[1, 2, 3, 4, 5].map((score) => (
+                            <option key={score} value={String(score)}>
+                              {score}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                  <span>Comentário livre</span>
+                  <textarea
+                    value={reviewDraft.comment}
+                    onChange={(event) =>
+                      setReviewDraft((draft) => ({
+                        ...draft,
+                        comment: event.target.value.slice(0, 2000),
+                      }))
+                    }
+                    maxLength={2000}
+                    rows={4}
+                    placeholder="Conte como o item funciona no seu instrumento e contexto."
+                    className="resize-y rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground placeholder:text-foreground/45 focus:border-neon focus:outline-none sm:text-sm"
+                  />
+                  <span className="text-right text-xs font-normal opacity-60">
+                    {reviewDraft.comment.length}/2000
+                  </span>
+                </label>
+
+                {reviewError && (
+                  <p role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
+                    {reviewError}
+                  </p>
+                )}
+
+                <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setReviewItemId(null)}
+                    className="min-h-11 rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:border-neon hover:text-neon cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className="min-h-11 rounded-lg bg-neon px-4 py-2 text-sm font-bold text-white dark:text-slate-950 hover:opacity-90 cursor-pointer"
+                  >
+                    Salvar avaliação (OK)
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }

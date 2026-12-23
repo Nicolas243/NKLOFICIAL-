@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { getBusinessesDirectory, type DirectoryCard } from '@/actions/directory';
-import { BusinessCard } from '@/components/directory/business-card';
 import { JsonLd } from '@/components/seo/json-ld';
 import { absoluteSiteUrl } from '@/lib/site';
+import { LojasDirectoryClient } from './lojas-client';
 
 export const metadata: Metadata = {
   title: 'Lojas de Cordas e Instrumentos',
@@ -69,27 +69,7 @@ export default async function LojasPage() {
         </p>
       </div>
 
-      {stores.length > 0 ? (
-        <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {stores.map((store) => (
-            <BusinessCard
-              key={store.id}
-              name={store.name}
-              specialty={store.instrumentTypes ?? 'Instrumentos e acessórios'}
-              location={store.city && store.state ? `${store.city} · ${store.state}` : store.city ?? store.state ?? 'Atendimento nacional'}
-              avatarUrl={store.imageUrl}
-              contactUrl="/contatos"
-              reportTargetType="store"
-              reportTargetId={store.id}
-            />
-          ))}
-        </section>
-      ) : (
-        <div className="bg-surface/50 border border-dashed border-border rounded-xl p-12 text-center text-neutral-400">
-          <p className="text-lg font-medium mb-2">Diretório em sincronização</p>
-          <p>Nenhuma loja encontrada no momento. Novos estabelecimentos estarão disponíveis em breve.</p>
-        </div>
-      )}
+      <LojasDirectoryClient stores={stores} />
     </main>
   );
 }

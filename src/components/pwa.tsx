@@ -22,6 +22,7 @@ import {
   persistPwaInstall,
   resolvePwaInstalledState,
   shouldClearInstallPrompt,
+  shouldShowHeaderInstallButton,
   type InstallAppKind,
   type InstallPlatform,
   type StandaloneNavigator,
@@ -45,6 +46,8 @@ type InstallState = {
   consumePrompt: () => void;
   installed: boolean;
   platform: InstallPlatform;
+  ready: boolean;
+  hasIntent: boolean;
 };
 
 function isStandalone(): boolean {
@@ -105,6 +108,8 @@ function useInstallState(scope: AppScope): InstallState {
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [platform, setPlatform] = useState<InstallPlatform>('other');
+  const [ready, setReady] = useState(false);
+  const [hasIntent, setHasIntent] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,6 +119,7 @@ function useInstallState(scope: AppScope): InstallState {
       if (cancelled) return;
       setInstalled(true);
       setPrompt(null);
+      setReady(true);
       persistPwaInstall(window.localStorage, scope);
       if (emitEvent) {
         window.dispatchEvent(new Event(PWA_INSTALLED_EVENT));
@@ -122,6 +128,12 @@ function useInstallState(scope: AppScope): InstallState {
 
     const handleAppInstalled = (): void => syncInstalled(true);
     const handleGlobalInstalled = (): void => syncInstalled(false);
+    const handleInstallIntentEvent = (event: Event): void => {
+      const kind = (event as CustomEvent<{ kind?: AppScope }>).detail?.kind;
+      if (!cancelled && (!kind || kind === scope)) {
+        setHasIntent(true);
+      }
+    };
 
     const handleBeforeInstallPrompt = (event: Event): void => {
       if (
@@ -138,6 +150,7 @@ function useInstallState(scope: AppScope): InstallState {
       const typedEvent = event as DeferredBeforeInstallPromptEvent;
       setDeferredInstallPrompt(typedEvent);
       setPrompt(typedEvent);
+      setReady(true);
     };
 
     const updateDisplayMode = (): void => {
@@ -150,7 +163,9 @@ function useInstallState(scope: AppScope): InstallState {
       if (cancelled) return;
       const standalone = isStandalone();
       const persisted = hasPersistedPwaInstall(window.localStorage, scope);
+      const intent = hasScopeInstallIntent(scope);
       setInstalled(standalone || persisted);
+      setHasIntent(intent);
       setPlatform(detectInstallPlatform(navigator.userAgent, standalone));
 
       void resolvePwaInstalledState({
@@ -159,13 +174,19 @@ function useInstallState(scope: AppScope): InstallState {
         nav: navigator as StandaloneNavigator,
         storage: window.localStorage,
       }).then((isInstalled) => {
-        if (isInstalled) syncInstalled(false);
+        if (cancelled) return;
+        if (isInstalled) {
+          syncInstalled(false);
+        } else {
+          setReady(true);
+        }
       });
     }, INITIAL_STATE_DELAY_MS);
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
     window.addEventListener(PWA_INSTALLED_EVENT, handleGlobalInstalled);
+    window.addEventListener(INSTALL_INTENT_EVENT, handleInstallIntentEvent);
     document.addEventListener('visibilitychange', updateDisplayMode);
     displayModeQuery.addEventListener('change', updateDisplayMode);
     return () => {
@@ -174,12 +195,20 @@ function useInstallState(scope: AppScope): InstallState {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
       window.removeEventListener(PWA_INSTALLED_EVENT, handleGlobalInstalled);
+      window.removeEventListener(INSTALL_INTENT_EVENT, handleInstallIntentEvent);
       document.removeEventListener('visibilitychange', updateDisplayMode);
       displayModeQuery.removeEventListener('change', updateDisplayMode);
     };
   }, [scope]);
 
-  return { prompt, consumePrompt: () => setPrompt(null), installed, platform };
+  return {
+    prompt,
+    consumePrompt: () => setPrompt(null),
+    installed,
+    platform,
+    ready,
+    hasIntent,
+  };
 }
 
 export function PwaRegister() {
@@ -195,14 +224,15 @@ export function PwaRegister() {
 
 type InstallButtonProps = {
   kind?: InstallAppKind;
+  compact?: boolean;
 };
 
-export function PwaInstallButton({ kind }: InstallButtonProps) {
+export function PwaInstallButton({ kind, compact = false }: InstallButtonProps) {
   const pathname = usePathname();
   const appScope = getAppScope(pathname, kind);
   const intentKind = toInstallIntentKind(appScope);
   const displayName = getAppDisplayName(appScope);
-  const { prompt, consumePrompt, installed, platform } = useInstallState(appScope);
+  const { prompt, consumePrompt, installed, platform, ready, hasIntent } = useInstallState(appScope);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
 
   useEffect(() => {
@@ -226,7 +256,17 @@ export function PwaInstallButton({ kind }: InstallButtonProps) {
     platform,
   });
 
-  if (installAction === 'hidden') return null;
+  if (
+    !shouldShowHeaderInstallButton({
+      ready,
+      installed,
+      nativePromptAvailable: Boolean(prompt),
+      platform,
+      hasIntent,
+    })
+  ) {
+    return null;
+  }
 
   function trackInstallEvent(eventName: string): void {
     trackAnalyticsEvent(eventName, {
@@ -271,12 +311,16 @@ export function PwaInstallButton({ kind }: InstallButtonProps) {
       <button
         type="button"
         onClick={() => void install()}
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-orange px-3 py-2 text-sm font-bold text-orange transition-colors hover:bg-orange hover:text-white"
+        className={
+          compact
+            ? 'inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-orange text-xs font-bold text-orange transition-colors hover:bg-orange hover:text-white 2xl:w-auto 2xl:px-3'
+            : 'inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border border-orange px-3 text-sm font-bold text-orange transition-colors hover:bg-orange hover:text-white'
+        }
         aria-label={`Instalar o app ${displayName}`}
         title={`Instalar ${displayName}`}
       >
         <Download size={17} aria-hidden="true" />
-        <span className="hidden sm:inline">Instalar</span>
+        <span className={compact ? 'hidden 2xl:inline' : 'hidden sm:inline'}>Instalar</span>
       </button>
       {instructionsOpen && (
         <div className="fixed inset-0 z-[320] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby={`install-${appScope}-title`}>

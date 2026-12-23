@@ -10,6 +10,56 @@ updated: 2026-12-18
 Formato fixo de 3 linhas por entrada: Decisao / Motivo / Descartado. Entradas mais
 recentes no topo. Contexto: [[systemPatterns]], [[techContext]], [[projectBrief]].
 
+## ADR-047 (2026-12-23) Monetização dos fallbacks e lookup preciso por tipo de instrumento
+- Decisao: substituir o fallback Shopee cru pelo redirect oficial universal com sub_id saneado e manter cinco candidatos determinísticos para shortlinks Mercado Livre; limitar a expansão acústica a `instrument === contrabaixo` e gerar templates por tipo e instrumento.
+- Motivo: eliminar busca direta não rastreada, preservar links oficiais existentes e impedir que itens como tipos de instrumento ou equipamentos herdem `contrabaixo acustico 3/4` apenas por `instruments` multi-instrumento.
+- Descartado: fabricar URLs `meli.la/`, marcar `lista.mercadolivre.com.br` como afiliado direto ou usar nomes completos dos itens como substitutos dos templates curados.
+
+## ADR-046 (2026-12-23) `chartLabel` em `Tipos de Instrumento`, Valorização `Autor BR`, Tiles `72px` e Packs Frontais de Cello
+- Decisao: adicionar `chartLabel` exclusivamente aos 15 `INSTRUMENT_TYPE_CHART_SEEDS` (`Finalizado`, `Híbrido`, `Autor BR`, `Autor Estrangeiro`, etc.), exibir abaixo do tile só na aba `tipos-instrumento` com folga AABB extra, incluir guia editorial de evolução destacando a luteria brasileira, ampliar `TILE_SIZE` para `72px` (`TILE_GAP=8`, `CANVAS_W=1640`) e substituir 4 capas de violoncelo (`larsen-magnacore`, `pirastro-perpetual`, `larsen-soloist-cello`, `larsen-sovereign`) por fotos frontais limpas `320x320` `.webp`.
+- Motivo: melhorar identificação imediata entre categorias visualmente parecidas em `Tipos de Instrumento`, combater o preconceito contra luthiers brasileiros no mercado nacional, ampliar legibilidade real (+24%) no desktop sem sobreposição e eliminar capas inclinadas/com marca d'água no violoncelo.
+- Descartado: exibir texto abaixo das miniaturas nos mapas de cordas/acessórios, usar termo ambíguo `Silent` ou `Acabado`, ou aumentar o canvas junto com o tile (anularia o ganho visual de +24%).
+
+## ADR-046 (2026-12-23) Legenda `Nome` Única (Padrão ON) + Painel `Legendas` Ancorado no Mapa e Deploy
+- Decisao: criar `buildUniqueCompactTileNames(items, tab)` removendo categoria/instrumento redundante com desambiguação automática por unicidade, ativar `showNameBadge = true` por padrão abaixo de cada tile (`MIN_AXIS_SEP_Y = TILE_SIZE + 28`, `CANVAS_H = 1180`) e fixar o card `Legendas` aberto no canto superior direito da viewport no desktop (`useEffect >= 1024px`, minimizável) contendo os 4 checkboxes (`Nome`, `Preço médio`, `Nível`, `Nota`).
+- Motivo: tornar cada produto imediatamente legível no gráfico sem poluir com prefixos óbvios (como `"Breu "` dentro de Breus) e deixar visível desde o primeiro acesso que o usuário pode ligar/desligar cada legenda.
+- Descartado: manter `Legendas` escondido atrás de um botão na barra superior ou exibir nomes brutos com duplicatas/prefixos longos.
+
+## ADR-045 (2026-12-23) Sound Chart v2 via Copilot CLI: Assets `320x320` Trim, Deriva Infinita e `priceByInstrument`
+- Decisao: delegar a execução pesada ao GitHub Copilot CLI (`tools/copilot-worker.ts` + `docs/HANDOFF-SOUND-CHART-V2.md`), adotar diretório `public/images/music-chart/320/` com `trim` sem margem branca e fundo `#ffffff`, trocar parallax direto do mouse por deriva contínua infinita em loop, compactar lojas em 1 linha (`CompactStoreRow`), expandir breus (`48`), viola barata (`38`), espaleiras (`18`) e arcos (`19`) com separação Maçaranduba/Pau-Brasil/híbrido/elite e introduzir `priceByInstrument` + `resolveItemPriceRange` para preços reais de contrabaixo acústico 3/4.
+- Motivo: economizar cota principal do Antigravity (~7%), eliminar bordas/imagens embaçadas, evitar tontura do parallax seguindo o mouse, remover ruído de baixo elétrico e impedir que `tipos-instrumento` exiba faixas irreais para contrabaixo/cello/viola.
+- Descartado: manter timeout rígido de 3 min do MCP para refatorações grandes, misturar Maçaranduba e Pau-Brasil no mesmo card ou manter margem branca interna nos tiles.
+
+## ADR-044 (2026-12-23) Overhaul do Sound Chart: AABB 0% Overlap, Fullscreen Portal, Packs WebP 100% e Quadrante Brilhante+Complexo
+- Decisao: remover `contrabaixo-equipamentos` (integrando itens úteis em `cavaletes`/`arcos`), ampliar canvas para `1640x1080` com tiles `58px` (`TILE_GAP=14px`) e separação AABB preservando quadrantes, montar tela cheia via `createPortal(..., document.body)` (`z-[300]`), adicionar botão `Legendas` (Preço médio/Nível/Nota) na toolbar, filtrar avulsas redundantes apenas em `parseViolinCatalogToChartItems` (`/catalogo` intacto), calibrar `Brilhante e Complexo` em todos os 5 instrumentos e mapear 54 novas capas `.webp` em `STRING_PACK_IMAGE_RULES` sem trava por instrumento.
+- Motivo: eliminar sobreposição múltipla de tiles, escapar do `isolate` de `<main>` que colocava `<Header />` sobre a tela cheia, zerar envelopes genéricos (de 113 para 0), corrigir a ausência de cordas brilhantes e complexas causada pelo `F:` do banco confundir projeção com foco e manter `Legendas` fora da área das miniaturas no zoom mobile.
+- Descartado: manter `fixed z-[100]` dentro de `<main>`, manter repulsão circular permissiva (`MIN_CENTER_DIST=40`), exibir 4 variantes redundantes de `Hill E` ou filtrar cordas no banco/catálogo `/catalogo`.
+
+## ADR-043 (2026-12-23) Restauração do Parallax Colmeia Original (`AntigoNKL/script.js`)
+- Decisao: substituir as 3 camadas SVG estáticas em `src/components/parallax-background.tsx` (`surface === 'music'`) pela implementação fiel ao `AntigoNKL/script.js`: 2 camadas colmeia idênticas geradas em `useEffect` (40 nomes de luthiers/instrumentos + 17 símbolos musicais, 75%/25%) com `mousemove * 0.4` e `scroll * 1.55 % layerHeight`.
+- Motivo: alinhar 100% à identidade visual original pedida pelo usuário (nomes de luthiers/instrumentos e símbolos reagindo ao mouse e ao scroll), evitando mismatch de hidratação SSR e sem bloquear animação pelo `reduced-motion` passivo do Windows.
+- Descartado: manter as camadas SVG de pentagramas/notas estáticas que só reagiam ao scroll.
+
+## ADR-042 (2026-12-23) Reset de Formulários em `@layer base` (Tailwind v4) e Flyouts de 2º Nível no Header Musical
+- Decisao: mover `button, input, select, textarea { font: inherit; }` para `@layer base` em `src/app/globals.css` e reestruturar `header.tsx` com `Portal` + `NKL.png` (sem texto `"NKL"`), `Violino` sem caixa/borda azul, classe única `MUSIC_HEADER_TEXT_CLS` para todos os itens top-level, flyouts de 2º nível por instrumento em `Cordas`/`Gráficos`/`Encontre um...` (sem `overflow` no painel pai e abrindo à esquerda quando `alignRight`) e `Importação (Método NKL)` em `Luteria`.
+- Motivo: no Tailwind v4, regras fora de `@layer` sobrescrevem `@layer utilities`, o que fazia `<button>` ignorar `text-[12px]`/`xl:text-[13px]` (ficando em `17px`) enquanto `Home`/`Contatos` (`<a>`) ficavam em `11px`; e os flyouts eliminam listas gigantes no 1º nível.
+- Descartado: forçar `!important` nos botões do cabeçalho ou achatar todos os instrumentos em um único dropdown longo.
+
+## ADR-041 (2026-12-23) `Tipos de Instrumento` (15 Níveis), Violino Elétrico em Acessórios e Contagens Dinâmicas
+- Decisao: evoluir a aba `tipos-violino` para `tipos-instrumento` com 15 categorias em ordem crescente de construção/qualidade (mantendo alias `?tab=tipos-violino` e `VIOLIN_TYPE_CHART_ITEMS`), propagar `violino-eletrico` automaticamente via `expandCompatibleInstruments` em `breus`, `cavaletes`, `espaleiras`, `queixeiras`, `arcos` e `estojos` compatíveis com violino, e calcular `tabCounts` em `sound-chart-studio.tsx` sempre pelo `activeInstrument` (com guarda `lastSeenUrlRef` contra reversão por lag do `useSearchParams()`).
+- Motivo: evitar repetir tabelas por instrumento, dar transparência real contra armadilhas ("caro de fábrica", etiqueta antiga e acabamento "no branco"), tornar as contagens úteis para quem escolheu um instrumento específico e eliminar o atraso de 1 clique causado por `history.replaceState` + `useSearchParams()`.
+- Descartado: duplicar manualmente `'violino-eletrico'` em centenas de seeds ou manter `tipos-violino` restrito apenas a violino.
+
+## ADR-040 (2026-12-23) Instrumento Musical Global via `localStorage` + URL e Botão `Instalar` por Prompt Nativo
+- Decisao: centralizar o instrumento musical ativo em `src/lib/music-instrument-context.ts` + `useSelectedMusicInstrument()` (`useSyncExternalStore` + `localStorage` + evento customizado), propagando `?instrument=`/`?categoria=` a partir de `header.tsx` e `home-menu-fallback.tsx` para `/guia-de-cordas`, diretórios (`/professores`, `/luthiers`, `/lojas`), `/recomendados`, `/musica/diagnostico`, `/musica/ferramentas` e `/catalogo`, e ocultar `PwaInstallButton` no cabeçalho via `shouldShowHeaderInstallButton` quando não há prompt nativo no Chromium ou após instalação/intenção.
+- Motivo: evitar que `Header` use `useSearchParams()` (quebraria prerender estático), garantir experiência contínua ao trocar de instrumento no cabeçalho, manter altura idêntica (`h-11`) com `ThemeToggle` visível em `1024px`–`1280px` e impedir botão `Instalar` redundante para quem já baixou o app.
+- Descartado: manter texto `"Portal NKL"` ao lado de `NKL.png`, exibir botão `Instalar` fixo por fallback no Chromium sem `beforeinstallprompt` ou usar emoji `🔔` no lugar de caixa `h-11 w-11`.
+
+## ADR-039 (2026-12-23) Servidor MCP Local `portal-nkl-copilot` via Copilot CLI (`spawn` + Bypass de MCPs)
+- Decisao: expor o GitHub Copilot CLI local (`copilot.exe` v1.0.129) como servidor MCP stdio (`tools/copilot-mcp.ts` + `tools/copilot-worker.ts`) registrado em `tools/ide-mcp-manifest.json`, oferecendo `ask_copilot` (`readonly`), `delegate_to_copilot` (`edit` com guardas anti-destrutivos) e `copilot_status` (ACP), desabilitando MCPs lentos e `portal-nkl-copilot` (anti-recursão) em toda invocação.
+- Motivo: integrar o Copilot autenticado diretamente ao Antigravity/VS Code/Cursor com latência ~8s (vs ~28s carregando MCPs externos) e manter um worker CLI (`npm run copilot:worker`) utilizável imediatamente sem reiniciar a IDE.
+- Descartado: rotear GitHub Copilot pelo 9router (latência alta) ou executar prompts com `shell: true` no Windows.
+
 ## ADR-038 (2026-12-21) Currículos Reais (28 Aulas IA + 900 Lições Únicas de Idiomas), JumpTask por Hora e Outreach 06:00 Local
 - Decisao: substituir conteúdo raso/placeholder em todos os cursos pagos por currículos autorais verificados (28 aulas interativas em `ai-course.ts` + 32 prompts em `ai-prompts.ts` + 9 arquivos `scripts/language-ebooks-data/*.mjs` validados com trava automática `>= 490/500` frases únicas, 0 hacks numéricos, 4 diálogos e 3 templates nativos), recalibrar `jumptask` pela taxa horária real (`US$ 2 a US$ 3,60/hora ±`, nota `7.0`), espelhar CTAs no modal/`[slug]` e agendar `20` e-mails comerciais via Resend `scheduled_at` às `06:00` no fuso local de cada empresa.
 - Motivo: eliminar risco de suporte/reembolso nos cursos pagos (e o bug que escondia 9 dos 10 idiomas em `/app/pacote-idiomas-ia`), reduzir quickbacks do Clarity em `/programas/jumptask` mantendo transparência editorial e aumentar taxa de resposta B2B no Lote 2 e follow-ups.

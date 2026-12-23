@@ -3,6 +3,14 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  getMusicInstrumentMeta,
+  normalizeMusicInstrument,
+} from '@/lib/music-instrument-context';
+import {
+  setSelectedMusicInstrument,
+  useSelectedMusicInstrument,
+} from './use-selected-instrument';
+import {
   Activity,
   AlertCircle,
   ArrowRight,
@@ -318,11 +326,15 @@ function closeAudioContextSafe(ctx: AudioContext | null) {
 }
 
 export function MusicianStudioTools() {
+  const { instrument: globalInstrument, meta: globalInstrumentMeta } =
+    useSelectedMusicInstrument();
   const [activeTab, setActiveTab] = useState<StudioTab>('afinador');
   const [referenceA4, setReferenceA4] = useState<ReferenceHz>(440);
 
   // Tab 1: Reference Pitch + Live Mic Tuner
-  const [selectedInstrument, setSelectedInstrument] = useState<InstrumentKey>('violino');
+  const [selectedInstrument, setSelectedInstrument] = useState<InstrumentKey>(
+    globalInstrumentMeta.studioToolKey,
+  );
   const [playingRefMidi, setPlayingRefMidi] = useState<number | null>(null);
   const [refVolume, setRefVolume] = useState<number>(0.45);
   const [micActive, setMicActive] = useState<boolean>(false);
@@ -345,11 +357,52 @@ export function MusicianStudioTools() {
   const [droneRunning, setDroneRunning] = useState<boolean>(false);
 
   // Tab 4: Replacement Calculator
-  const [calcInstrument, setCalcInstrument] = useState<InstrumentKey>('violino');
+  const [calcInstrument, setCalcInstrument] = useState<InstrumentKey>(
+    globalInstrumentMeta.studioToolKey,
+  );
   const [hoursPerWeek, setHoursPerWeek] = useState<number>(10);
   const [sweatLevel, setSweatLevel] = useState<SweatLevel>('media');
   const [climateType, setClimateType] = useState<ClimateType>('temperado');
   const [coreMaterial, setCoreMaterial] = useState<CoreMaterial>('sintetico');
+
+  const lastStudioGlobalRef = useRef(globalInstrument);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = normalizeMusicInstrument(params.get('instrument'));
+    if (fromUrl) {
+      setSelectedMusicInstrument(fromUrl);
+      lastStudioGlobalRef.current = fromUrl;
+      const mapped = getMusicInstrumentMeta(fromUrl).studioToolKey;
+      const rafId = window.requestAnimationFrame(() => {
+        setSelectedInstrument(mapped);
+        setCalcInstrument(mapped);
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    if (globalInstrument === lastStudioGlobalRef.current) return;
+    lastStudioGlobalRef.current = globalInstrument;
+    const mapped = getMusicInstrumentMeta(globalInstrument).studioToolKey;
+    const rafId = window.requestAnimationFrame(() => {
+      setSelectedInstrument(mapped);
+      setCalcInstrument(mapped);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [globalInstrument]);
+
+  const handleInstrumentPick = useCallback((key: InstrumentKey) => {
+    setSelectedInstrument(key);
+    setCalcInstrument(key);
+    const normalized = normalizeMusicInstrument(key);
+    if (normalized) {
+      lastStudioGlobalRef.current = normalized;
+      setSelectedMusicInstrument(normalized);
+    }
+  }, []);
 
   // Audio refs — reference pitch
   const refCtxRef = useRef<AudioContext | null>(null);
@@ -1450,7 +1503,7 @@ export function MusicianStudioTools() {
                     <button
                       key={inst.key}
                       type="button"
-                      onClick={() => setSelectedInstrument(inst.key)}
+                      onClick={() => handleInstrumentPick(inst.key)}
                       className={`rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
                         active
                           ? 'border-neon bg-neon text-white dark:text-slate-950'
@@ -1968,7 +2021,7 @@ export function MusicianStudioTools() {
                         <button
                           key={inst.key}
                           type="button"
-                          onClick={() => setCalcInstrument(inst.key)}
+                          onClick={() => handleInstrumentPick(inst.key)}
                           className={`rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors ${
                             active
                               ? 'border-neon bg-neon text-white dark:text-slate-950'

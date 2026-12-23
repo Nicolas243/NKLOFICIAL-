@@ -445,19 +445,21 @@ body {
   }
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
 
-button,
-a,
-select,
-input,
-textarea {
-  -webkit-tap-highlight-color: transparent;
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 :focus-visible {
@@ -985,24 +987,30 @@ body.dark-theme .intro-logo {
   position: absolute;
   opacity: 0.13;
   font-size: 4rem;
+  line-height: 1;
   color: var(--text);
+  user-select: none;
 }
 
 .violin-name {
   position: absolute;
   opacity: 0.12;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-playfair), 'Playfair Display', serif;
   font-size: 2.5rem;
+  line-height: 1;
   font-style: italic;
   color: var(--text);
   white-space: nowrap;
   font-weight: bold;
+  user-select: none;
 }
 
+.dark .music-symbol,
 body.dark-theme .music-symbol {
   opacity: 0.1;
 }
 
+.dark .violin-name,
 body.dark-theme .violin-name {
   opacity: 0.1;
 }

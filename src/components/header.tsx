@@ -2,9 +2,9 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { ChevronDown, Menu, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Menu, X } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useSessionUser } from '@/components/use-session-user'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { PwaInstallButton } from '@/components/pwa'
@@ -17,10 +17,25 @@ import {
 } from '@/lib/income-portal'
 import { NotificationBell } from '@/components/notification-bell'
 import { buildLoginPath } from '@/lib/auth/return-intent'
+import {
+  MUSIC_INSTRUMENTS,
+  isInstrumentAwareRoute,
+  withMusicInstrumentHref,
+  type MusicInstrumentSlug,
+} from '@/lib/music-instrument-context'
+import { useSelectedMusicInstrument } from '@/components/music/use-selected-instrument'
+
+type NavSubItem = {
+  href: string
+  label: string
+  instrument?: MusicInstrumentSlug
+}
 
 type NavItem = {
   href: string
   label: string
+  instrument?: MusicInstrumentSlug
+  children?: NavSubItem[]
 }
 
 type NavSection = {
@@ -35,111 +50,204 @@ type NavGroup = {
   sections: NavSection[]
 }
 
-const MUSIC_INSTRUMENT_GROUP: NavGroup = {
-  id: 'instrumentos',
-  label: 'Violino',
-  sections: [
-    {
-      items: [
-        { href: '/guia-de-cordas?tab=cordas&instrument=violino', label: 'Violino' },
-        { href: '/guia-de-cordas?tab=cordas&instrument=viola', label: 'Viola' },
-        { href: '/guia-de-cordas?tab=cordas&instrument=violoncelo', label: 'Cello' },
-        { href: '/guia-de-cordas?tab=cordas&instrument=contrabaixo', label: 'Contrabaixo' },
-        { href: '/guia-de-cordas?tab=cordas&instrument=violino-eletrico', label: 'Violino Elétrico' },
-      ],
-    },
-  ],
-}
-
-const MUSIC_NAV_GROUPS: NavGroup[] = [
-  {
-    id: 'cordas',
-    label: 'Cordas',
-    sections: [
-      {
-        heading: 'Instrumentos',
-        items: [
-          { href: '/guia-de-cordas?tab=cordas&instrument=violino', label: 'Violino (Padrão)' },
-          { href: '/guia-de-cordas?tab=cordas&instrument=viola', label: 'Viola' },
-          { href: '/guia-de-cordas?tab=cordas&instrument=violoncelo', label: 'Violoncelo' },
-          { href: '/guia-de-cordas?tab=cordas&instrument=contrabaixo', label: 'Contrabaixo' },
-          { href: '/guia-de-cordas?tab=cordas&instrument=violino-eletrico', label: 'Violino Elétrico' },
-        ],
-      },
-      {
-        heading: 'Ferramentas e Guias',
-        items: [
-          { href: '/catalogo', label: 'Catálogo de Cordas' },
-          { href: '/comparar', label: 'Comparador' },
-          { href: '/musica/diagnostico', label: 'Diagnóstico Acústico' },
-          { href: '/musica/ferramentas', label: 'Afinador e Metrônomo' },
-          { href: '/luthiers', label: 'Luthiers' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'graficos',
-    label: 'Gráficos',
-    sections: [
-      {
-        heading: 'Guias Comparativos',
-        items: [
-          { href: '/guia-de-cordas?tab=cordas&instrument=violino', label: 'Cordas' },
-          { href: '/guia-de-cordas?tab=breus', label: 'Breus' },
-          { href: '/guia-de-cordas?tab=cavaletes', label: 'Cavaletes' },
-          { href: '/guia-de-cordas?tab=espaleiras', label: 'Espaleiras' },
-          { href: '/guia-de-cordas?tab=queixeiras', label: 'Queixeiras' },
-          { href: '/guia-de-cordas?tab=arcos', label: 'Arcos' },
-          { href: '/guia-de-cordas?tab=estojos', label: 'Estojos (Cases)' },
-          { href: '/guia-de-cordas?tab=tipos-violino', label: 'Tipos de Violino' },
-          { href: '/guia-de-cordas?tab=contrabaixo-equipamentos', label: 'Contrabaixo e Equipamentos' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'luteria',
-    label: 'Luteria',
-    sections: [
-      {
-        items: [
-          { href: '/clinica', label: 'Clínica de Luteria' },
-          { href: '/fisica-do-som', label: 'Física do Som' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'noticias',
-    label: 'Notícias',
-    alignRight: true,
-    sections: [
-      {
-        items: [
-          { href: '/noticias', label: 'Notícias' },
-          { href: '/noticias/anunciar', label: 'Anunciar' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'encontre',
-    label: 'Encontre um...',
-    alignRight: true,
-    sections: [
-      {
-        items: [
-          { href: '/luthiers', label: 'Luthier' },
-          { href: '/professores', label: 'Professor(a)' },
-          { href: '/recomendados', label: 'Loja' },
-        ],
-      },
-    ],
-  },
+const ALL_INSTRUMENT_SLUGS: ReadonlyArray<MusicInstrumentSlug> = [
+  'violino',
+  'viola',
+  'violoncelo',
+  'contrabaixo',
+  'violino-eletrico',
 ]
 
-function DesktopDropdown({ group }: { group: NavGroup }) {
+const UPPER_STRINGS_SLUGS: ReadonlyArray<MusicInstrumentSlug> = [
+  'violino',
+  'viola',
+  'violino-eletrico',
+]
+
+function buildInstrumentChildren(
+  baseHref: string,
+  slugs: ReadonlyArray<MusicInstrumentSlug> = ALL_INSTRUMENT_SLUGS,
+): NavSubItem[] {
+  return MUSIC_INSTRUMENTS.filter((item) => slugs.includes(item.slug)).map((item) => ({
+    href: withMusicInstrumentHref(baseHref, item.slug),
+    label: item.label,
+    instrument: item.slug,
+  }))
+}
+
+function buildMusicNavGroups(instrument: MusicInstrumentSlug): NavGroup[] {
+  return [
+    {
+      id: 'cordas',
+      label: 'Cordas',
+      sections: [
+        {
+          items: [
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=cordas', instrument),
+              label: 'Instrumentos',
+              children: buildInstrumentChildren('/guia-de-cordas?tab=cordas'),
+            },
+            { href: '/catalogo', label: 'Catálogo de Cordas' },
+            { href: '/comparar', label: 'Comparador' },
+            {
+              href: withMusicInstrumentHref('/musica/diagnostico', instrument),
+              label: 'Diagnóstico Acústico',
+            },
+            {
+              href: withMusicInstrumentHref('/musica/ferramentas', instrument),
+              label: 'Afinador e Metrônomo',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'graficos',
+      label: 'Gráficos',
+      sections: [
+        {
+          items: [
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=cordas', instrument),
+              label: 'Cordas',
+              children: buildInstrumentChildren('/guia-de-cordas?tab=cordas'),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=breus', instrument),
+              label: 'Breus',
+              children: buildInstrumentChildren('/guia-de-cordas?tab=breus'),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=cavaletes', instrument),
+              label: 'Cavaletes',
+              children: buildInstrumentChildren('/guia-de-cordas?tab=cavaletes'),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=espaleiras', instrument),
+              label: 'Espaleiras',
+              children: buildInstrumentChildren(
+                '/guia-de-cordas?tab=espaleiras',
+                UPPER_STRINGS_SLUGS,
+              ),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=queixeiras', instrument),
+              label: 'Queixeiras',
+              children: buildInstrumentChildren(
+                '/guia-de-cordas?tab=queixeiras',
+                UPPER_STRINGS_SLUGS,
+              ),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=arcos', instrument),
+              label: 'Arcos',
+              children: buildInstrumentChildren('/guia-de-cordas?tab=arcos'),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=estojos', instrument),
+              label: 'Estojos (Cases)',
+              children: buildInstrumentChildren('/guia-de-cordas?tab=estojos'),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=tipos-instrumento', instrument),
+              label: 'Tipos de Instrumento',
+              children: buildInstrumentChildren('/guia-de-cordas?tab=tipos-instrumento'),
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'luteria',
+      label: 'Luteria',
+      sections: [
+        {
+          items: [
+            { href: '/clinica', label: 'Clínica de Luteria' },
+            { href: '/fisica-do-som', label: 'Física do Som' },
+            { href: '/importacao', label: 'Importação (Método NKL)' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'noticias',
+      label: 'Notícias',
+      alignRight: true,
+      sections: [
+        {
+          items: [
+            { href: '/noticias', label: 'Notícias' },
+            { href: '/musica/parceria-lojas', label: 'Parceria para Lojas' },
+            { href: '/noticias/anunciar', label: 'Anunciar' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'encontre',
+      label: 'Encontre um...',
+      alignRight: true,
+      sections: [
+        {
+          items: [
+            {
+              href: withMusicInstrumentHref('/luthiers', instrument),
+              label: 'Luthier',
+              children: buildInstrumentChildren('/luthiers'),
+            },
+            {
+              href: withMusicInstrumentHref('/professores', instrument),
+              label: 'Professor(a)',
+              children: buildInstrumentChildren('/professores'),
+            },
+            {
+              href: withMusicInstrumentHref('/lojas', instrument),
+              label: 'Loja',
+              children: buildInstrumentChildren('/lojas'),
+            },
+            {
+              href: withMusicInstrumentHref('/recomendados', instrument),
+              label: 'Equipamentos Recomendados',
+              children: [
+                { href: '/recomendados?categoria=todos', label: 'Todos' },
+                {
+                  href: '/recomendados?categoria=violino',
+                  label: 'Violino',
+                  instrument: 'violino',
+                },
+                {
+                  href: '/recomendados?categoria=viola',
+                  label: 'Viola',
+                  instrument: 'viola',
+                },
+                {
+                  href: '/recomendados?categoria=cello',
+                  label: 'Violoncelo',
+                  instrument: 'violoncelo',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]
+}
+
+const MUSIC_HEADER_TEXT_CLS =
+  'inline-flex h-11 shrink-0 items-center rounded-lg px-1.5 text-[14px] font-bold uppercase tracking-tight leading-none whitespace-nowrap transition-colors hover:bg-accent hover:text-neon active:scale-95 xl:px-2 xl:text-[17px] min-[1400px]:text-[19px]'
+
+function MusicInstrumentDropdown({
+  selected,
+  shortLabel,
+  onSelect,
+}: {
+  selected: MusicInstrumentSlug
+  shortLabel: string
+  onSelect: (slug: MusicInstrumentSlug) => void
+}) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -193,6 +301,7 @@ function DesktopDropdown({ group }: { group: NavGroup }) {
 
   const handleMouseLeave = () => {
     clearCloseTimer()
+    hoverOpenedAtRef.current = 0
     closeTimerRef.current = window.setTimeout(() => {
       setOpen(false)
     }, 140)
@@ -200,8 +309,9 @@ function DesktopDropdown({ group }: { group: NavGroup }) {
 
   const handleClick = () => {
     clearCloseTimer()
-    if (open && Date.now() - hoverOpenedAtRef.current < 300) {
+    if (hoverOpenedAtRef.current > 0 && Date.now() - hoverOpenedAtRef.current < 350) {
       hoverOpenedAtRef.current = 0
+      setOpen(true)
       return
     }
     setOpen((value) => !value)
@@ -221,13 +331,166 @@ function DesktopDropdown({ group }: { group: NavGroup }) {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={menuId}
-        className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-xs font-medium uppercase tracking-wider transition-colors hover:text-neon active:scale-95 xl:text-sm"
+        aria-label={`Instrumento selecionado: ${shortLabel}. Clique para trocar`}
+        className={`${MUSIC_HEADER_TEXT_CLS} gap-1 text-foreground`}
+      >
+        <span>{shortLabel}</span>
+        <ChevronDown
+          size={15}
+          aria-hidden="true"
+          className={`shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <div
+          id={menuId}
+          role="menu"
+          aria-label="Selecionar instrumento"
+          className="absolute left-0 top-full z-[99999] pt-2"
+        >
+          <div className="w-max min-w-[205px] rounded-lg border border-border bg-surface p-1.5 shadow-xl">
+            <ul className="flex flex-col">
+              {MUSIC_INSTRUMENTS.map((option) => {
+                const isSelected = option.slug === selected
+                return (
+                  <li key={option.slug} role="none">
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={isSelected}
+                      onClick={() => {
+                        onSelect(option.slug)
+                        setOpen(false)
+                      }}
+                      className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-3 text-left text-sm font-medium transition-colors whitespace-nowrap hover:bg-accent hover:text-neon ${
+                        isSelected ? 'bg-neon/10 text-neon' : 'text-foreground'
+                      }`}
+                    >
+                      <span>{option.label}</span>
+                      {isSelected && <Check size={15} aria-hidden="true" className="shrink-0" />}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function DesktopDropdown({
+  group,
+  onSelectInstrument,
+}: {
+  group: NavGroup
+  onSelectInstrument: (slug: MusicInstrumentSlug) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [activeSubmenuKey, setActiveSubmenuKey] = useState<string | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const closeTimerRef = useRef<number | null>(null)
+  const hoverOpenedAtRef = useRef<number>(0)
+  const menuId = useId()
+
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+  }
+
+  const closeAll = () => {
+    setOpen(false)
+    setActiveSubmenuKey(null)
+  }
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false)
+        setActiveSubmenuKey(null)
+      }
+    }
+    const handleFocusIn = (event: FocusEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false)
+        setActiveSubmenuKey(null)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && open) {
+        setOpen(false)
+        setActiveSubmenuKey(null)
+        buttonRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('focusin', handleFocusIn)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      clearCloseTimer()
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('focusin', handleFocusIn)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open])
+
+  const handleMouseEnter = () => {
+    clearCloseTimer()
+    if (!open) {
+      hoverOpenedAtRef.current = Date.now()
+      setOpen(true)
+    }
+  }
+
+  const handleMouseLeave = () => {
+    clearCloseTimer()
+    hoverOpenedAtRef.current = 0
+    closeTimerRef.current = window.setTimeout(() => {
+      setOpen(false)
+      setActiveSubmenuKey(null)
+    }, 160)
+  }
+
+  const handleClick = () => {
+    clearCloseTimer()
+    if (hoverOpenedAtRef.current > 0 && Date.now() - hoverOpenedAtRef.current < 350) {
+      hoverOpenedAtRef.current = 0
+      setOpen(true)
+      return
+    }
+    setOpen((value) => {
+      if (value) setActiveSubmenuKey(null)
+      return !value
+    })
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={handleClick}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-controls={menuId}
+        className={`${MUSIC_HEADER_TEXT_CLS} gap-1 text-foreground`}
       >
         <span>{group.label}</span>
         <ChevronDown
-          size={14}
+          size={15}
           aria-hidden="true"
-          className={`transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+          className={`shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -238,7 +501,7 @@ function DesktopDropdown({ group }: { group: NavGroup }) {
           aria-label={group.label}
           className={`absolute top-full z-[99999] pt-2 ${group.alignRight ? 'right-0' : 'left-0'}`}
         >
-          <div className="max-h-[calc(100dvh-5rem)] w-max min-w-[230px] max-w-[min(90vw,320px)] overflow-y-auto rounded-lg border border-border bg-surface p-1.5 shadow-xl">
+          <div className="w-max min-w-[225px] rounded-lg border border-border bg-surface p-1.5 shadow-xl">
             {group.sections.map((section, sectionIndex) => (
               <div key={section.heading ?? `${group.id}-section-${sectionIndex}`}>
                 {sectionIndex > 0 && (
@@ -253,18 +516,102 @@ function DesktopDropdown({ group }: { group: NavGroup }) {
                   </p>
                 )}
                 <ul className="flex flex-col">
-                  {section.items.map((item) => (
-                    <li key={`${group.id}-${item.label}-${item.href}`} role="none">
-                      <Link
-                        href={item.href}
-                        role="menuitem"
-                        onClick={() => setOpen(false)}
-                        className="flex min-h-10 w-full items-center rounded-md px-3 text-sm font-medium leading-snug text-foreground transition-colors hover:bg-accent hover:text-neon whitespace-nowrap"
+                  {section.items.map((item) => {
+                    const itemKey = `${group.id}-${item.label}-${item.href}`
+                    const hasChildren = Boolean(item.children && item.children.length > 0)
+                    const isSubmenuOpen = activeSubmenuKey === itemKey
+
+                    if (!hasChildren) {
+                      return (
+                        <li
+                          key={itemKey}
+                          role="none"
+                          onMouseEnter={() => setActiveSubmenuKey(null)}
+                        >
+                          <Link
+                            href={item.href}
+                            role="menuitem"
+                            onClick={() => {
+                              if (item.instrument) {
+                                onSelectInstrument(item.instrument)
+                              }
+                              closeAll()
+                            }}
+                            className="flex min-h-10 w-full items-center rounded-md px-3 text-sm font-medium leading-snug text-foreground transition-colors whitespace-nowrap hover:bg-accent hover:text-neon"
+                          >
+                            {item.label}
+                          </Link>
+                        </li>
+                      )
+                    }
+
+                    return (
+                      <li
+                        key={itemKey}
+                        role="none"
+                        className="relative"
+                        onMouseEnter={() => setActiveSubmenuKey(itemKey)}
+                        onMouseLeave={() => setActiveSubmenuKey(null)}
                       >
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))}
+                        <Link
+                          href={item.href}
+                          role="menuitem"
+                          aria-haspopup="menu"
+                          aria-expanded={isSubmenuOpen}
+                          onFocus={() => setActiveSubmenuKey(itemKey)}
+                          onClick={() => {
+                            if (item.instrument) {
+                              onSelectInstrument(item.instrument)
+                            }
+                            closeAll()
+                          }}
+                          className={`flex min-h-10 w-full items-center justify-between gap-4 rounded-md px-3 text-sm font-medium leading-snug transition-colors whitespace-nowrap hover:bg-accent hover:text-neon ${
+                            isSubmenuOpen ? 'bg-accent text-neon' : 'text-foreground'
+                          }`}
+                        >
+                          <span>{item.label}</span>
+                          {group.alignRight ? (
+                            <ChevronLeft size={14} aria-hidden="true" className="shrink-0 opacity-75" />
+                          ) : (
+                            <ChevronRight size={14} aria-hidden="true" className="shrink-0 opacity-75" />
+                          )}
+                        </Link>
+
+                        {isSubmenuOpen && item.children && (
+                          <div
+                            role="menu"
+                            aria-label={`${item.label} por instrumento`}
+                            className={`absolute top-0 z-[100000] ${
+                              group.alignRight ? 'right-full pr-1.5' : 'left-full pl-1.5'
+                            }`}
+                          >
+                            <ul className="w-max min-w-[185px] rounded-lg border border-border bg-surface p-1.5 shadow-xl">
+                              {item.children.map((child) => (
+                                <li
+                                  key={`${itemKey}-${child.label}-${child.href}`}
+                                  role="none"
+                                >
+                                  <Link
+                                    href={child.href}
+                                    role="menuitem"
+                                    onClick={() => {
+                                      if (child.instrument) {
+                                        onSelectInstrument(child.instrument)
+                                      }
+                                      closeAll()
+                                    }}
+                                    className="flex min-h-9 w-full items-center rounded-md px-3 text-sm font-medium text-foreground transition-colors whitespace-nowrap hover:bg-accent hover:text-neon"
+                                  >
+                                    {child.label}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </li>
+                    )
+                  })}
                 </ul>
               </div>
             ))}
@@ -278,11 +625,14 @@ function DesktopDropdown({ group }: { group: NavGroup }) {
 function MobileNavGroup({
   group,
   onNavigate,
+  onSelectInstrument,
 }: {
   group: NavGroup
   onNavigate: () => void
+  onSelectInstrument: (slug: MusicInstrumentSlug) => void
 }) {
   const [expanded, setExpanded] = useState(false)
+  const [openChildKey, setOpenChildKey] = useState<string | null>(null)
   const panelId = useId()
 
   return (
@@ -315,17 +665,84 @@ function MobileNavGroup({
                 </p>
               )}
               <ul className="flex flex-col gap-0.5">
-                {section.items.map((item) => (
-                  <li key={`${group.id}-mobile-${item.label}-${item.href}`}>
-                    <Link
-                      href={item.href}
-                      onClick={onNavigate}
-                      className="flex min-h-10 items-center rounded-md px-2 text-sm font-medium text-foreground/90 transition-colors hover:bg-accent hover:text-neon"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
+                {section.items.map((item) => {
+                  const itemKey = `${group.id}-mobile-${item.label}-${item.href}`
+                  const hasChildren = Boolean(item.children && item.children.length > 0)
+                  const childOpen = openChildKey === itemKey
+
+                  if (!hasChildren) {
+                    return (
+                      <li key={itemKey}>
+                        <Link
+                          href={item.href}
+                          onClick={() => {
+                            if (item.instrument) {
+                              onSelectInstrument(item.instrument)
+                            }
+                            onNavigate()
+                          }}
+                          className="flex min-h-10 items-center rounded-md px-2 text-sm font-medium text-foreground/90 transition-colors hover:bg-accent hover:text-neon"
+                        >
+                          {item.label}
+                        </Link>
+                      </li>
+                    )
+                  }
+
+                  return (
+                    <li key={itemKey} className="flex flex-col">
+                      <div className="flex items-center justify-between gap-1">
+                        <Link
+                          href={item.href}
+                          onClick={() => {
+                            if (item.instrument) {
+                              onSelectInstrument(item.instrument)
+                            }
+                            onNavigate()
+                          }}
+                          className="flex min-h-10 flex-1 items-center rounded-md px-2 text-sm font-medium text-foreground/90 transition-colors hover:bg-accent hover:text-neon"
+                        >
+                          {item.label}
+                        </Link>
+                        <button
+                          type="button"
+                          aria-label={`Mostrar instrumentos de ${item.label}`}
+                          aria-expanded={childOpen}
+                          onClick={() =>
+                            setOpenChildKey((curr) => (curr === itemKey ? null : itemKey))
+                          }
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-foreground/75 transition-colors hover:bg-accent hover:text-neon"
+                        >
+                          <ChevronDown
+                            size={15}
+                            aria-hidden="true"
+                            className={`transition-transform duration-150 ${childOpen ? 'rotate-180' : ''}`}
+                          />
+                        </button>
+                      </div>
+                      {childOpen && item.children && (
+                        <ul className="ml-3 flex flex-col gap-0.5 border-l border-border/70 pl-2 pb-1">
+                          {item.children.map((child) => (
+                            <li key={`${itemKey}-${child.label}`}>
+                              <Link
+                                href={child.href}
+                                onClick={() => {
+                                  if (child.instrument) {
+                                    onSelectInstrument(child.instrument)
+                                  }
+                                  onNavigate()
+                                }}
+                                className="flex min-h-9 items-center rounded-md px-2 text-xs font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-neon"
+                              >
+                                {child.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           ))}
@@ -338,13 +755,17 @@ function MobileNavGroup({
 export function Header() {
   const mounted = useSyncExternalStore(() => () => { }, () => true, () => false)
   const pathname = usePathname()
+  const router = useRouter()
   const surface = getPortalSurface(pathname)
   const isIncomeRoute = isIncomePortalPath(pathname)
   const { user, loading: sessionLoading } = useSessionUser()
+  const { instrument, setInstrument, meta } = useSelectedMusicInstrument()
   const isLoggedIn = Boolean(user)
   const loginArea = surface === 'music' ? 'music' : 'income'
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+
+  const musicNavGroups = useMemo(() => buildMusicNavGroups(instrument), [instrument])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 80)
@@ -363,18 +784,49 @@ export function Header() {
 
   if (surface === 'home') return null
 
-  const authBtn = sessionLoading ? null : (
+  const handleInstrumentSelect = (slug: MusicInstrumentSlug) => {
+    setInstrument(slug)
+    if (!isInstrumentAwareRoute(pathname)) return
+    const search = typeof window !== 'undefined' ? window.location.search : ''
+    const nextHref = withMusicInstrumentHref(`${pathname}${search}`, slug)
+    const currentHref = `${pathname}${search}`
+    if (nextHref !== currentHref) {
+      router.replace(nextHref, { scroll: false })
+    }
+  }
+
+  const ecosystemAuthBtn = sessionLoading ? null : (
     <Link
       href={isLoggedIn ? '/minha-conta' : buildLoginPath(pathname, null, loginArea)}
-      className="inline-flex min-h-11 items-center justify-center rounded-[3px] bg-foreground px-4 text-sm font-bold text-background transition-opacity hover:opacity-90 active:scale-95 shrink-0"
+      className="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-foreground px-4 text-sm font-bold text-background transition-opacity hover:opacity-90 active:scale-95"
     >
       {isLoggedIn ? 'Minha conta' : 'Entrar'}
     </Link>
   )
 
+  const musicAuthBtn = sessionLoading ? null : isLoggedIn ? (
+    <Link
+      href="/minha-conta"
+      className="inline-flex h-11 w-[74px] shrink-0 items-center justify-center rounded-lg bg-foreground px-2 text-center text-[12px] font-bold leading-[1.05] text-background transition-opacity hover:opacity-90 active:scale-95 xl:text-[13px]"
+    >
+      <span>
+        Minha
+        <br />
+        conta
+      </span>
+    </Link>
+  ) : (
+    <Link
+      href={buildLoginPath(pathname, null, loginArea)}
+      className="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-foreground px-3 text-[14px] font-bold uppercase tracking-tight leading-none text-background transition-opacity hover:opacity-90 active:scale-95 xl:text-[17px] min-[1400px]:text-[19px]"
+    >
+      Entrar
+    </Link>
+  )
+
   if (surface === 'ecosystem') {
     const ecosystemLinkCls =
-      'inline-flex min-h-11 items-center text-xs font-semibold uppercase tracking-wider hover:text-neon transition-colors whitespace-nowrap shrink-0'
+      'inline-flex h-11 items-center text-xs font-semibold uppercase tracking-wider hover:text-neon transition-colors whitespace-nowrap shrink-0'
     const portalLinks = (
       <>
         <Link href="/" className={ecosystemLinkCls} onClick={() => setMenuOpen(false)}>Início</Link>
@@ -407,12 +859,12 @@ export function Header() {
           </div>
           <nav className="hidden items-center gap-3.5 lg:flex xl:gap-5" aria-label="Navegação do Portal NKL">{portalLinks}</nav>
           <div className="relative z-[99999] flex shrink-0 items-center gap-2 sm:gap-2.5">
-            {authBtn}
+            {ecosystemAuthBtn}
             {isLoggedIn && <NotificationBell href="/programas/notificacoes" area="income" />}
-            <PwaInstallButton kind="income" />
+            <PwaInstallButton kind="income" compact />
             <ThemeToggle />
             <button
-              className="relative z-[110] flex h-11 w-11 items-center justify-center rounded-md transition-colors hover:bg-accent lg:hidden"
+              className="relative z-[110] flex h-11 w-11 items-center justify-center rounded-lg border border-border transition-colors hover:bg-accent lg:hidden"
               aria-label="Menu de Renda Extra"
               aria-expanded={menuOpen}
               aria-controls="partner-mobile-navigation"
@@ -431,9 +883,6 @@ export function Header() {
     )
   }
 
-  const desktopLinkCls =
-    'inline-flex min-h-11 shrink-0 items-center whitespace-nowrap text-xs font-medium uppercase tracking-wider transition-colors hover:text-neon active:scale-95 xl:text-sm'
-
   const closeMobileMenu = () => setMenuOpen(false)
 
   return (
@@ -441,44 +890,57 @@ export function Header() {
       suppressHydrationWarning
       className={`relative z-[100] top-0 w-full border-b border-border bg-[var(--header-bg)] text-foreground backdrop-blur-md transition-transform duration-300 lg:fixed ${scrolled && mounted ? 'lg:-translate-y-full' : 'lg:translate-y-0'}`}
     >
-      <div className="mx-auto flex h-14 max-w-[1280px] min-w-0 items-center justify-between gap-2 px-4">
-        <div className="flex min-w-0 shrink-0 items-center gap-3">
+      <div className="mx-auto flex h-16 max-w-[1480px] min-w-0 items-center justify-between gap-2 px-3 sm:px-4">
+        <div className="flex min-w-0 shrink-0 items-center gap-1">
           <Link
             href="/"
-            aria-label="Portal NKL — ir para o início"
-            className="inline-flex shrink-0 items-center gap-2 hover:text-neon transition-colors"
+            aria-label="Portal NKL — ir para a página inicial"
+            className={`${MUSIC_HEADER_TEXT_CLS} gap-1.5 text-foreground`}
           >
+            <span>Portal</span>
             <Image
               src="/NKL/NKL.png"
-              alt="Portal NKL"
-              width={32}
-              height={32}
-              className="h-8 w-8 shrink-0 object-contain dark:invert"
+              alt="NKL"
+              width={28}
+              height={28}
+              className="h-7 w-7 shrink-0 object-contain dark:invert"
             />
-            <span className="hidden whitespace-nowrap font-playfair text-base font-bold tracking-tight sm:inline">
-              Portal NKL
-            </span>
           </Link>
-          <div className="hidden lg:flex items-center">
-            <DesktopDropdown group={MUSIC_INSTRUMENT_GROUP} />
+          <div className="hidden items-center lg:flex">
+            <MusicInstrumentDropdown
+              selected={instrument}
+              shortLabel={meta.shortLabel}
+              onSelect={handleInstrumentSelect}
+            />
           </div>
         </div>
 
-        <nav className="hidden items-center gap-3 lg:flex xl:gap-5" aria-label="Navegação musical">
-          <Link href={MUSIC_PORTAL_HOME} className={desktopLinkCls}>Home</Link>
-          {MUSIC_NAV_GROUPS.map((group) => (
-            <DesktopDropdown key={group.id} group={group} />
+        <nav
+          className="hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1"
+          aria-label="Navegação musical"
+        >
+          <Link href={MUSIC_PORTAL_HOME} className={`${MUSIC_HEADER_TEXT_CLS} text-foreground`}>
+            Home
+          </Link>
+          {musicNavGroups.map((group) => (
+            <DesktopDropdown
+              key={group.id}
+              group={group}
+              onSelectInstrument={setInstrument}
+            />
           ))}
-          <Link href="/contatos" className={desktopLinkCls}>Contatos</Link>
+          <Link href="/contatos" className={`${MUSIC_HEADER_TEXT_CLS} text-foreground`}>
+            Contatos
+          </Link>
         </nav>
 
-        <div className="relative z-[99999] flex shrink-0 items-center gap-2 sm:gap-2.5">
-          {authBtn}
+        <div className="relative z-[99999] flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {musicAuthBtn}
           {isLoggedIn && <NotificationBell />}
-          <PwaInstallButton kind="music" />
+          <PwaInstallButton kind="music" compact />
           <ThemeToggle />
           <button
-            className="relative z-[110] flex h-11 w-11 items-center justify-center rounded-md transition-colors hover:bg-accent lg:hidden"
+            className="relative z-[110] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border transition-colors hover:bg-accent lg:hidden"
             aria-label="Menu"
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
@@ -493,10 +955,38 @@ export function Header() {
         <div
           id="mobile-navigation"
           suppressHydrationWarning
-          className="relative z-[105] max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-border bg-surface text-foreground shadow-xl lg:hidden"
+          className="relative z-[105] max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-surface text-foreground shadow-xl lg:hidden"
         >
+          <div className="border-b border-border/70 px-3 py-3">
+            <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/60">
+              Instrumento ativo
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {MUSIC_INSTRUMENTS.map((option) => {
+                const active = option.slug === instrument
+                return (
+                  <button
+                    key={option.slug}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      handleInstrumentSelect(option.slug)
+                      closeMobileMenu()
+                    }}
+                    className={`inline-flex h-10 items-center rounded-lg border px-3 text-xs font-bold transition-colors ${
+                      active
+                        ? 'border-neon bg-neon/15 text-neon'
+                        : 'border-border bg-background text-foreground hover:border-neon/60'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
           <nav aria-label="Navegação secundária" className="flex flex-col gap-0.5 px-3 py-3">
-            <MobileNavGroup group={MUSIC_INSTRUMENT_GROUP} onNavigate={closeMobileMenu} />
             <Link
               href={MUSIC_PORTAL_HOME}
               onClick={closeMobileMenu}
@@ -504,8 +994,13 @@ export function Header() {
             >
               Home
             </Link>
-            {MUSIC_NAV_GROUPS.map((group) => (
-              <MobileNavGroup key={group.id} group={group} onNavigate={closeMobileMenu} />
+            {musicNavGroups.map((group) => (
+              <MobileNavGroup
+                key={group.id}
+                group={group}
+                onNavigate={closeMobileMenu}
+                onSelectInstrument={setInstrument}
+              />
             ))}
             <Link
               href="/contatos"

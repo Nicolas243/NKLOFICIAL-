@@ -15,6 +15,7 @@ import {
   persistPwaInstall,
   resolvePwaInstalledState,
   shouldClearInstallPrompt,
+  shouldShowHeaderInstallButton,
 } from '../install-state';
 
 function createMemoryStorage() {
@@ -140,5 +141,91 @@ test('detects installed related apps and persists nkl_pwa_installed', async () =
   assert.equal(
     getInstallAction({ installed: resolved, nativePromptAvailable: true, platform: 'chromium' }),
     'hidden',
+  );
+});
+
+test('detects window-controls-overlay and minimal-ui as standalone display modes', () => {
+  assert.equal(
+    isStandaloneDisplayMode(
+      {
+        matchMedia: (query: string) =>
+          ({ matches: query === '(display-mode: window-controls-overlay)' }) as MediaQueryList,
+      },
+      null,
+    ),
+    true,
+  );
+  assert.equal(
+    isStandaloneDisplayMode(
+      {
+        matchMedia: (query: string) =>
+          ({ matches: query === '(display-mode: minimal-ui)' }) as MediaQueryList,
+      },
+      null,
+    ),
+    true,
+  );
+});
+
+test('shouldShowHeaderInstallButton hides when not ready, installed, or chromium without prompt', () => {
+  assert.equal(
+    shouldShowHeaderInstallButton({
+      ready: false,
+      installed: false,
+      nativePromptAvailable: true,
+      platform: 'chromium',
+      hasIntent: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldShowHeaderInstallButton({
+      ready: true,
+      installed: true,
+      nativePromptAvailable: true,
+      platform: 'chromium',
+      hasIntent: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldShowHeaderInstallButton({
+      ready: true,
+      installed: false,
+      nativePromptAvailable: false,
+      platform: 'chromium',
+      hasIntent: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldShowHeaderInstallButton({
+      ready: true,
+      installed: false,
+      nativePromptAvailable: true,
+      platform: 'chromium',
+      hasIntent: false,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldShowHeaderInstallButton({
+      ready: true,
+      installed: false,
+      nativePromptAvailable: false,
+      platform: 'ios',
+      hasIntent: false,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldShowHeaderInstallButton({
+      ready: true,
+      installed: false,
+      nativePromptAvailable: false,
+      platform: 'ios',
+      hasIntent: true,
+    }),
+    false,
   );
 });

@@ -16,6 +16,8 @@ import {
   X,
 } from 'lucide-react';
 import { AffiliateLinks } from '@/components/affiliate-links';
+import { useSelectedMusicInstrument } from '@/components/music/use-selected-instrument';
+import { withMusicInstrumentHref } from '@/lib/music-instrument-context';
 import {
   normalizeStringCoreCategory,
   resolveStringPackImageUrl,
@@ -106,6 +108,8 @@ export function CatalogClient({
   const [currentPage, setCurrentPage] = useState(initialPage);
   const router = useRouter();
   const { savedIds, savedCount, isSaved, toggleSaved, hydrated } = useSavedStrings();
+  const { instrument: selectedInstrument, meta: selectedInstrumentMeta } =
+    useSelectedMusicInstrument();
 
   const materialOptions = useMemo(
     () =>
@@ -313,14 +317,29 @@ export function CatalogClient({
             </div>
 
             <Link
-              href="/guia-de-cordas?tab=cordas&instrument=violino"
+              href={withMusicInstrumentHref('/guia-de-cordas?tab=cordas', selectedInstrument)}
               className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-neon px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 dark:text-slate-950"
             >
               <ScatterChart className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Ver no Gráfico de Cordas</span>
+              <span>Ver no Gráfico ({selectedInstrumentMeta.shortLabel})</span>
               <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>
+
+          {selectedInstrument !== 'violino' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neon/35 bg-neon/10 px-3.5 py-2.5 text-xs text-foreground">
+              <span>
+                Este catálogo exibe a base técnica de <strong>cordas de violino</strong>. Seu instrumento ativo é{' '}
+                <strong>{selectedInstrumentMeta.label}</strong>.
+              </span>
+              <Link
+                href={withMusicInstrumentHref('/guia-de-cordas?tab=cordas', selectedInstrument)}
+                className="font-bold text-neon hover:underline"
+              >
+                Abrir gráfico de {selectedInstrumentMeta.label}
+              </Link>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
             <label className="flex flex-col gap-1">

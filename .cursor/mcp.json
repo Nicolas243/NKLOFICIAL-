@@ -32,6 +32,14 @@
     "stripe": {
       "type": "http",
       "url": "https://mcp.stripe.com"
+    },
+    "portal-nkl-copilot": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./node_modules/tsx/dist/cli.mjs",
+        "./tools/copilot-mcp.ts"
+      ]
     }
   }
 }

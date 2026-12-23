@@ -1,7 +1,15 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import {
+  getMusicInstrumentMeta,
+  normalizeMusicInstrument,
+} from '@/lib/music-instrument-context';
+import {
+  setSelectedMusicInstrument,
+  useSelectedMusicInstrument,
+} from './use-selected-instrument';
 import {
   ArrowLeft,
   ArrowRight,
@@ -550,16 +558,42 @@ export function AcousticDiagnosticWizard({ violinStrings }: AcousticDiagnosticWi
     return [...parsedViolins, ...NON_VIOLIN_STRINGS];
   }, [violinStrings]);
 
+  const { instrument: globalInstrument, meta: globalInstrumentMeta } =
+    useSelectedMusicInstrument();
   const [stepIndex, setStepIndex] = useState(0);
   const [showResult, setShowResult] = useState(false);
   const [copied, setCopied] = useState(false);
   const [answers, setAnswers] = useState<WizardAnswers>({
-    instrument: null,
+    instrument: globalInstrumentMeta.soundChartKey,
     voice: null,
     budget: null,
     climate: null,
     context: null,
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = normalizeMusicInstrument(params.get('instrument'));
+    if (fromUrl) {
+      setSelectedMusicInstrument(fromUrl);
+      const mapped = getMusicInstrumentMeta(fromUrl).soundChartKey;
+      const rafId = window.requestAnimationFrame(() => {
+        setAnswers((prev) =>
+          prev.instrument === mapped ? prev : { ...prev, instrument: mapped },
+        );
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      setAnswers((prev) =>
+        prev.instrument === globalInstrumentMeta.soundChartKey
+          ? prev
+          : { ...prev, instrument: globalInstrumentMeta.soundChartKey },
+      );
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [globalInstrument, globalInstrumentMeta.soundChartKey]);
 
   const currentStepKey: keyof WizardAnswers =
     stepIndex === 0
@@ -767,6 +801,12 @@ export function AcousticDiagnosticWizard({ violinStrings }: AcousticDiagnosticWi
 
   function handleSelectOption<K extends keyof WizardAnswers>(key: K, value: WizardAnswers[K]) {
     setAnswers((prev) => ({ ...prev, [key]: value }));
+    if (key === 'instrument' && typeof value === 'string') {
+      const normalized = normalizeMusicInstrument(value);
+      if (normalized) {
+        setSelectedMusicInstrument(normalized);
+      }
+    }
   }
 
   function handleNext() {

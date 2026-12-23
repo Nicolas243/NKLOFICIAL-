@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { recommendedProducts, sections, type RecommendedProduct } from '@/data/recomendados';
 import { RecommendedClient } from './recommended-client';
 import { absoluteSiteUrl } from '@/lib/site';
+import { getMusicInstrumentMeta, normalizeMusicInstrument } from '@/lib/music-instrument-context';
 
 export const metadata: Metadata = {
   title: 'Equipamentos Recomendados para Cordas',
@@ -10,12 +11,20 @@ export const metadata: Metadata = {
 };
 
 type Props = {
-  searchParams: Promise<{ categoria?: string }>;
+  searchParams: Promise<{ categoria?: string; instrument?: string }>;
 };
 
 export default async function RecomendadosPage(props: Props) {
   const search = await props.searchParams;
-  const categoria = search.categoria ?? 'todos';
+  const rawCategory = search.categoria ?? search.instrument;
+  const normalizedInstrument = normalizeMusicInstrument(rawCategory);
+  const categoria =
+    rawCategory === 'todos'
+      ? 'todos'
+      : normalizedInstrument
+        ? getMusicInstrumentMeta(normalizedInstrument).recomendadosKey
+        : 'todos';
+  const hasExplicitParam = Boolean(rawCategory);
 
   const filtered =
     categoria === 'todos'
@@ -34,7 +43,7 @@ export default async function RecomendadosPage(props: Props) {
           Selecao criteriosa de acessorios e arcos testados na bancada e aprovados por
           alunos. Links limpos e diretos para as melhores ofertas do mercado.
         </p>
-        <RecommendedClient categoria={categoria} />
+        <RecommendedClient categoria={categoria} hasExplicitParam={hasExplicitParam} />
         <nav className="flex gap-4 justify-center flex-wrap mt-4">
           {sections.map((sec) => (
             <a

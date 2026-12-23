@@ -53,8 +53,12 @@ export function isStandaloneDisplayMode(
   nav?: Pick<StandaloneNavigator, 'standalone'> | null,
 ): boolean {
   const matchesStandalone = Boolean(win?.matchMedia?.('(display-mode: standalone)')?.matches);
+  const matchesWco = Boolean(
+    win?.matchMedia?.('(display-mode: window-controls-overlay)')?.matches,
+  );
+  const matchesMinimalUi = Boolean(win?.matchMedia?.('(display-mode: minimal-ui)')?.matches);
   const navigatorStandalone = Boolean(nav?.standalone);
-  return matchesStandalone || navigatorStandalone;
+  return matchesStandalone || matchesWco || matchesMinimalUi || navigatorStandalone;
 }
 
 export async function hasInstalledRelatedApp(
@@ -157,6 +161,20 @@ export function getInstallAction(capabilities: InstallCapabilities): 'native-pro
   if (capabilities.installed) return 'hidden';
   if (capabilities.nativePromptAvailable) return 'native-prompt';
   return 'instructions';
+}
+
+export function shouldShowHeaderInstallButton(params: {
+  ready: boolean;
+  installed: boolean;
+  nativePromptAvailable: boolean;
+  platform: InstallPlatform;
+  hasIntent: boolean;
+}): boolean {
+  if (!params.ready || params.installed) return false;
+  if (params.platform === 'chromium' || params.platform === 'other') {
+    return params.nativePromptAvailable;
+  }
+  return !params.hasIntent;
 }
 
 export function shouldClearInstallPrompt(outcome: 'accepted' | 'dismissed'): boolean {

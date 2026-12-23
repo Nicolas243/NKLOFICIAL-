@@ -2,6 +2,7 @@ import { findPdfAffiliateLinks } from './music-pdf-affiliate-map';
 
 export const AMAZON_BR_TAG = 'nicolassan02d-20';
 export const EBAY_CAMPAIGN_ID = '5339144991';
+export const SHOPEE_AFFILIATE_ID = '18393580594';
 
 export type StoreKey = 'amazon' | 'mercado_livre' | 'shopee' | 'ebay';
 
@@ -29,7 +30,6 @@ const GENERATED_AFFILIATE_SHORTLINKS: Record<string, { mercado_livre?: string; s
   'arco-violino-fibra-de-carbono-estudante': { mercado_livre: 'https://meli.la/2GHzE8v', shopee: 'https://s.shopee.com.br/5LESmSNi2D' },
   'arco-violino-fibra-de-carbono-profissional': { mercado_livre: 'https://meli.la/2WEgATR', shopee: 'https://s.shopee.com.br/LpmpN4ied' },
   'arco-violino-pau-brasil': { mercado_livre: 'https://meli.la/2DWF9Y2', shopee: 'https://s.shopee.com.br/2BHR0jxjw0' },
-  'arco-violino-pau-brasil-massaranduba': { mercado_livre: 'https://meli.la/161Rzxi', shopee: 'https://s.shopee.com.br/5VXsylN4hE' },
   'arco-violino-pernambuco-master-arcos-brasil': { mercado_livre: 'https://meli.la/222fYcn', shopee: 'https://s.shopee.com.br/7Ag6xibE0K' },
   'arco-violino-pernambuco-profissional': { mercado_livre: 'https://meli.la/2f7Lpyd', shopee: 'https://s.shopee.com.br/1LiK1Dw6ja' },
   'arco-violoncelo-pernambuco-profissional': { mercado_livre: 'https://meli.la/1f96QrU', shopee: 'https://s.shopee.com.br/5qAjNOCG5k' },
@@ -379,7 +379,20 @@ export function buildMusicFourStoreLinks(input: {
   const pdfLinks = searchLooksLikeViolinString ? findPdfAffiliateLinks(input.name) : null;
   const encodedSearch = encodeURIComponent(safeSearch);
   const mlSlug = slugifyForMercadoLivre(safeSearch) || slugifyForMercadoLivre(input.slug);
-  const generatedLinks = GENERATED_AFFILIATE_SHORTLINKS[mlSlug] ?? null;
+  const generatedCandidateKeys = [
+    slugifyForMercadoLivre(input.slug),
+    mlSlug,
+    mlSlug.replace(/-contrabaixo-acustico-3-4$/, ''),
+    mlSlug.replace(/-3-4$/, ''),
+    mlSlug.replace(/-light$/, ''),
+  ];
+  const generatedLinks =
+    generatedCandidateKeys
+      .filter((candidate, index, keys) => candidate && keys.indexOf(candidate) === index)
+      .map((candidate) => GENERATED_AFFILIATE_SHORTLINKS[candidate])
+      .find((candidate) => candidate !== undefined) ??
+    null;
+  const shopeeSubId = (slugifyForMercadoLivre(input.slug || safeSearch) || 'portalnkl').slice(0, 40);
   const customId = encodeURIComponent((input.slug || safeSearch).slice(0, 40));
 
   const resolved: Record<StoreKey, MusicStoreLink> = {
@@ -434,11 +447,12 @@ export function buildMusicFourStoreLinks(input: {
       if (generatedCandidate && isShopeeAffiliate(generatedCandidate)) {
         return { store: 'shopee', label: STORE_LABELS.shopee, url: generatedCandidate, isDirectAffiliate: true };
       }
+      const shopeeOrigin = `https://shopee.com.br/search?keyword=${encodedSearch}`;
       return {
         store: 'shopee',
         label: STORE_LABELS.shopee,
-        url: `https://shopee.com.br/search?keyword=${encodedSearch}`,
-        isDirectAffiliate: false,
+        url: `https://s.shopee.com.br/an_redir?origin_link=${encodeURIComponent(shopeeOrigin)}&affiliate_id=${SHOPEE_AFFILIATE_ID}&sub_id=${encodeURIComponent(shopeeSubId)}`,
+        isDirectAffiliate: true,
       };
     })(),
 

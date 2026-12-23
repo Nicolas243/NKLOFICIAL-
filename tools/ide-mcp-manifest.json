@@ -19,6 +19,15 @@
       ],
       "targets": ["vscode", "mcp-json", "cursor", "antigravity"]
     },
+    "portal-nkl-copilot": {
+      "transport": "stdio",
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/node_modules/tsx/dist/cli.mjs",
+        "${workspaceFolder}/tools/copilot-mcp.ts"
+      ],
+      "targets": ["vscode", "mcp-json", "cursor", "antigravity"]
+    },
     "supabase": {
       "transport": "http",
       "url": "https://mcp.supabase.com/mcp",

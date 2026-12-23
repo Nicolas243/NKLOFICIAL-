@@ -12,6 +12,21 @@ const STORE_DISPLAY_ORDER: readonly StoreKey[] = [
   'ebay',
 ];
 
+const STORE_SHORT_LABELS: Record<StoreKey, string> = {
+  amazon: 'Amazon',
+  mercado_livre: 'Mercado Livre',
+  shopee: 'Shopee',
+  ebay: 'eBay',
+};
+
+function getOrderedStores(
+  stores: ReadonlyArray<MusicStoreLink>,
+): MusicStoreLink[] {
+  return STORE_DISPLAY_ORDER.map((storeKey) =>
+    stores.find((entry) => entry.store === storeKey),
+  ).filter((entry): entry is MusicStoreLink => Boolean(entry));
+}
+
 export const STORE_BRAND_STYLES: Record<
   StoreKey,
   {
@@ -285,64 +300,78 @@ export function StorePurchaseGrid({
   itemName?: string;
   layout?: 'grid' | 'stack';
 }) {
-  const orderedStores = STORE_DISPLAY_ORDER.map((storeKey) =>
-    stores.find((entry) => entry.store === storeKey),
-  ).filter((entry): entry is MusicStoreLink => Boolean(entry));
-
+  const orderedStores = getOrderedStores(stores);
   const isStack = layout === 'stack';
 
   return (
-    <div
-      className={
-        isStack
-          ? 'flex flex-col gap-2.5'
-          : 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3'
-      }
-    >
-      {orderedStores.map((entry) => {
-        const brand = STORE_BRAND_STYLES[entry.store];
-        return (
-          <a
-            key={entry.store}
-            href={entry.url}
-            target="_blank"
-            rel={
-              entry.isDirectAffiliate
-                ? 'noopener noreferrer sponsored'
-                : 'noopener noreferrer'
-            }
-            className={`group flex min-w-0 items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 transition-all ${brand.accentBg} ${brand.borderClass}`}
-          >
-            <span className="flex min-w-0 items-center gap-2.5">
-              <StoreBrandIcon store={entry.store} className="h-7 w-7 shrink-0" />
-              <span className="min-w-0">
-                <span
-                  className={`block truncate text-sm font-bold leading-tight ${brand.textClass}`}
-                >
-                  {brand.label}
-                </span>
-                <span
-                  className={`mt-0.5 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                    entry.isDirectAffiliate
-                      ? brand.badgeClass
-                      : 'border border-border bg-background/80 text-foreground/75'
-                  }`}
-                >
-                  {entry.isDirectAffiliate ? 'Parceiro NKL' : 'Busca direta'}
-                </span>
-              </span>
-            </span>
-            <ExternalLink
-              className={`h-4 w-4 shrink-0 opacity-75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${brand.textClass}`}
-              aria-hidden="true"
-            />
-          </a>
-        );
-      })}
-
-      <div className={isStack ? '' : 'sm:col-span-2 lg:col-span-2'}>
-        <PartnerMusicStoresDrawer itemName={itemName} />
+    <div className="flex flex-col gap-2">
+      <div
+        className={
+          isStack
+            ? 'flex flex-col gap-2'
+            : 'grid grid-cols-2 sm:grid-cols-4 gap-2'
+        }
+      >
+        {orderedStores.map((entry) => (
+          <StorePurchaseButton key={entry.store} entry={entry} />
+        ))}
       </div>
+      <PartnerMusicStoresDrawer itemName={itemName} compact={true} />
+    </div>
+  );
+}
+
+function StorePurchaseButton({ entry }: { entry: MusicStoreLink }) {
+  const brand = STORE_BRAND_STYLES[entry.store];
+
+  return (
+    <a
+      href={entry.url}
+      target="_blank"
+      rel={
+        entry.isDirectAffiliate
+          ? 'noopener noreferrer sponsored'
+          : 'noopener noreferrer'
+      }
+      className={`group flex min-w-0 items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 transition-all ${brand.accentBg} ${brand.borderClass}`}
+    >
+      <span className="flex min-w-0 items-center gap-1.5">
+        <StoreBrandIcon store={entry.store} className="h-5 w-5 shrink-0" />
+        <span className="min-w-0">
+          <span
+            className={`block truncate text-xs font-bold leading-tight ${brand.textClass}`}
+          >
+            {STORE_SHORT_LABELS[entry.store]}
+          </span>
+          <span
+            className={`mt-0.5 inline-flex items-center rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
+              entry.isDirectAffiliate
+                ? brand.badgeClass
+                : 'border border-border bg-background/80 text-foreground/75'
+            }`}
+          >
+            {entry.isDirectAffiliate ? 'Parceiro NKL' : 'Busca direta'}
+          </span>
+        </span>
+      </span>
+      <ExternalLink
+        className={`h-3.5 w-3.5 shrink-0 opacity-75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${brand.textClass}`}
+        aria-hidden="true"
+      />
+    </a>
+  );
+}
+
+export function CompactStoreRow({
+  stores,
+}: {
+  stores: ReadonlyArray<MusicStoreLink>;
+}) {
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+      {getOrderedStores(stores).map((entry) => (
+        <StorePurchaseButton key={entry.store} entry={entry} />
+      ))}
     </div>
   );
 }

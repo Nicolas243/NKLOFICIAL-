@@ -12,7 +12,7 @@ export function ThemeToggle() {
     return (
       <button
         type="button"
-        className="relative z-[99999] flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface/90"
+        className="relative z-[99999] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface/90"
         aria-label="Alternar tema"
         disabled
       >
@@ -27,7 +27,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className="relative z-[99999] flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-foreground transition-colors duration-200 hover:bg-accent hover:border-neon"
+      className="relative z-[99999] flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors duration-200 hover:bg-accent hover:border-neon"
       aria-label="Alternar tema"
       aria-pressed={isDark}
       title={isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro'}

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { getLuthiersDirectory } from '@/actions/directory';
 import { getFavoriteLuthiers, toggleFavoriteLuthier } from '@/actions/favorites';
-import { DirectoryCardView } from '@/components/directory-card';
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { JsonLd } from '@/components/seo/json-ld';
 import { absoluteSiteUrl } from '@/lib/site';
+import { LuthiersDirectoryClient } from './luthiers-client';
 
 export const metadata: Metadata = {
   title: 'Diretório de Luthiers',
@@ -30,7 +30,7 @@ export default async function LuthiersPage() {
   const [favorites] = await Promise.all([
     user?.id ? getFavoriteLuthiers(user.id) : Promise.resolve([]),
   ]);
-  const favoriteIds = new Set(favorites.map((fav) => fav.id));
+  const favoriteIds = favorites.map((fav) => fav.id);
 
   return (
     <div className="max-w-7xl w-full mx-auto px-4 pt-8">
@@ -43,20 +43,12 @@ export default async function LuthiersPage() {
           : ' Entre na sua conta para ver os contatos diretos.'}
       </p>
 
-      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {directory.map((luthier) => (
-          <DirectoryCardView
-            key={luthier.id}
-            item={luthier}
-            isAuthenticated={Boolean(user)}
-            profileHref={`/luthiers/${luthier.id}`}
-            favorite={{
-              action: toggleFavoriteLuthier,
-              initialSaved: favoriteIds.has(luthier.id),
-            }}
-          />
-        ))}
-      </section>
+      <LuthiersDirectoryClient
+        directory={directory}
+        isAuthenticated={Boolean(user)}
+        favoriteIds={favoriteIds}
+        favoriteAction={toggleFavoriteLuthier}
+      />
 
       {directory.length === 0 && (
         <p className="text-center opacity-60 py-8 border border-dashed border-border rounded-lg">
