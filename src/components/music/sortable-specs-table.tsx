@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { normalizeStringCoreCategory } from '@/lib/music-sound-charts-data';
 import type { StringCatalogEntry } from '@/lib/seo/string-catalog-all';
 
 export const SAVED_STRINGS_STORAGE_KEY = 'nkl_saved_strings_v1';
@@ -359,7 +360,11 @@ export function SortableSpecsTable({
           diff = compareNullableStrings(a.name, b.name, direction);
           break;
         case 'coreMaterial':
-          diff = compareNullableStrings(a.coreMaterial, b.coreMaterial, direction);
+          diff = compareNullableStrings(
+            a.coreMaterial ? normalizeStringCoreCategory(a.coreMaterial) : null,
+            b.coreMaterial ? normalizeStringCoreCategory(b.coreMaterial) : null,
+            direction,
+          );
           break;
         case 'qualityLevel': {
           const rankDiff = compareNullableNumbers(
@@ -501,7 +506,9 @@ export function SortableSpecsTable({
                       {item.name}
                     </Link>
                   </td>
-                  <td className="px-4 py-3">{item.coreMaterial || '—'}</td>
+                  <td className="px-4 py-3">
+                    {item.coreMaterial ? normalizeStringCoreCategory(item.coreMaterial) : '—'}
+                  </td>
                   <td className="px-4 py-3">{item.qualityLevel || '—'}</td>
                   <td className="px-4 py-3">{item.soundColor || '—'}</td>
                   <td className="px-4 py-3">{item.projection || '—'}</td>

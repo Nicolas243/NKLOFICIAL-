@@ -15,6 +15,10 @@ import {
   SITE_CONTENT_LAST_MODIFIED,
 } from '@/lib/seo/schema-graph';
 import { getStringComparisonsForName } from '@/lib/seo/string-comparisons';
+import {
+  normalizeStringCoreCategory,
+  resolveStringPackImageUrl,
+} from '@/lib/music-sound-charts-data';
 import { absoluteSiteUrl } from '@/lib/site';
 
 type Params = Promise<{ id: string }>;
@@ -87,10 +91,12 @@ export default async function StringDetailsPage(props: { params: Params }) {
     stringData.priceMax,
   );
   const comparisons = getStringComparisonsForName(stringData.name);
-  const acousticSummary = `${stringData.name} é um encordoamento de violino nível ${stringData.qualityLevel} com núcleo ${stringData.coreMaterial}, cor sonora ${stringData.soundColor} e projeção ${stringData.projection}. Entrega resposta ${stringData.responseSpeed ?? 'equilibrada'}, durabilidade ${stringData.durability ?? 'consistente'} e sensibilidade climática ${stringData.climateSensitivity ?? 'moderada'}, com preço médio de ${averagePriceLabel}.`;
+  const canonicalCore = normalizeStringCoreCategory(stringData.coreMaterial);
+  const packImageUrl = resolveStringPackImageUrl(stringData.name, 'violino');
+  const acousticSummary = `${stringData.name} é um encordoamento de violino nível ${stringData.qualityLevel} com núcleo ${canonicalCore}, cor sonora ${stringData.soundColor} e projeção ${stringData.projection}. Entrega resposta ${stringData.responseSpeed ?? 'equilibrada'}, durabilidade ${stringData.durability ?? 'consistente'} e sensibilidade climática ${stringData.climateSensitivity ?? 'moderada'}, com preço médio de ${averagePriceLabel}.`;
 
   const specs: { label: string; value: string | null }[] = [
-    { label: 'Material do Núcleo', value: stringData.coreMaterial },
+    { label: 'Material do Núcleo', value: canonicalCore },
     { label: 'Velocidade de Resposta', value: stringData.responseSpeed },
     { label: 'Durabilidade', value: stringData.durability },
     { label: 'Cor do Som', value: stringData.soundColor },
@@ -142,9 +148,18 @@ export default async function StringDetailsPage(props: { params: Params }) {
       {/* Cabeçalho */}
       <div className="bg-surface border border-border rounded-xl p-8 shadow-sm mb-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div>
-            <h1 className="font-playfair text-3xl font-bold mb-2">{stringData.name}</h1>
-            <p className="text-sm opacity-70">Encordoamento para violino</p>
+          <div className="flex items-center gap-5 min-w-0">
+            <div className="h-24 w-24 sm:h-28 sm:w-28 shrink-0 rounded-xl border border-border bg-white p-2 flex items-center justify-center">
+              <img
+                src={packImageUrl}
+                alt={stringData.name}
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <div className="min-w-0">
+              <h1 className="font-playfair text-3xl font-bold mb-2">{stringData.name}</h1>
+              <p className="text-sm opacity-70">Encordoamento para violino · Núcleo {canonicalCore}</p>
+            </div>
           </div>
           <span className="text-xs font-bold uppercase tracking-wider px-2 py-1 rounded-md border bg-neon/10 text-neon border-neon/40">
             Nível {stringData.qualityLevel}
@@ -156,7 +171,7 @@ export default async function StringDetailsPage(props: { params: Params }) {
         <BlufSummary
           summary={acousticSummary}
           facts={[
-            { label: 'Núcleo', value: stringData.coreMaterial },
+            { label: 'Núcleo', value: canonicalCore },
             { label: 'Cor do som', value: stringData.soundColor },
             { label: 'Projeção', value: stringData.projection },
             { label: 'Preço médio', value: averagePriceLabel },
@@ -242,7 +257,7 @@ export default async function StringDetailsPage(props: { params: Params }) {
 
           <Link
             href="/comparar"
-            className="inline-flex justify-center py-3 border border-neon text-neon rounded-md font-bold transition-all hover:bg-neon hover:text-black"
+            className="inline-flex justify-center py-3 border border-neon text-neon rounded-md font-bold transition-all hover:bg-neon hover:text-white dark:hover:text-slate-950"
           >
             Comparar com outras
           </Link>

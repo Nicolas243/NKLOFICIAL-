@@ -111,6 +111,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteSiteUrl('/guia-de-cordas'), lastModified: staticLastModified, changeFrequency: 'weekly', priority: 0.9 },
     { url: absoluteSiteUrl('/musica/diagnostico'), lastModified: staticLastModified, changeFrequency: 'weekly', priority: 0.85 },
     { url: absoluteSiteUrl('/musica/ferramentas'), lastModified: staticLastModified, changeFrequency: 'weekly', priority: 0.85 },
+    { url: absoluteSiteUrl('/musica/parceria-lojas'), lastModified: staticLastModified, changeFrequency: 'monthly', priority: 0.7 },
+    { url: absoluteSiteUrl('/musica/parceria-lojas/contrato'), lastModified: staticLastModified, changeFrequency: 'monthly', priority: 0.5 },
   ];
 
   const seenUrls = new Set<string>();

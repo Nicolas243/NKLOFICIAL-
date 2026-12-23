@@ -1,33 +1,39 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, ExternalLink, Store } from 'lucide-react';
+import {
+  buildMusicFourStoreLinks,
+  type MusicStoreLink,
+  type StoreKey,
+} from '@/lib/music-affiliate-links';
+import {
+  STORE_BRAND_STYLES,
+  StoreBrandIcon,
+  StorePurchaseGrid,
+} from '@/components/music/music-store-links';
 
-const PLATFORM_LABELS: Record<string, string> = {
-  mercado_livre: 'Mercado Livre',
-  shopee: 'Shopee',
-  ebay: 'eBay',
-  amazon: 'Amazon',
-  amazon_com: 'Amazon (EUA)',
-  ver_mais: 'Ver mais ofertas',
-};
+const KNOWN_STORE_KEYS: readonly StoreKey[] = [
+  'amazon',
+  'mercado_livre',
+  'shopee',
+  'ebay',
+];
 
-const PLATFORM_ORDER = ['mercado_livre', 'shopee', 'ebay', 'amazon', 'amazon_com', 'ver_mais'];
-
-function buildSearchLinks(productName: string): Record<string, string> {
-  const searchTerm = encodeURIComponent(`corda violino ${productName}`);
-  const internationalTerm = encodeURIComponent(`${productName} violin strings`);
-  return {
-    mercado_livre: `https://lista.mercadolivre.com.br/${searchTerm}`,
-    shopee: `https://shopee.com.br/search?keyword=${searchTerm}`,
-    ebay: `https://www.ebay.com/sch/i.html?_nkw=${internationalTerm}`,
-    amazon: `https://www.amazon.com.br/s?k=${internationalTerm}`,
-  };
+function slugifyProductName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 /**
- * Tarefa 6 — CTA "Comprar" que revela as opções de marketplace da corda
- * (links de afiliados migrados do legado, armazenados no jsonb
- * `strings_catalog.affiliate_links`).
+ * CTA "Comprar" que exibe os 4 marketplaces oficiais (com logos e cores de marca)
+ * usando os shortlinks diretos do mapa unificado de afiliados do Portal NKL,
+ * alem da 5a opcao de lojas parceiras de musica.
  */
 export function AffiliateLinks({
   links,
@@ -36,50 +42,131 @@ export function AffiliateLinks({
 }: {
   links: Record<string, string> | null;
   productName?: string;
-  /** 'full' = bloco vertical (detalhe) | 'compact' = inline no card do catálogo */
+  /** 'full' = bloco vertical (detalhe) | 'compact' = dropdown no card do catalogo */
   variant?: 'full' | 'compact';
 }) {
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const availableLinks = links && Object.keys(links).length > 0
-    ? links
-    : productName
-      ? buildSearchLinks(productName)
-      : null;
+  useEffect(() => {
+    if (!open || variant !== 'compact') return;
 
-  if (!availableLinks) return null;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
 
-  const entries = PLATFORM_ORDER.filter((key) => Boolean(availableLinks[key]?.trim())).map((key) => ({
-    key,
-    label: PLATFORM_LABELS[key] ?? key,
-    url: availableLinks[key].trim(),
-  }));
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
 
-  if (entries.length === 0) return null;
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, variant]);
+
+  const stores = useMemo<MusicStoreLink[]>(() => {
+    if (productName && productName.trim() !== '') {
+      const existing: Partial<Record<StoreKey, string>> = {};
+      if (links) {
+        for (const key of KNOWN_STORE_KEYS) {
+          const candidate = links[key];
+          if (typeof candidate === 'string' && candidate.trim() !== '') {
+            existing[key] = candidate.trim();
+          }
+        }
+      }
+      return buildMusicFourStoreLinks({
+        name: productName,
+        searchTerm: `corda violino ${productName}`,
+        slug: slugifyProductName(productName),
+        existingLinks: Object.keys(existing).length > 0 ? existing : undefined,
+        category: 'cordas',
+      });
+    }
+
+    if (!links) return [];
+
+    return KNOWN_STORE_KEYS.filter(
+      (key) => typeof links[key] === 'string' && links[key].trim() !== '',
+    ).map((key) => ({
+      store: key,
+      label: STORE_BRAND_STYLES[key].label,
+      url: links[key].trim(),
+      isDirectAffiliate: true,
+    }));
+  }, [links, productName]);
+
+  if (stores.length === 0) return null;
 
   if (variant === 'compact') {
     return (
-      <div className="relative inline-block">
+      <div ref={containerRef} className="relative inline-block">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex items-center gap-1 px-4 py-2 border border-neon text-neon rounded-md font-bold text-sm transition-all hover:bg-neon hover:text-black"
+          aria-expanded={open}
+          className="inline-flex items-center gap-1.5 rounded-md border border-neon px-3.5 py-2 text-sm font-bold text-neon transition-all hover:bg-neon hover:text-white dark:hover:text-slate-950"
         >
-          Comprar <span className="text-xs">{open ? '▴' : '▾'}</span>
+          <span>Comprar</span>
+          {open ? (
+            <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
         </button>
         {open && (
-          <div className="absolute left-0 bottom-full mb-2 z-20 min-w-[180px] bg-surface border border-border rounded-lg shadow-xl py-2 px-2 flex flex-col gap-1">
-            {entries.map((entry) => (
-              <a
-                key={entry.key}
-                href={entry.url}
-                target="_blank"
-                rel="noopener noreferrer sponsored"
-                className="px-3 py-2 text-sm rounded-md hover:bg-accent hover:text-neon transition-colors"
-              >
-                {entry.label}
-              </a>
-            ))}
+          <div className="absolute right-0 bottom-full z-30 mb-2 flex min-w-[235px] flex-col gap-1.5 rounded-xl border border-border bg-surface p-2 shadow-xl">
+            {stores.map((entry) => {
+              const brand = STORE_BRAND_STYLES[entry.store];
+              return (
+                <a
+                  key={entry.store}
+                  href={entry.url}
+                  target="_blank"
+                  rel={
+                    entry.isDirectAffiliate
+                      ? 'noopener noreferrer sponsored'
+                      : 'noopener noreferrer'
+                  }
+                  onClick={() => setOpen(false)}
+                  className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs transition-all ${brand.accentBg} ${brand.borderClass}`}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <StoreBrandIcon store={entry.store} className="h-6 w-6 shrink-0" />
+                    <span className="min-w-0">
+                      <span className={`block truncate font-bold ${brand.textClass}`}>
+                        {brand.label}
+                      </span>
+                      <span className="block text-[10px] opacity-75">
+                        {entry.isDirectAffiliate ? 'Parceiro NKL' : 'Busca direta'}
+                      </span>
+                    </span>
+                  </span>
+                  <ExternalLink
+                    className={`h-3.5 w-3.5 shrink-0 opacity-75 ${brand.textClass}`}
+                    aria-hidden="true"
+                  />
+                </a>
+              );
+            })}
+            <Link
+              href="/musica/parceria-lojas"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-lg border border-dashed border-neon/60 bg-neon/5 px-2.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-neon hover:bg-neon/10"
+            >
+              <Store className="h-3.5 w-3.5 shrink-0 text-neon" aria-hidden="true" />
+              <span className="truncate">Comprar em lojas parceiras</span>
+            </Link>
           </div>
         )}
       </div>
@@ -91,24 +178,18 @@ export function AffiliateLinks({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex justify-center py-3 border border-neon text-neon rounded-md font-bold transition-all hover:bg-neon hover:text-black"
+        aria-expanded={open}
+        className="inline-flex items-center justify-center gap-2 rounded-md border border-neon py-3 font-bold text-neon transition-all hover:bg-neon hover:text-white dark:hover:text-slate-950"
       >
-        {open ? 'Fechar opções' : 'Comprar'}
+        <span>{open ? 'Fechar opções' : 'Comprar'}</span>
+        {open ? (
+          <ChevronUp className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <ChevronDown className="h-4 w-4" aria-hidden="true" />
+        )}
       </button>
       {open && (
-        <div className="flex flex-col gap-2">
-          {entries.map((entry) => (
-            <a
-              key={entry.key}
-              href={entry.url}
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              className="inline-flex justify-center py-2.5 px-4 border border-neon text-neon rounded-md font-bold text-sm transition-all hover:bg-neon hover:text-black"
-            >
-              {entry.label}
-            </a>
-          ))}
-        </div>
+        <StorePurchaseGrid stores={stores} itemName={productName} layout="stack" />
       )}
     </div>
   );

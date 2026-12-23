@@ -7,6 +7,7 @@ const ALLOWED_CANCEL_PATH_PREFIXES = [
   '/guias/',
   '/ia/oferta',
   '/programas/anuncie',
+  '/musica/parceria-lojas',
   '/checkout/',
   '/dashboard/luthier/planos',
 ] as const;

@@ -106,8 +106,79 @@ function parseSoundColor(soundColor?: string | null): { x: number; y: number } {
   return { x, y };
 }
 
+export type CanonicalStringCore =
+  | 'Sintético'
+  | 'Aço'
+  | 'Aço Trançado'
+  | 'Tripa Natural'
+  | 'Híbrido (Aço / Sintético)';
+
+export function normalizeStringCoreCategory(raw?: string | null): CanonicalStringCore {
+  if (!raw) return 'Sintético';
+  const normalized = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+  if (!normalized) return 'Sintético';
+
+  const hasSteel = /\b(aco|steel)\b/.test(normalized);
+  const hasSynthetic = normalized.includes('sint') || normalized.includes('synt');
+  const hasGut = normalized.includes('tripa');
+
+  if (hasSteel && (hasSynthetic || hasGut)) {
+    return 'Híbrido (Aço / Sintético)';
+  }
+
+  if (hasGut && !hasSynthetic) {
+    return 'Tripa Natural';
+  }
+
+  const hasBraidedSignal =
+    normalized.includes('entran') ||
+    normalized.includes('tran') ||
+    normalized.includes('rope') ||
+    normalized.includes('espiral') ||
+    normalized.includes('flexivel') ||
+    (normalized.includes('multifilamento') && hasSteel);
+
+  if (hasBraidedSignal && !hasSynthetic) {
+    return 'Aço Trançado';
+  }
+
+  if (
+    hasSynthetic ||
+    normalized.includes('nylon') ||
+    normalized.includes('nailon') ||
+    normalized.includes('perlon') ||
+    normalized.includes('zyex') ||
+    normalized.includes('kevlar') ||
+    normalized.includes('stabalon') ||
+    normalized.includes('w-core')
+  ) {
+    return 'Sintético';
+  }
+
+  if (
+    hasSteel ||
+    normalized.includes('cromo') ||
+    normalized.includes('inox') ||
+    normalized.includes('carbono') ||
+    normalized.includes('bronze') ||
+    normalized.includes('metal') ||
+    normalized.includes('tungst') ||
+    normalized.includes('liga')
+  ) {
+    return 'Aço';
+  }
+
+  return 'Sintético';
+}
+
 function inferBrand(name: string): string {
   const normalized = name.toLowerCase();
+  if (normalized.includes('dominante')) return 'Dominante';
   if (
     normalized.includes('thomastik') ||
     normalized.includes('dominant') ||
@@ -330,30 +401,183 @@ const VIOLIN_PACK_IMAGE_RULES: ReadonlyArray<{
 export function resolveStringPackImageUrl(
   name: string,
   instrument: StringInstrumentTab | 'todos',
-): string | undefined {
+): string {
   const normalized = normalizeForMatch(name);
-  if (!normalized) return undefined;
 
-  if (instrument === 'viola') {
-    if (hasWholePhrase(normalized, 'passione') && hasWholePhrase(normalized, 'viola')) {
-      return '/images/music-chart/pirastro-passione-viola.webp';
+  if (instrument === 'viola' && hasWholePhrase(normalized, 'passione') && hasWholePhrase(normalized, 'viola')) {
+    return '/images/music-chart/pirastro-passione-viola.webp';
+  }
+
+  // Exact real PDF violin string packs (also valid for electric violin which uses 4/4 violin strings)
+  if (instrument === 'violino' || instrument === 'violino-eletrico') {
+    for (const rule of VIOLIN_PACK_IMAGE_RULES) {
+      const matched = rule.phrases.some((phrase) => hasWholePhrase(normalized, phrase));
+      if (!matched) continue;
+      const excluded = rule.exclude?.some((phrase) => hasWholePhrase(normalized, phrase)) ?? false;
+      if (excluded) continue;
+      return `/images/music-chart/${rule.slug}.webp`;
     }
-    return undefined;
   }
 
-  if (instrument !== 'violino') {
-    return undefined;
+  // Brand-matched photorealistic studio string envelopes (ensures zero items lack a real photo)
+  if (normalized.includes('dominante')) return '/images/music-chart/pack-steel-blue.webp';
+  if (normalized.includes('insula')) return '/images/music-chart/pack-insula-teal.webp';
+  if (normalized.includes('evertone') || normalized.includes('peter infeld') || normalized.includes('ns electric')) {
+    return '/images/music-chart/pack-evertone-blue.webp';
+  }
+  if (normalized.includes('evah pirazzi gold')) return '/images/music-chart/pack-evah-gold.webp';
+  if (normalized.includes('evah pirazzi')) return '/images/music-chart/pack-evah-green.webp';
+  if (normalized.includes('obligato') || normalized.includes('passione')) return '/images/music-chart/pack-obligato-red.webp';
+  if (normalized.includes('perpetual') || normalized.includes('flexocor')) return '/images/music-chart/pack-perpetual-grey.webp';
+  if (
+    normalized.includes('sovereign') ||
+    normalized.includes('virtuoso') ||
+    normalized.includes('magnacore') ||
+    normalized.includes('rondo experience') ||
+    normalized.includes('soloist')
+  ) {
+    return '/images/music-chart/pack-larsen-sovereign.webp';
+  }
+  if (
+    normalized.includes('thomastik') ||
+    (normalized.includes('dominant') && !normalized.includes('dominante')) ||
+    normalized.includes('spirocore') ||
+    normalized.includes('rondo') ||
+    normalized.includes('dynamo') ||
+    normalized.includes('versum') ||
+    normalized.includes('belcanto') ||
+    normalized.includes('superflexible') ||
+    normalized.includes('vision') ||
+    normalized.includes('alphayue') ||
+    normalized.includes('spirit')
+  ) {
+    return '/images/music-chart/pack-thomastik-red.webp';
+  }
+  return '/images/music-chart/pack-steel-blue.webp';
+}
+
+function resolveItemImageUrl(
+  item: Pick<SoundChartItem, 'id' | 'name' | 'brand' | 'tab' | 'instrument' | 'imageUrl'>,
+): string {
+  if (item.imageUrl && item.imageUrl.trim() !== '') {
+    return item.imageUrl;
+  }
+  const n = normalizeForMatch(`${item.id} ${item.name} ${item.brand}`);
+
+  if (item.tab === 'cordas') {
+    return resolveStringPackImageUrl(item.name, item.instrument);
   }
 
-  for (const rule of VIOLIN_PACK_IMAGE_RULES) {
-    const matched = rule.phrases.some((phrase) => hasWholePhrase(normalized, phrase));
-    if (!matched) continue;
-    const excluded = rule.exclude?.some((phrase) => hasWholePhrase(normalized, phrase)) ?? false;
-    if (excluded) continue;
-    return `/images/music-chart/${rule.slug}.webp`;
+  if (item.tab === 'breus') {
+    if (n.includes('goldflex')) return '/images/music-chart/rosin-goldflex.webp';
+    if (n.includes('schwarz') || n.includes('melos dark') || n.includes('hill dark')) return '/images/music-chart/rosin-schwarz.webp';
+    if (n.includes('oliv') || n.includes('evah') || n.includes('liebenzeller') || n.includes('mauro calixto')) return '/images/music-chart/rosin-oliv-evah.webp';
+    if (n.includes('eudoxa') || n.includes('melos viola')) return '/images/music-chart/rosin-eudoxa.webp';
+    if (n.includes('obligato') || n.includes('melos cello')) return '/images/music-chart/rosin-obligato.webp';
+    if (n.includes('tonica') || n.includes('melos light') || n.includes('hill light')) return '/images/music-chart/rosin-tonica.webp';
+    if (n.includes('cellisto') || n.includes('carlsson') || n.includes('nyman')) return '/images/music-chart/rosin-cellisto.webp';
+    if (n.includes('bernardel') || n.includes('kaplan')) return '/images/music-chart/rosin-bernardel.webp';
+    if (n.includes('pops') || n.includes('kolstein')) return '/images/music-chart/bass-rosin-pops.webp';
+    return '/images/music-chart/rosin-thomastik.webp';
   }
 
-  return undefined;
+  if (item.tab === 'cavaletes') {
+    if (n.includes('contrabaixo') || n.includes('bass')) return '/images/music-chart/bridge-bass-adj.webp';
+    if (n.includes('barsa') && n.includes('violoncelo')) return '/images/music-chart/bridge-barsa-cello.webp';
+    if (n.includes('barsa')) return '/images/music-chart/bridge-barsa-violin.webp';
+    if (n.includes('aubert') && (n.includes('luxe') || n.includes('deluxe'))) return '/images/music-chart/bridge-aubert-luxe.webp';
+    if (n.includes('aubert')) return '/images/music-chart/bridge-aubert-std.webp';
+    if (n.includes('despiau') && (n.includes('3 trees') || n.includes('superieur'))) return '/images/music-chart/bridge-despiau-sup.webp';
+    if (n.includes('milo stamm') && n.includes('royal')) return '/images/music-chart/bridge-despiau-sup.webp';
+    if (n.includes('despiau') || n.includes('milo stamm')) return '/images/music-chart/bridge-despiau-std.webp';
+    if (n.includes('teller') && (n.includes('3 star') || n.includes('4 star'))) return '/images/music-chart/bridge-teller-pro.webp';
+    return '/images/music-chart/bridge-teller-std.webp';
+  }
+
+  if (item.tab === 'espaleiras') {
+    if (n.includes('kun bravo')) return '/images/music-chart/rest-kun-bravo.webp';
+    if (n.includes('kun collapsible')) return '/images/music-chart/rest-kun-collapsible.webp';
+    if (n.includes('kun')) return '/images/music-chart/rest-kun-original.webp';
+    if (n.includes('wolf')) return '/images/music-chart/rest-wolf-secondo.webp';
+    if (n.includes('bonmusica')) return '/images/music-chart/rest-bonmusica.webp';
+    if (n.includes('mach one')) return '/images/music-chart/rest-mach-one.webp';
+    if (n.includes('everest')) return '/images/music-chart/rest-everest.webp';
+    if (n.includes('korfker')) return '/images/music-chart/rest-korfkerrest.webp';
+    if (n.includes('playonair')) return '/images/music-chart/rest-playonair.webp';
+    return '/images/music-chart/rest-viva-la-musica.webp';
+  }
+
+  if (item.tab === 'queixeiras') {
+    if (n.includes('teka')) return '/images/music-chart/chinrest-teka.webp';
+    if (n.includes('kaufman')) return '/images/music-chart/chinrest-kaufman.webp';
+    if (n.includes('flesch')) return '/images/music-chart/chinrest-flesch.webp';
+    if (n.includes('sas')) return '/images/music-chart/chinrest-sas.webp';
+    if (n.includes('vermeer')) return '/images/music-chart/chinrest-vermeer.webp';
+    if (n.includes('berber')) return '/images/music-chart/chinrest-berber.webp';
+    if (n.includes('wittner')) return '/images/music-chart/chinrest-wittner.webp';
+    return '/images/music-chart/chinrest-guarneri.webp';
+  }
+
+  if (item.tab === 'arcos') {
+    if (n.includes('bass') && n.includes('french')) return '/images/music-chart/bow-bass-french-carbon.webp';
+    if (n.includes('bass') && n.includes('german')) return '/images/music-chart/bow-bass-german-pernambuco.webp';
+    if (n.includes('cello') || n.includes('violoncelo')) return '/images/music-chart/bow-cello-pernambuco.webp';
+    if (n.includes('codabow')) return '/images/music-chart/bow-codabow.webp';
+    if (n.includes('fiddlerman') || n.includes('carbono estudante')) return '/images/music-chart/bow-fiddlerman-carbon.webp';
+    if (n.includes('jonpaul') || n.includes('carbono profissional')) return '/images/music-chart/bow-jonpaul-carbon.webp';
+    if (n.includes('master') || n.includes('mestre') || n.includes('ary france')) return '/images/music-chart/bow-arcos-brasil-master.webp';
+    if (n.includes('dorfler')) return '/images/music-chart/bow-dorfler.webp';
+    return '/images/music-chart/bow-brasil-pernambuco.webp';
+  }
+
+  if (item.tab === 'estojos') {
+    if (n.includes('fiberglass') || n.includes('case rigido fibra')) return '/images/music-chart/case-bass-flight.webp';
+    if (n.includes('bag simples contrabaixo')) return '/images/music-chart/case-bass-bag-basic.webp';
+    if (n.includes('canvas bass') || n.includes('acolchoada contrabaixo')) return '/images/music-chart/case-bass-bag-pro.webp';
+    if (n.includes('capa simples nylon')) return '/images/music-chart/case-nylon-bag.webp';
+    if (n.includes('gota termico orquezz')) return '/images/music-chart/case-orquezz-gota.webp';
+    if (n.includes('retangular termico orquezz')) return '/images/music-chart/case-oblong-black.webp';
+    if (n.includes('dasons')) return '/images/music-chart/case-teardrop-black.webp';
+    if (n.includes('tarttan')) return '/images/music-chart/case-tarttan-brown.webp';
+    if (n.includes('abs economico')) return '/images/music-chart/case-abs-charcoal.webp';
+    if (n.includes('bam')) return '/images/music-chart/case-bam-hightech.webp';
+    if (n.includes('bobelock')) return '/images/music-chart/case-bobelock-green.webp';
+    if (n.includes('musafia')) return '/images/music-chart/case-musafia-burgundy.webp';
+    if (n.includes('gewa')) return '/images/music-chart/case-gewa-pure.webp';
+    if (n.includes('jakob winter')) return '/images/music-chart/case-jakob-winter.webp';
+    if (n.includes('pedi')) return '/images/music-chart/case-pedi-elegante.webp';
+    if (n.includes('protec')) return '/images/music-chart/case-protec-max.webp';
+    if (n.includes('superlight')) return '/images/music-chart/case-superlight.webp';
+    return '/images/music-chart/case-oblong-navy.webp';
+  }
+
+  if (item.tab === 'tipos-violino') {
+    if (n.includes('laminado')) return '/images/music-chart/violin-laminated.webp';
+    if (n.includes('estudante macico')) return '/images/music-chart/violin-student-solid.webp';
+    if (n.includes('intermediario')) return '/images/music-chart/violin-workshop-mid.webp';
+    if (n.includes('verniz oleo')) return '/images/music-chart/violin-oil-varnish.webp';
+    if (n.includes('brasileiro')) return '/images/music-chart/violin-brazilian-luthier.webp';
+    if (n.includes('master europeu')) return '/images/music-chart/violin-european-master.webp';
+    if (n.includes('barroco')) return '/images/music-chart/violin-baroque.webp';
+    if (n.includes('eletrico solido')) return '/images/music-chart/violin-electric-solid.webp';
+    if (n.includes('hibrido') || n.includes('fishman') || n.includes('lr baggs') || n.includes('kna')) {
+      return '/images/music-chart/violin-electric-hybrid.webp';
+    }
+    return '/images/music-chart/violin-workshop-mid.webp';
+  }
+
+  // contrabaixo-equipamentos
+  if (n.includes('case rigido')) return '/images/music-chart/bass-flight-case.webp';
+  if (n.includes('bag')) return '/images/music-chart/bass-bag.webp';
+  if (n.includes('espigao')) return '/images/music-chart/bass-endpin-carbon.webp';
+  if (n.includes('frances')) return '/images/music-chart/bass-bow-french.webp';
+  if (n.includes('alemao')) return '/images/music-chart/bass-bow-german.webp';
+  if (n.includes('breu')) return '/images/music-chart/bass-rosin-pops.webp';
+  if (n.includes('captador')) return '/images/music-chart/bass-pickup-piezo.webp';
+  if (n.includes('cavalete')) return '/images/music-chart/bridge-bass-adj.webp';
+  if (n.includes('suporte') || n.includes('pedestal')) return '/images/music-chart/bass-stand.webp';
+  if (n.includes('quiver')) return '/images/music-chart/bass-quiver.webp';
+  return '/images/music-chart/bass-bag.webp';
 }
 
 const TAB_TO_VISUAL_SHAPE: Record<MusicEquipmentTab, VisualShapeKind> = {
@@ -562,12 +786,15 @@ function resolveCommunityScore(item: Pick<SoundChartItem, 'id' | 'level' | 'pric
 function hydrateItems(seeds: readonly RawChartItemSeed[]): SoundChartItem[] {
   return seeds.map(({ searchTerm, ...item }) => {
     const visualShape = item.visualShape ?? TAB_TO_VISUAL_SHAPE[item.tab];
-    const imageUrl =
-      item.imageUrl ??
-      (item.tab === 'cordas' ? resolveStringPackImageUrl(item.name, item.instrument) : undefined);
+    const imageUrl = resolveItemImageUrl(item);
+    const coreOrMaterial =
+      item.tab === 'cordas'
+        ? normalizeStringCoreCategory(item.coreOrMaterial)
+        : item.coreOrMaterial;
 
     return {
       ...item,
+      coreOrMaterial,
       qualityGrade: item.qualityGrade ?? resolveQualityGrade(item.level, item.name),
       communityScore: item.communityScore ?? resolveCommunityScore(item),
       soundColorLabel: item.soundColorLabel ?? resolveSoundColorLabel(item.tab, item.x, item.y),
@@ -611,7 +838,7 @@ export function parseViolinCatalogToChartItems(
     const priceMax = maxParsed ?? (realParsed != null ? Math.round(realParsed * 1.15) : priceMin);
     const level = mapQualityLevel(row.qualityLevel);
     const brand = inferBrand(row.name);
-    const coreOrMaterial = row.coreMaterial?.trim() || 'Sintético';
+    const coreOrMaterial = normalizeStringCoreCategory(row.coreMaterial);
     const projection = row.projection?.trim() || 'Média';
     const slug = toSlug(row.name) || row.id;
     const roundedMin = Math.round(priceMin);
@@ -2890,6 +3117,98 @@ const BRIDGE_CHART_SEEDS: readonly RawChartItemSeed[] = [
     accentColor: '#b45309',
     shortCode: 'AMB',
   },
+  {
+    id: 'cavalete-barsa-bosnia-1-estrela',
+    name: 'Barsa Bósnia 1 Estrela (Violino)',
+    brand: 'Barsa',
+    tab: 'cavaletes',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 44,
+    y: 42,
+    priceMin: 60,
+    priceMax: 95,
+    coreOrMaterial: 'Bordo bósnio de alta altitude (Classe III / 1 Estrela)',
+    level: 'Estudante',
+    projection: 'Média-Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Cavalete bruto produzido na Bósnia e Herzegovina em bordo tradicional, ótima opção de upgrade econômico após ajuste por luthier.',
+    searchTerm: 'cavalete barsa bosnia violino 1 estrela',
+    visualShape: 'bridge',
+    accentColor: '#92400e',
+    shortCode: 'BR1',
+  },
+  {
+    id: 'cavalete-barsa-bosnia-deluxe',
+    name: 'Barsa Bósnia De Luxe (Violino)',
+    brand: 'Barsa',
+    tab: 'cavaletes',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 70,
+    y: 84,
+    priceMin: 220,
+    priceMax: 290,
+    coreOrMaterial: 'Bordo bósnio envelhecido selecionado (De Luxe)',
+    level: 'Profissional',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Madeira de alta densidade com raios medulares marcantes, muito procurada por luthiers brasileiros para projeção e clareza solista.',
+    searchTerm: 'cavalete barsa bosnia deluxe violino',
+    visualShape: 'bridge',
+    accentColor: '#78350f',
+    shortCode: 'BRD',
+  },
+  {
+    id: 'cavalete-barsa-bosnia-viola',
+    name: 'Barsa Bósnia 1 Estrela / De Luxe (Viola)',
+    brand: 'Barsa',
+    tab: 'cavaletes',
+    instrument: 'viola',
+    instruments: ['viola'],
+    x: 56,
+    y: 66,
+    priceMin: 85,
+    priceMax: 290,
+    coreOrMaterial: 'Bordo bósnio selecionado para viola',
+    level: 'Intermediário',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Transmissão acústica equilibrada e quente para violas de arco; exige corte e ajuste final dos pés por luthier.',
+    searchTerm: 'cavalete barsa bosnia viola',
+    visualShape: 'bridge',
+    accentColor: '#a16207',
+    shortCode: 'BRV',
+  },
+  {
+    id: 'cavalete-barsa-bosnia-cello',
+    name: 'Barsa Bósnia Belga / De Luxe (Violoncelo)',
+    brand: 'Barsa',
+    tab: 'cavaletes',
+    instrument: 'cello',
+    instruments: ['cello'],
+    x: 76,
+    y: 90,
+    priceMin: 350,
+    priceMax: 1200,
+    coreOrMaterial: 'Bordo bósnio de alta densidade (modelo Belga / X)',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Referência em luteria para violoncelo no Brasil, une definição nos graves e grande reserva de projeção em concerto.',
+    searchTerm: 'cavalete barsa bosnia violoncelo',
+    visualShape: 'bridge',
+    accentColor: '#7c2d12',
+    shortCode: 'BRC',
+  },
 ];
 
 // Espaleiras: X = 0 (Firme/Apoio Total) .. 100 (Livre/Ultraleve); Y = 0 (Estudo) .. 100 (Concerto/Ergonomia Premium)
@@ -3825,6 +4144,167 @@ const CASE_CHART_SEEDS: readonly RawChartItemSeed[] = [
     visualShape: 'case',
     accentColor: '#334155',
     shortCode: 'FBC',
+  },
+  {
+    id: 'estojo-capa-simples-nylon',
+    name: 'Capa / Bag Simples Nylon Violino (Básico)',
+    brand: 'Entrada / Escolar',
+    tab: 'estojos',
+    instrument: 'violino',
+    instruments: ['violino', 'viola'],
+    x: 86,
+    y: 12,
+    priceMin: 75,
+    priceMax: 145,
+    coreOrMaterial: 'Nylon simples sem casco rígido (leve espuma ou forro)',
+    level: 'Estudante',
+    projection: 'Proteção Básica contra Poeira',
+    responseSpeed: 'Peso ~0,4–0,7 kg',
+    durability: 'Média',
+    climateStability: 'Média',
+    summary: 'Nível mais básico e barato para guardar em casa ou trajetos curtos; não protege contra impactos fortes nem quedas.',
+    searchTerm: 'capa bag simples nylon violino 4/4',
+    visualShape: 'case',
+    accentColor: '#64748b',
+    shortCode: 'BAG',
+  },
+  {
+    id: 'estojo-gota-termico-orquezz',
+    name: 'Estojo Gota Térmico Orquezz (EPS)',
+    brand: 'Orquezz',
+    tab: 'estojos',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 78,
+    y: 28,
+    priceMin: 150,
+    priceMax: 250,
+    coreOrMaterial: 'Isopor EPS moldado revestido em nylon e veludo',
+    level: 'Estudante',
+    projection: 'Proteção Térmica Básica',
+    responseSpeed: 'Peso ~1,1 kg',
+    durability: 'Média-Longa',
+    climateStability: 'Alta',
+    summary: 'Um dos estojos mais populares do Brasil para iniciantes: super leve, formato gota compacto, alça mochila e espaço para 2 arcos.',
+    searchTerm: 'estojo violino gota termico orquezz',
+    visualShape: 'case',
+    accentColor: '#0284c7',
+    shortCode: 'OQG',
+  },
+  {
+    id: 'estojo-retangular-termico-orquezz',
+    name: 'Estojo Retangular Térmico Orquezz (EPS)',
+    brand: 'Orquezz',
+    tab: 'estojos',
+    instrument: 'violino',
+    instruments: ['violino', 'viola'],
+    x: 68,
+    y: 36,
+    priceMin: 210,
+    priceMax: 350,
+    coreOrMaterial: 'EPS retangular térmico com bolso para partitura',
+    level: 'Estudante',
+    projection: 'Boa Proteção Lateral',
+    responseSpeed: 'Peso ~1,5 kg',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Excelente custo-benefício para estudantes: comporta acessórios maiores, partituras/hinários e oferece mais rigidez que o gota.',
+    searchTerm: 'estojo violino retangular termico orquezz',
+    visualShape: 'case',
+    accentColor: '#0369a1',
+    shortCode: 'OQR',
+  },
+  {
+    id: 'estojo-dasons-vfc-termico',
+    name: 'Estojo Dasons Térmico (Gota / Retangular)',
+    brand: 'Dasons',
+    tab: 'estojos',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 74,
+    y: 32,
+    priceMin: 200,
+    priceMax: 310,
+    coreOrMaterial: 'Espuma de alta densidade com nylon Oxford',
+    level: 'Estudante',
+    projection: 'Proteção Escolar Confiável',
+    responseSpeed: 'Peso ~1,3 kg',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Tradicional linha de entrada no Brasil, prática para aulas semanais e transporte público com alças duplas.',
+    searchTerm: 'estojo violino dasons termico',
+    visualShape: 'case',
+    accentColor: '#475569',
+    shortCode: 'DSN',
+  },
+  {
+    id: 'estojo-tarttan-standard',
+    name: 'Estojo Tarttan Standard (Oblong)',
+    brand: 'Tarttan',
+    tab: 'estojos',
+    instrument: 'violino',
+    instruments: ['violino', 'viola'],
+    x: 56,
+    y: 48,
+    priceMin: 250,
+    priceMax: 450,
+    coreOrMaterial: 'Estrutura térmica reforçada com higrômetro',
+    level: 'Intermediário',
+    projection: 'Proteção Intermediária',
+    responseSpeed: 'Peso ~1,7 kg',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Acabamento interno mais refinado sem custar como um case importado, boa opção para alunos intermediários e igrejas.',
+    searchTerm: 'estojo violino tarttan standard',
+    visualShape: 'case',
+    accentColor: '#1e3a8a',
+    shortCode: 'TRT',
+  },
+  {
+    id: 'estojo-abs-economico-violino',
+    name: 'Estojo ABS Rígido Econômico (Violino)',
+    brand: 'Genérico / Oficina',
+    tab: 'estojos',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 44,
+    y: 56,
+    priceMin: 390,
+    priceMax: 650,
+    coreOrMaterial: 'Casco rígido plástico ABS com interior acolchoado',
+    level: 'Intermediário',
+    projection: 'Resistência a Impacto Urbano',
+    responseSpeed: 'Peso ~1,9 kg',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Alternativa acessível com casca dura contra chuvas e pancadas leves no transporte diário.',
+    searchTerm: 'estojo violino abs rigido',
+    visualShape: 'case',
+    accentColor: '#334155',
+    shortCode: 'ABS',
+  },
+  {
+    id: 'estojo-bag-simples-contrabaixo',
+    name: 'Capa / Bag Simples Contrabaixo (Estudante)',
+    brand: 'Entrada / Escolar',
+    tab: 'estojos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 88,
+    y: 24,
+    priceMin: 380,
+    priceMax: 750,
+    coreOrMaterial: 'Lona nylon fina com acolchoamento leve (10–15 mm)',
+    level: 'Estudante',
+    projection: 'Proteção Básica Urbana',
+    responseSpeed: 'Peso ~2,8 kg',
+    durability: 'Média',
+    climateStability: 'Alta',
+    summary: 'Opção econômica para iniciantes guardarem o contrabaixo e fazerem deslocamentos cuidadosos em carro.',
+    searchTerm: 'capa bag simples contrabaixo acustico 3/4',
+    visualShape: 'case',
+    accentColor: '#64748b',
+    shortCode: 'BBE',
   },
 ];
 

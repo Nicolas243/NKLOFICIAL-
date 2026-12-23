@@ -17,6 +17,10 @@ import {
 } from 'lucide-react';
 import { AffiliateLinks } from '@/components/affiliate-links';
 import {
+  normalizeStringCoreCategory,
+  resolveStringPackImageUrl,
+} from '@/lib/music-sound-charts-data';
+import {
   formatStringPrice,
   getEffectivePrice,
   parseBrlPrice,
@@ -107,9 +111,7 @@ export function CatalogClient({
     () =>
       Array.from(
         new Set(
-          initialData
-            .map((item) => item.coreMaterial)
-            .filter((material): material is string => material !== null && material.trim() !== ''),
+          initialData.map((item) => normalizeStringCoreCategory(item.coreMaterial)),
         ),
       ).sort((a, b) => a.localeCompare(b, 'pt-BR')),
     [initialData],
@@ -144,7 +146,7 @@ export function CatalogClient({
         return false;
       }
 
-      if (coreMaterial !== '' && item.coreMaterial !== coreMaterial) {
+      if (coreMaterial !== '' && normalizeStringCoreCategory(item.coreMaterial) !== coreMaterial) {
         return false;
       }
 
@@ -162,6 +164,7 @@ export function CatalogClient({
       if (normalizedQuery !== '') {
         const searchable = [
           item.name,
+          normalizeStringCoreCategory(item.coreMaterial),
           item.coreMaterial,
           item.qualityLevel,
           item.soundColor,
@@ -311,7 +314,7 @@ export function CatalogClient({
 
             <Link
               href="/guia-de-cordas?tab=cordas&instrument=violino"
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-neon px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 dark:text-black"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-neon px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90 dark:text-slate-950"
             >
               <ScatterChart className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Ver no Gráfico de Cordas</span>
@@ -493,6 +496,8 @@ export function CatalogClient({
           {pageItems.map((item) => {
             const saved = hydrated && isSaved(item.id);
             const scoreValue = parseCommunityScore(item.communityScore);
+            const canonicalCore = normalizeStringCoreCategory(item.coreMaterial);
+            const thumbnailUrl = resolveStringPackImageUrl(item.name, 'violino');
             return (
               <article
                 key={item.id}
@@ -511,15 +516,21 @@ export function CatalogClient({
                 className="flex cursor-pointer flex-col gap-4 rounded-xl border border-border bg-surface p-5 transition-colors hover:border-neon"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="font-playfair text-lg font-bold leading-snug">
-                      <Link href={`/catalogo/${item.id}`} className="transition-colors hover:text-neon">
-                        {item.name}
-                      </Link>
-                    </h3>
-                    {item.coreMaterial && (
-                      <p className="mt-1 text-xs opacity-70">{item.coreMaterial}</p>
-                    )}
+                  <div className="flex min-w-0 items-start gap-3">
+                    <img
+                      src={thumbnailUrl}
+                      alt={item.name}
+                      loading="lazy"
+                      className="h-12 w-12 shrink-0 rounded-lg border border-border bg-white p-0.5 object-contain"
+                    />
+                    <div className="min-w-0">
+                      <h3 className="font-playfair text-lg font-bold leading-snug">
+                        <Link href={`/catalogo/${item.id}`} className="transition-colors hover:text-neon">
+                          {item.name}
+                        </Link>
+                      </h3>
+                      <p className="mt-1 text-xs opacity-70">{canonicalCore}</p>
+                    </div>
                   </div>
                   <button
                     type="button"

@@ -18,14 +18,18 @@ import {
   ChevronDown,
   ChevronUp,
   Droplets,
-  ExternalLink,
   Layers,
+  LocateFixed,
+  Maximize2,
+  Minimize2,
   RotateCcw,
   Search,
   SlidersHorizontal,
   Star,
   Store,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import type { MusicStoreLink, StoreKey } from '@/lib/music-affiliate-links';
 import {
@@ -45,6 +49,8 @@ import {
   type StringInstrumentTab,
   type VisualShapeKind,
 } from '@/lib/music-sound-charts-data';
+import { DualRangeSlider } from './dual-range-slider';
+import { StoreBrandIcon, StorePurchaseGrid } from './music-store-links';
 import { useSavedStrings } from './sortable-specs-table';
 
 export type ViolinCatalogRowInput = {
@@ -71,6 +77,14 @@ export type SoundChartStudioProps = {
 type InstrumentFilter = StringInstrumentTab | 'todos';
 type PricePresetKey = 'all' | 'under150' | '150to400' | '400to800' | 'over800';
 type LevelFilter = 'todos' | SoundChartItem['level'];
+
+const CANVAS_W = 1080;
+const CANVAS_H = 720;
+const TILE_SIZE = 48;
+const CANVAS_PAD = 56;
+const MIN_CENTER_DIST = 40;
+const MIN_ZOOM = 0.45;
+const MAX_ZOOM = 2.2;
 
 const USER_RATINGS_STORAGE_KEY = 'nkl_user_music_ratings_v1';
 const USER_RATINGS_EVENT = 'nkl:user-music-ratings-changed';
@@ -574,145 +588,6 @@ function useUserMusicRatings() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Store Brand Inline SVG Marks                                               */
-/* -------------------------------------------------------------------------- */
-
-function StoreBrandIcon({
-  store,
-  className = 'h-7 w-7',
-}: {
-  store: StoreKey;
-  className?: string;
-}) {
-  if (store === 'amazon') {
-    return (
-      <svg
-        viewBox="0 0 28 28"
-        className={`${className} shrink-0`}
-        aria-hidden="true"
-      >
-        <rect width="28" height="28" rx="6" fill="#131921" />
-        <text
-          x="14"
-          y="16.5"
-          textAnchor="middle"
-          fill="#FFFFFF"
-          fontSize="14"
-          fontWeight="800"
-          fontFamily="Arial, sans-serif"
-        >
-          a
-        </text>
-        <path
-          d="M6.5 20.2c4.2 3.1 10.6 3.1 14.8-.2"
-          fill="none"
-          stroke="#FF9900"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M19.3 18.8l2.5 1-1.3 2.4"
-          fill="none"
-          stroke="#FF9900"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
-  if (store === 'mercado_livre') {
-    return (
-      <svg
-        viewBox="0 0 28 28"
-        className={`${className} shrink-0`}
-        aria-hidden="true"
-      >
-        <rect width="28" height="28" rx="6" fill="#FFE600" />
-        <ellipse
-          cx="14"
-          cy="14"
-          rx="10.2"
-          ry="7.4"
-          fill="none"
-          stroke="#2D3277"
-          strokeWidth="1.8"
-        />
-        <path
-          d="M8.5 14.2l3.1-2.5 2.4 2 2.4-2 3.1 2.5"
-          fill="none"
-          stroke="#2D3277"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M11.6 15.8c1.5 1.3 3.3 1.3 4.8 0"
-          fill="none"
-          stroke="#2D3277"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-
-  if (store === 'shopee') {
-    return (
-      <svg
-        viewBox="0 0 28 28"
-        className={`${className} shrink-0`}
-        aria-hidden="true"
-      >
-        <rect width="28" height="28" rx="6" fill="#EE4D2D" />
-        <path
-          d="M10.4 10.5v-1a3.6 3.6 0 0 1 7.2 0v1"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-        />
-        <path
-          d="M7.5 10.8h13l-.9 10.2a1.6 1.6 0 0 1-1.6 1.4h-8a1.6 1.6 0 0 1-1.6-1.4z"
-          fill="#FFFFFF"
-        />
-        <path
-          d="M16 14.3c-.6-.6-2.9-.8-3.2.5-.3 1.2 3.4 1 3.1 2.7-.3 1.4-2.8 1.5-3.8.6"
-          fill="none"
-          stroke="#EE4D2D"
-          strokeWidth="1.65"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-
-  // eBay
-  return (
-    <svg
-      viewBox="0 0 28 28"
-      className={`${className} shrink-0`}
-      aria-hidden="true"
-    >
-      <rect width="28" height="28" rx="6" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
-      <text x="4.5" y="18.2" fill="#E53238" fontSize="11.5" fontWeight="800" fontFamily="Arial, sans-serif">
-        e
-      </text>
-      <text x="10.2" y="18.2" fill="#0064D2" fontSize="11.5" fontWeight="800" fontFamily="Arial, sans-serif">
-        b
-      </text>
-      <text x="16.2" y="18.2" fill="#F5AF02" fontSize="11.5" fontWeight="800" fontFamily="Arial, sans-serif">
-        a
-      </text>
-      <text x="21.2" y="18.2" fill="#86B817" fontSize="11.5" fontWeight="800" fontFamily="Arial, sans-serif">
-        y
-      </text>
-    </svg>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
 /* Custom Product Package & Equipment Tile Art (fallback & non-photo items)   */
 /* -------------------------------------------------------------------------- */
 
@@ -1036,7 +911,7 @@ function ProductTileArt({
 }
 
 /* -------------------------------------------------------------------------- */
-/* Deterministic Non-Overlapping Tile Layout                                  */
+/* Deterministic Repulsion-Relaxed Tile Layout (<= 16.7% max overlap)         */
 /* -------------------------------------------------------------------------- */
 
 type PositionedChartItem = {
@@ -1048,142 +923,115 @@ type PositionedChartItem = {
 };
 
 function layoutChartTiles(items: ReadonlyArray<SoundChartItem>): PositionedChartItem[] {
-  const placed: PositionedChartItem[] = [];
   const sorted = [...items].sort((a, b) => a.id.localeCompare(b.id));
-  const dense = sorted.length > 36;
-  const rx = dense ? 5.6 : 7.0;
-  const ry = dense ? 7.4 : 9.0;
-  const maxRings = 6;
+  const minX = CANVAS_PAD;
+  const maxX = CANVAS_W - CANVAS_PAD;
+  const minY = CANVAS_PAD;
+  const maxY = CANVAS_H - CANVAS_PAD;
+  const spanX = maxX - minX;
+  const spanY = maxY - minY;
 
-  for (const item of sorted) {
-    const baseLeft = clamp(item.x, 7, 93);
-    const baseTop = clamp(100 - item.y, 9, 91);
-    let bestX = baseLeft;
-    let bestY = baseTop;
-    let found = false;
+  const nodes = sorted.map((item) => {
+    const targetX = clamp(minX + (item.x / 100) * spanX, minX, maxX);
+    const targetY = clamp(minY + ((100 - item.y) / 100) * spanY, minY, maxY);
+    return {
+      item,
+      x: targetX,
+      y: targetY,
+      targetX,
+      targetY,
+    };
+  });
 
-    const hasCollision = (cx: number, cy: number) =>
-      placed.some((p) => {
-        const dx = (p.plotX - cx) / rx;
-        const dy = (p.plotY - cy) / ry;
-        return dx * dx + dy * dy < 1;
-      });
+  const maxPasses = 80;
+  for (let pass = 0; pass < maxPasses; pass += 1) {
+    let moved = false;
 
-    if (!hasCollision(baseLeft, baseTop)) {
-      found = true;
-    } else {
-      for (let ring = 1; ring <= maxRings && !found; ring++) {
-        const steps = 6 + ring * 4;
-        for (let step = 0; step < steps; step++) {
-          const angle = (step * 2 * Math.PI) / steps + ring * 0.41;
-          const candidateX = clamp(baseLeft + Math.cos(angle) * rx * ring * 0.62, 6, 94);
-          const candidateY = clamp(baseTop + Math.sin(angle) * ry * ring * 0.62, 8, 92);
-          if (!hasCollision(candidateX, candidateY)) {
-            bestX = candidateX;
-            bestY = candidateY;
-            found = true;
-            break;
+    for (let i = 0; i < nodes.length; i += 1) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j += 1) {
+        const b = nodes[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < MIN_CENTER_DIST) {
+          let nx: number;
+          let ny: number;
+          if (dist < 0.001) {
+            const angle = ((i * 137.508 + j * 47.1) % 360) * (Math.PI / 180);
+            nx = Math.cos(angle);
+            ny = Math.sin(angle);
+          } else {
+            nx = dx / dist;
+            ny = dy / dist;
           }
+          const push = (MIN_CENTER_DIST - dist) * 0.52;
+          a.x -= nx * push;
+          a.y -= ny * push;
+          b.x += nx * push;
+          b.y += ny * push;
+          moved = true;
         }
-      }
-      if (!found) {
-        let hash = 0;
-        for (let i = 0; i < item.id.length; i++) {
-          hash = (hash * 31 + item.id.charCodeAt(i)) | 0;
-        }
-        const angle = (Math.abs(hash) % 360) * (Math.PI / 180);
-        bestX = clamp(baseLeft + Math.cos(angle) * 3.5, 6, 94);
-        bestY = clamp(baseTop + Math.sin(angle) * 4.5, 8, 92);
       }
     }
 
-    const category = resolveCategoryStyle(item);
-    placed.push({
-      item,
-      plotX: bestX,
-      plotY: bestY,
-      categoryLabel: category.label,
-      accent: resolveAccentColor(item),
-    });
+    for (let i = 0; i < nodes.length; i += 1) {
+      const n = nodes[i];
+      const pullX = (n.targetX - n.x) * 0.08;
+      const pullY = (n.targetY - n.y) * 0.08;
+      if (Math.abs(pullX) > 0.05 || Math.abs(pullY) > 0.05) {
+        n.x += pullX;
+        n.y += pullY;
+        moved = true;
+      }
+      n.x = clamp(n.x, minX, maxX);
+      n.y = clamp(n.y, minY, maxY);
+    }
+
+    if (!moved) break;
   }
 
-  return placed;
-}
+  // Final pure repulsion pass so gentle attraction never leaves center distance < MIN_CENTER_DIST
+  for (let pass = 0; pass < 16; pass += 1) {
+    let adjusted = false;
+    for (let i = 0; i < nodes.length; i += 1) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j += 1) {
+        const b = nodes[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < MIN_CENTER_DIST) {
+          let nx: number;
+          let ny: number;
+          if (dist < 0.001) {
+            const angle = ((i * 137.508 + j * 47.1) % 360) * (Math.PI / 180);
+            nx = Math.cos(angle);
+            ny = Math.sin(angle);
+          } else {
+            nx = dx / dist;
+            ny = dy / dist;
+          }
+          const push = (MIN_CENTER_DIST - dist) * 0.52;
+          a.x = clamp(a.x - nx * push, minX, maxX);
+          a.y = clamp(a.y - ny * push, minY, maxY);
+          b.x = clamp(b.x + nx * push, minX, maxX);
+          b.y = clamp(b.y + ny * push, minY, maxY);
+          adjusted = true;
+        }
+      }
+    }
+    if (!adjusted) break;
+  }
 
-/* -------------------------------------------------------------------------- */
-/* Reusable Store Options Grid (4 marketplaces + 5th store invitation card)   */
-/* -------------------------------------------------------------------------- */
-
-function StorePurchaseGrid({ stores }: { stores: ReadonlyArray<MusicStoreLink> }) {
-  const ordered = getOrderedStores(stores);
-
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-      {ordered.map((store) => (
-        <a
-          key={store.store}
-          href={store.url}
-          target="_blank"
-          rel="noopener noreferrer sponsored"
-          className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-3 transition-colors hover:border-neon"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <StoreBrandIcon store={store.store} />
-            <div className="min-w-0">
-              <span className="block text-sm font-bold text-foreground group-hover:text-neon transition-colors truncate">
-                {store.label}
-              </span>
-              <span
-                className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                  store.isDirectAffiliate
-                    ? 'bg-neon/15 text-neon'
-                    : 'bg-foreground/10 text-foreground/75'
-                }`}
-              >
-                {store.isDirectAffiliate ? 'Parceiro NKL' : 'Busca direta'}
-              </span>
-            </div>
-          </div>
-          <ExternalLink
-            className="h-4 w-4 shrink-0 opacity-55 group-hover:opacity-100 group-hover:text-neon transition-opacity"
-            aria-hidden="true"
-          />
-        </a>
-      ))}
-
-      {/* 5th Option: Store Partnership Invitation */}
-      <div className="flex flex-col justify-between gap-2 rounded-xl border border-dashed border-neon/50 bg-neon/5 px-3.5 py-3 sm:col-span-2 lg:col-span-2">
-        <div className="flex items-start gap-2.5">
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-neon/40 bg-surface text-neon">
-            <Store className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <span className="block text-sm font-bold text-foreground leading-tight">
-              Sua loja de música aqui
-            </span>
-            <span className="block text-xs opacity-75 mt-0.5">
-              Quer ver sua loja nesta lista?
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 pl-9">
-          <Link
-            href="/noticias/anunciar?origem=grafico-cordas"
-            className="inline-flex items-center gap-1 rounded-lg bg-neon px-3 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:opacity-90 transition-opacity"
-          >
-            Anunciar loja
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/contatos?assunto=parceria-loja-musica"
-            className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground hover:border-neon hover:text-neon transition-colors"
-          >
-            Falar sobre parceria
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
+  return nodes.map((n) => ({
+    item: n.item,
+    plotX: n.x,
+    plotY: n.y,
+    categoryLabel: resolveCategoryStyle(n.item).label,
+    accent: resolveAccentColor(n.item),
+  }));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1257,6 +1105,28 @@ function RatingControl({
 export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
   const searchParams = useSearchParams();
   const detailPanelRef = useRef<HTMLDivElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const viewStateRef = useRef<{ zoom: number; panX: number; panY: number }>({
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+  });
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const dragStateRef = useRef<{
+    startX: number;
+    startY: number;
+    startPanX: number;
+    startPanY: number;
+    moved: number;
+    capturedPointerId: number | null;
+  } | null>(null);
+  const pinchStateRef = useRef<{
+    startDist: number;
+    startZoom: number;
+    worldMidX: number;
+    worldMidY: number;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
   const { isSaved, toggleSaved } = useSavedStrings();
   const { ratings, setRating } = useUserMusicRatings();
 
@@ -1326,13 +1196,10 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
         }
       }
       const ordered = INSTRUMENT_ORDER.filter((inst) => present.has(inst));
-      if (tab === 'cordas') {
-        return ordered.length > 0 ? ordered : ['violino'];
+      if (ordered.length === 0) {
+        return ['violino'];
       }
-      if (ordered.length <= 1) {
-        return ['todos'];
-      }
-      return ['todos', ...ordered];
+      return ordered;
     },
     [allItems],
   );
@@ -1347,7 +1214,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     }
     return {
       tab: urlTab,
-      instrument: urlTab === 'cordas' ? validSubtabs[0] ?? 'violino' : 'todos',
+      instrument: validSubtabs[0] ?? 'violino',
     };
   }, [searchParams, getAvailableSubtabs]);
 
@@ -1362,7 +1229,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [pricePreset, setPricePreset] = useState<PricePresetKey>('all');
-  const [sliderMaxPrice, setSliderMaxPrice] = useState<number | null>(null);
+  const [priceRange, setPriceRange] = useState<[number, number] | null>(null);
   const [selectedMaterial, setSelectedMaterial] = useState<string>('todos');
   const [selectedLevel, setSelectedLevel] = useState<LevelFilter>('todos');
   const [selectedQuality, setSelectedQuality] = useState<string>('todos');
@@ -1372,10 +1239,222 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
 
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenSheetOpen, setFullscreenSheetOpen] = useState(true);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareExpanded, setCompareExpanded] = useState(false);
   const [compareLimitNotice, setCompareLimitNotice] = useState(false);
   const [failedImageIds, setFailedImageIds] = useState<ReadonlySet<string>>(() => new Set());
+
+  const applyView = useCallback((nextZoom: number, nextPanX: number, nextPanY: number) => {
+    const clampedZoom = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
+    viewStateRef.current = { zoom: clampedZoom, panX: nextPanX, panY: nextPanY };
+    setZoom(clampedZoom);
+    setPan({ x: nextPanX, y: nextPanY });
+  }, []);
+
+  const centerCanvas = useCallback(
+    (customZoom?: number) => {
+      const el = viewportRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const defaultZoom = rect.width < 640 ? 0.85 : rect.width < 1024 ? 0.92 : 1.0;
+      const nextZoom = clamp(customZoom ?? defaultZoom, MIN_ZOOM, MAX_ZOOM);
+      const nextPanX = (rect.width - CANVAS_W * nextZoom) / 2;
+      const nextPanY = (rect.height - CANVAS_H * nextZoom) / 2;
+      applyView(nextZoom, nextPanX, nextPanY);
+    },
+    [applyView],
+  );
+
+  const zoomAtViewportPoint = useCallback(
+    (targetZoom: number, vx: number, vy: number) => {
+      const nextZoom = clamp(targetZoom, MIN_ZOOM, MAX_ZOOM);
+      const curr = viewStateRef.current;
+      const worldX = (vx - curr.panX) / curr.zoom;
+      const worldY = (vy - curr.panY) / curr.zoom;
+      applyView(nextZoom, vx - worldX * nextZoom, vy - worldY * nextZoom);
+    },
+    [applyView],
+  );
+
+  const zoomByFactor = useCallback(
+    (factor: number) => {
+      const el = viewportRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      zoomAtViewportPoint(viewStateRef.current.zoom * factor, rect.width / 2, rect.height / 2);
+    },
+    [zoomAtViewportPoint],
+  );
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      centerCanvas();
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [centerCanvas, activeTab, activeInstrument, isFullscreen]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsFullscreen(false);
+      }
+    };
+    const handleResize = () => {
+      centerCanvas();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isFullscreen, centerCanvas]);
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const handleWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const vx = event.clientX - rect.left;
+      const vy = event.clientY - rect.top;
+      const factor = event.deltaY < 0 ? 1.1 : 0.9;
+      zoomAtViewportPoint(viewStateRef.current.zoom * factor, vx, vy);
+    };
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', handleWheel);
+    };
+  }, [zoomAtViewportPoint]);
+
+  const handleViewportPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+    const pointers = activePointersRef.current;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (pointers.size === 1) {
+      suppressClickRef.current = false;
+      pinchStateRef.current = null;
+      dragStateRef.current = {
+        startX: event.clientX,
+        startY: event.clientY,
+        startPanX: viewStateRef.current.panX,
+        startPanY: viewStateRef.current.panY,
+        moved: 0,
+        capturedPointerId: null,
+      };
+    } else if (pointers.size === 2) {
+      const el = viewportRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const [p1, p2] = [...pointers.values()];
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      const midX = (p1.x + p2.x) / 2 - rect.left;
+      const midY = (p1.y + p2.y) / 2 - rect.top;
+      const curr = viewStateRef.current;
+      pinchStateRef.current = {
+        startDist: Math.max(dist, 1),
+        startZoom: curr.zoom,
+        worldMidX: (midX - curr.panX) / curr.zoom,
+        worldMidY: (midY - curr.panY) / curr.zoom,
+      };
+      dragStateRef.current = null;
+      suppressClickRef.current = true;
+    }
+  }, []);
+
+  const handleViewportPointerMove = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      const pointers = activePointersRef.current;
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (pointers.size >= 2 && pinchStateRef.current) {
+        const el = viewportRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const [p1, p2] = [...pointers.values()];
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const midX = (p1.x + p2.x) / 2 - rect.left;
+        const midY = (p1.y + p2.y) / 2 - rect.top;
+        const pinch = pinchStateRef.current;
+        const nextZoom = clamp(pinch.startZoom * (dist / pinch.startDist), MIN_ZOOM, MAX_ZOOM);
+        applyView(nextZoom, midX - pinch.worldMidX * nextZoom, midY - pinch.worldMidY * nextZoom);
+        suppressClickRef.current = true;
+        return;
+      }
+
+      const drag = dragStateRef.current;
+      if (!drag) return;
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+
+      if (drag.moved >= 6) {
+        suppressClickRef.current = true;
+        if (drag.capturedPointerId === null) {
+          try {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            drag.capturedPointerId = event.pointerId;
+          } catch {
+            // Pointer capture unsupported or already released
+          }
+        }
+        applyView(viewStateRef.current.zoom, drag.startPanX + dx, drag.startPanY + dy);
+      }
+    },
+    [applyView],
+  );
+
+  const handleViewportPointerEnd = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const pointers = activePointersRef.current;
+    pointers.delete(event.pointerId);
+
+    const drag = dragStateRef.current;
+    if (drag && drag.capturedPointerId === event.pointerId) {
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {
+        // Already released
+      }
+      drag.capturedPointerId = null;
+    }
+
+    if (pointers.size === 1) {
+      const [remaining] = [...pointers.values()];
+      pinchStateRef.current = null;
+      dragStateRef.current = {
+        startX: remaining.x,
+        startY: remaining.y,
+        startPanX: viewStateRef.current.panX,
+        startPanY: viewStateRef.current.panY,
+        moved: 6,
+        capturedPointerId: null,
+      };
+      return;
+    }
+
+    if (pointers.size === 0) {
+      pinchStateRef.current = null;
+      dragStateRef.current = null;
+      if (suppressClickRef.current) {
+        window.setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 0);
+      }
+    }
+  }, []);
 
   const syncUrlQuery = useCallback((nextTab: MusicEquipmentTab, nextInstrument: InstrumentFilter) => {
     if (typeof window === 'undefined') return;
@@ -1432,8 +1511,18 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     return Number.isFinite(lowest) ? Math.floor(lowest / 50) * 50 : 0;
   }, [scopedItems]);
 
-  const effectiveSliderMax =
-    sliderMaxPrice === null ? maxCatalogPrice : Math.min(sliderMaxPrice, maxCatalogPrice);
+  const priceStep = maxCatalogPrice > 2000 ? 50 : 10;
+
+  const effectivePriceRange = useMemo<[number, number]>(() => {
+    if (priceRange === null) return [minCatalogPrice, maxCatalogPrice];
+    const low = clamp(priceRange[0], minCatalogPrice, maxCatalogPrice);
+    const high = clamp(priceRange[1], low, maxCatalogPrice);
+    return [low, high];
+  }, [priceRange, minCatalogPrice, maxCatalogPrice]);
+
+  const isPriceRangeActive =
+    priceRange !== null &&
+    (effectivePriceRange[0] > minCatalogPrice || effectivePriceRange[1] < maxCatalogPrice);
 
   // Dynamic smart filter options strictly derived from scopedItems (zero dead options)
   const availableMaterials = useMemo(() => {
@@ -1534,8 +1623,10 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
         return false;
       }
 
-      if (sliderMaxPrice !== null && sliderMaxPrice < maxCatalogPrice) {
-        if (item.priceMin > sliderMaxPrice) return false;
+      if (isPriceRangeActive) {
+        if (item.priceMax < effectivePriceRange[0] || item.priceMin > effectivePriceRange[1]) {
+          return false;
+        }
       }
 
       return true;
@@ -1550,8 +1641,8 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     onlyHighClimate,
     onlySaved,
     pricePreset,
-    sliderMaxPrice,
-    maxCatalogPrice,
+    isPriceRangeActive,
+    effectivePriceRange,
     isSaved,
   ]);
 
@@ -1559,7 +1650,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     let count = 0;
     if (searchQuery.trim() !== '') count += 1;
     if (pricePreset !== 'all') count += 1;
-    if (sliderMaxPrice !== null && sliderMaxPrice < maxCatalogPrice) count += 1;
+    if (isPriceRangeActive) count += 1;
     if (selectedMaterial !== 'todos') count += 1;
     if (selectedLevel !== 'todos') count += 1;
     if (selectedQuality !== 'todos') count += 1;
@@ -1570,8 +1661,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
   }, [
     searchQuery,
     pricePreset,
-    sliderMaxPrice,
-    maxCatalogPrice,
+    isPriceRangeActive,
     selectedMaterial,
     selectedLevel,
     selectedQuality,
@@ -1611,7 +1701,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
   function resetFilterValues() {
     setSearchQuery('');
     setPricePreset('all');
-    setSliderMaxPrice(null);
+    setPriceRange(null);
     setSelectedMaterial('todos');
     setSelectedLevel('todos');
     setSelectedQuality('todos');
@@ -1622,7 +1712,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
 
   function handleTabChange(nextTab: MusicEquipmentTab) {
     const nextSubtabs = getAvailableSubtabs(nextTab);
-    const nextInstrument = nextTab === 'cordas' ? nextSubtabs[0] ?? 'violino' : 'todos';
+    const nextInstrument = nextSubtabs[0] ?? 'violino';
     setActiveTab(nextTab);
     setActiveInstrument(nextInstrument);
     resetFilterValues();
@@ -1639,11 +1729,21 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
     syncUrlQuery(activeTab, nextInstrument);
   }
 
-  function selectItem(item: SoundChartItem) {
+  function selectItem(item: SoundChartItem, scrollToPanel = true) {
     setSelectedItemId(item.id);
-    window.requestAnimationFrame(() => {
+    setFullscreenSheetOpen(true);
+    if (scrollToPanel && !isFullscreen) {
+      window.requestAnimationFrame(() => {
+        detailPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+  }
+
+  function handleViewDetailFromFullscreen() {
+    setIsFullscreen(false);
+    window.setTimeout(() => {
       detailPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    });
+    }, 80);
   }
 
   function toggleCompare(itemId: string) {
@@ -1885,31 +1985,28 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
 
             {/* Price Range + Smart Toggles */}
             <div className="pt-2 border-t border-border/70 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-1 min-w-0">
                 {maxCatalogPrice > minCatalogPrice && (
-                  <div className="flex flex-col gap-1 min-w-[200px] sm:max-w-[250px] flex-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold uppercase tracking-wider opacity-70">
-                        Preço máximo
-                      </span>
-                      <span className="font-bold text-neon tabular-nums">
-                        {effectiveSliderMax >= maxCatalogPrice
-                          ? `Até ${BRL_FORMATTER.format(maxCatalogPrice)}+`
-                          : `Até ${BRL_FORMATTER.format(effectiveSliderMax)}`}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={Math.max(50, minCatalogPrice)}
+                  <div className="flex flex-col gap-1.5 min-w-[230px] sm:max-w-[300px] flex-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
+                      Faixa de preço
+                    </span>
+                    <DualRangeSlider
+                      min={minCatalogPrice}
                       max={maxCatalogPrice}
-                      step={50}
-                      value={effectiveSliderMax}
-                      aria-label="Filtrar preço máximo em reais"
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        setSliderMaxPrice(val >= maxCatalogPrice ? null : val);
+                      step={priceStep}
+                      value={effectivePriceRange}
+                      onChange={(next) => {
+                        setPricePreset('all');
+                        if (next[0] <= minCatalogPrice && next[1] >= maxCatalogPrice) {
+                          setPriceRange(null);
+                        } else {
+                          setPriceRange(next);
+                        }
                       }}
-                      className="w-full accent-neon cursor-pointer"
+                      formatValue={(v) => BRL_FORMATTER.format(v)}
+                      ariaLabelMin="Preço mínimo em reais"
+                      ariaLabelMax="Preço máximo em reais"
                     />
                   </div>
                 )}
@@ -1924,7 +2021,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                           type="button"
                           onClick={() => {
                             setPricePreset(preset.key);
-                            if (preset.key !== 'all') setSliderMaxPrice(null);
+                            setPriceRange(null);
                           }}
                           className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                             isActive
@@ -1980,284 +2077,488 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
         )}
       </div>
 
-      {/* Main Visual 2D Sound Chart (Inspired by Grafico de Cordas.pdf) */}
-      <div className="rounded-2xl border border-border bg-surface p-3.5 sm:p-5 md:p-6 space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="font-playfair text-xl md:text-2xl font-bold text-foreground">
-              {activeTabMeta.label}
-              {activeInstrument !== 'todos' ? ` — ${INSTRUMENT_LABELS[activeInstrument]}` : ''}
-            </h2>
-            <p className="text-xs md:text-sm opacity-75 mt-0.5">
-              {activeTabMeta.description} Clique em qualquer produto no gráfico para ver ficha,
-              avaliação e onde comprar.
-            </p>
+      {/* Main Visual 2D Sound Chart (Pannable, Zoomable & Fullscreen) */}
+      <div
+        className={
+          isFullscreen
+            ? 'fixed inset-0 z-[100] bg-background flex flex-col p-3 sm:p-4 gap-2.5'
+            : 'rounded-2xl border border-border bg-surface p-3.5 sm:p-5 md:p-6 space-y-3.5'
+        }
+      >
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2.5 ${
+            isFullscreen ? 'shrink-0 border-b border-border pb-2.5' : ''
+          }`}
+        >
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                className={`font-playfair font-bold text-foreground ${
+                  isFullscreen ? 'text-lg sm:text-xl' : 'text-xl md:text-2xl'
+                }`}
+              >
+                {activeTabMeta.label}
+                {activeInstrument !== 'todos' ? ` — ${INSTRUMENT_LABELS[activeInstrument]}` : ''}
+              </h2>
+              {isFullscreen && (
+                <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-bold text-neon tabular-nums">
+                  {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'itens'}
+                </span>
+              )}
+            </div>
+            {!isFullscreen && (
+              <p className="text-xs md:text-sm opacity-75 mt-0.5">
+                {activeTabMeta.description} Clique em qualquer produto no gráfico para ver ficha,
+                avaliação e onde comprar.
+              </p>
+            )}
           </div>
 
-          {activeLegend.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {/* Zoom & Center Controls */}
             <div
-              aria-label="Legenda de cores"
-              className="flex flex-wrap items-center gap-2.5 rounded-xl border border-border bg-background/70 px-3 py-1.5"
+              role="group"
+              aria-label="Controles de zoom do gráfico"
+              className="inline-flex items-center rounded-xl border border-border bg-background p-0.5"
             >
-              {activeLegend.map((entry) => (
-                <span key={entry.id} className="inline-flex items-center gap-1.5 text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => zoomByFactor(0.8)}
+                aria-label="Reduzir zoom"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground hover:bg-surface hover:text-neon transition-colors cursor-pointer"
+              >
+                <ZoomOut className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span
+                aria-live="polite"
+                className="min-w-[3.2rem] text-center text-xs font-bold text-foreground tabular-nums"
+              >
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => zoomByFactor(1.25)}
+                aria-label="Aumentar zoom"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground hover:bg-surface hover:text-neon transition-colors cursor-pointer"
+              >
+                <ZoomIn className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => centerCanvas()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-bold text-foreground hover:border-neon hover:text-neon transition-colors cursor-pointer"
+            >
+              <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Centralizar</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsFullscreen((prev) => !prev)}
+              aria-pressed={isFullscreen}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-neon px-3.5 text-xs font-bold text-white dark:text-slate-950 hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Sair da tela cheia</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Tela cheia</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Legend & Subtle Pan/Zoom Hint */}
+        {!isFullscreen && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {activeLegend.length > 0 ? (
+              <div
+                aria-label="Legenda de cores"
+                className="flex flex-wrap items-center gap-2.5 rounded-xl border border-border bg-background/70 px-3 py-1.5"
+              >
+                {activeLegend.map((entry) => (
                   <span
-                    className="h-2.5 w-2.5 rounded-sm ring-1 ring-black/20 dark:ring-white/30"
-                    style={{ backgroundColor: entry.color }}
-                    aria-hidden="true"
+                    key={entry.id}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium"
+                  >
+                    <span
+                      className="h-2.5 w-2.5 rounded-sm ring-1 ring-black/20 dark:ring-white/30"
+                      style={{ backgroundColor: entry.color }}
+                      aria-hidden="true"
+                    />
+                    {entry.label}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <span />
+            )}
+
+            <p className="text-[11px] font-medium opacity-65">
+              Arraste para explorar · pinça ou botões para zoom
+            </p>
+          </div>
+        )}
+
+        {/* Interactive Pannable / Zoomable Viewport */}
+        <div
+          ref={viewportRef}
+          onPointerDown={handleViewportPointerDown}
+          onPointerMove={handleViewportPointerMove}
+          onPointerUp={handleViewportPointerEnd}
+          onPointerCancel={handleViewportPointerEnd}
+          role="region"
+          aria-label={`Mapa 2D interativo comparando ${axis.xLeft} até ${axis.xRight} no eixo horizontal, e ${axis.yBottom} até ${axis.yTop} no eixo vertical`}
+          className={`relative w-full overflow-hidden touch-none cursor-grab active:cursor-grabbing rounded-xl border border-border bg-background select-none ${
+            isFullscreen
+              ? 'flex-1 min-h-0'
+              : 'h-[430px] sm:h-[520px] lg:h-[600px]'
+          }`}
+        >
+          {/* Fixed 1080x720 Canvas */}
+          <div
+            className="relative"
+            style={{
+              width: CANVAS_W,
+              height: CANVAS_H,
+              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+              transformOrigin: '0 0',
+              willChange: 'transform',
+            }}
+          >
+            {/* Crisp 4-Way Directional Arrow Axes & Background Rings */}
+            <svg
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
+              aria-hidden="true"
+            >
+              <defs>
+                <radialGradient id="nklVisualChartGlow" cx="50%" cy="50%" r="58%">
+                  <stop offset="0%" stopColor="var(--neon)" stopOpacity="0.11" />
+                  <stop offset="100%" stopColor="var(--neon)" stopOpacity="0" />
+                </radialGradient>
+              </defs>
+              <rect x="0" y="0" width={CANVAS_W} height={CANVAS_H} fill="url(#nklVisualChartGlow)" />
+              {/* Minor dashed quadrant guides */}
+              {[0.25, 0.75].map((ratio) => (
+                <g key={ratio}>
+                  <line
+                    x1={CANVAS_W * ratio}
+                    y1={36}
+                    x2={CANVAS_W * ratio}
+                    y2={CANVAS_H - 36}
+                    stroke="currentColor"
+                    strokeOpacity="0.09"
+                    strokeWidth="1.5"
+                    strokeDasharray="6 6"
                   />
-                  {entry.label}
-                </span>
+                  <line
+                    x1={36}
+                    y1={CANVAS_H * ratio}
+                    x2={CANVAS_W - 36}
+                    y2={CANVAS_H * ratio}
+                    stroke="currentColor"
+                    strokeOpacity="0.09"
+                    strokeWidth="1.5"
+                    strokeDasharray="6 6"
+                  />
+                </g>
               ))}
+              {/* Main crosshair stems */}
+              <line
+                x1={CANVAS_W / 2}
+                y1={28}
+                x2={CANVAS_W / 2}
+                y2={CANVAS_H - 28}
+                stroke="currentColor"
+                strokeOpacity="0.45"
+                strokeWidth="2.2"
+              />
+              <line
+                x1={28}
+                y1={CANVAS_H / 2}
+                x2={CANVAS_W - 28}
+                y2={CANVAS_H / 2}
+                stroke="currentColor"
+                strokeOpacity="0.45"
+                strokeWidth="2.2"
+              />
+              {/* Subtle focus rings */}
+              <circle
+                cx={CANVAS_W / 2}
+                cy={CANVAS_H / 2}
+                r={150}
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.08"
+                strokeWidth="1.5"
+              />
+              <circle
+                cx={CANVAS_W / 2}
+                cy={CANVAS_H / 2}
+                r={290}
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.06"
+                strokeWidth="1.5"
+              />
+              {/* Crisp 4-way directional arrowheads */}
+              <polygon
+                points={`${CANVAS_W / 2},12 ${CANVAS_W / 2 - 8},30 ${CANVAS_W / 2 + 8},30`}
+                fill="var(--neon)"
+              />
+              <polygon
+                points={`${CANVAS_W / 2},${CANVAS_H - 12} ${CANVAS_W / 2 - 8},${CANVAS_H - 30} ${CANVAS_W / 2 + 8},${CANVAS_H - 30}`}
+                fill="var(--neon)"
+              />
+              <polygon
+                points={`12,${CANVAS_H / 2} 30,${CANVAS_H / 2 - 8} 30,${CANVAS_H / 2 + 8}`}
+                fill="var(--neon)"
+              />
+              <polygon
+                points={`${CANVAS_W - 12},${CANVAS_H / 2} ${CANVAS_W - 30},${CANVAS_H / 2 - 8} ${CANVAS_W - 30},${CANVAS_H / 2 + 8}`}
+                fill="var(--neon)"
+              />
+            </svg>
+
+            {/* 4-Way Axis Labels Inside Canvas */}
+            <span className="pointer-events-none absolute top-9 left-1/2 -translate-x-1/2 rounded-full border border-border bg-surface/95 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-neon shadow-xs whitespace-nowrap">
+              {axis.yTop}
+            </span>
+            <span className="pointer-events-none absolute bottom-9 left-1/2 -translate-x-1/2 rounded-full border border-border bg-surface/95 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-neon shadow-xs whitespace-nowrap">
+              {axis.yBottom}
+            </span>
+            <span className="pointer-events-none absolute left-9 top-1/2 -translate-y-1/2 rounded-lg border border-border bg-surface/95 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-foreground/90 shadow-xs max-w-[140px] leading-tight">
+              {axis.xLeft}
+            </span>
+            <span className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 rounded-lg border border-border bg-surface/95 px-2.5 py-1 text-right text-[11px] font-bold uppercase tracking-wider text-foreground/90 shadow-xs max-w-[140px] leading-tight">
+              {axis.xRight}
+            </span>
+
+            {/* Corner Quadrant Hints */}
+            <span className="pointer-events-none absolute left-5 top-4 text-[11px] font-semibold uppercase tracking-wide opacity-45">
+              {axis.qTopLeft}
+            </span>
+            <span className="pointer-events-none absolute right-5 top-4 text-right text-[11px] font-semibold uppercase tracking-wide opacity-45">
+              {axis.qTopRight}
+            </span>
+            <span className="pointer-events-none absolute left-5 bottom-4 text-[11px] font-semibold uppercase tracking-wide opacity-45">
+              {axis.qBottomLeft}
+            </span>
+            <span className="pointer-events-none absolute right-5 bottom-4 text-right text-[11px] font-semibold uppercase tracking-wide opacity-45">
+              {axis.qBottomRight}
+            </span>
+
+            {/* Interactive Product Tiles */}
+            {plottedTiles.map((tile) => {
+              const { item } = tile;
+              const isHovered = hoveredItemId === item.id;
+              const isSelected = selectedItemId === item.id;
+              const isPinned = compareIds.includes(item.id);
+              const itemSaved = isSaved(getSaveKey(item));
+              const userScore = ratings[item.id];
+              const tooltipLeftSide = tile.plotX > CANVAS_W * 0.62;
+              const tooltipBelow = tile.plotY < CANVAS_H * 0.3;
+              const isRound = resolveVisualShape(item) === 'rosin';
+
+              return (
+                <div
+                  key={item.id}
+                  style={{ left: tile.plotX, top: tile.plotY }}
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 ${
+                    isHovered ? 'z-40' : isSelected ? 'z-30' : isPinned ? 'z-20' : 'z-10'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    style={{ width: TILE_SIZE, height: TILE_SIZE }}
+                    onClick={(event) => {
+                      if (suppressClickRef.current) {
+                        suppressClickRef.current = false;
+                        event.preventDefault();
+                        return;
+                      }
+                      selectItem(item, !isFullscreen);
+                    }}
+                    onMouseEnter={() => setHoveredItemId(item.id)}
+                    onMouseLeave={() =>
+                      setHoveredItemId((curr) => (curr === item.id ? null : curr))
+                    }
+                    onFocus={() => setHoveredItemId(item.id)}
+                    onBlur={() =>
+                      setHoveredItemId((curr) => (curr === item.id ? null : curr))
+                    }
+                    aria-pressed={isSelected}
+                    aria-label={`${item.name} — Marca: ${item.brand}, ${formatPriceRange(
+                      item.priceMin,
+                      item.priceMax,
+                    )}, Nível: ${item.level}. Clique para ver ficha completa e lojas.`}
+                    className={`group relative block transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange ${
+                      isRound ? 'rounded-full' : 'rounded-md'
+                    } ${
+                      isSelected
+                        ? 'scale-120 ring-2 ring-neon shadow-[0_0_0_4px_rgba(56,189,248,0.28)]'
+                        : isHovered
+                          ? 'scale-115 shadow-lg ring-2 ring-orange'
+                          : isPinned
+                            ? 'ring-2 ring-orange shadow-md'
+                            : 'shadow-md hover:scale-115'
+                    }`}
+                  >
+                    <ProductTileArt
+                      item={item}
+                      imageFailed={failedImageIds.has(item.id)}
+                      onImageError={handleImageError}
+                    />
+
+                    {/* Tiny status badge for saved items */}
+                    {itemSaved && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-neon text-white dark:text-slate-950 shadow-sm"
+                      >
+                        <Bookmark className="h-2 w-2 fill-current" />
+                      </span>
+                    )}
+
+                    {/* Tiny score badge if rated by user */}
+                    {userScore !== undefined && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-1 -bottom-1 flex h-4 min-w-[16px] items-center justify-center rounded bg-slate-950 px-0.5 text-[9px] font-bold text-amber-400 shadow-sm tabular-nums"
+                      >
+                        {userScore}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Hover / Focus Tooltip Preview (Desktop only) */}
+                  {isHovered && (
+                    <div
+                      role="tooltip"
+                      className={`pointer-events-none hidden sm:block absolute w-60 rounded-xl border border-neon/50 bg-surface p-3 shadow-xl ${
+                        tooltipLeftSide ? 'right-full mr-3' : 'left-full ml-3'
+                      } ${tooltipBelow ? 'top-0' : 'bottom-0'}`}
+                    >
+                      <p className="font-playfair text-sm font-bold leading-snug text-foreground">
+                        {item.name}
+                      </p>
+                      <p className="text-[11px] font-semibold text-foreground/75 mt-0.5">
+                        Marca: {item.brand}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        <span className="rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-bold text-foreground">
+                          Nível: {item.level}
+                        </span>
+                        {item.qualityGrade && (
+                          <span className="rounded border border-neon/40 bg-neon/10 px-1.5 py-0.5 text-[10px] font-bold text-neon">
+                            Qualidade: {item.qualityGrade}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs font-bold text-neon mt-1.5 tabular-nums">
+                        {formatPriceRange(item.priceMin, item.priceMax)}
+                      </p>
+                      <p className="text-[11px] opacity-80 mt-0.5 truncate">
+                        {resolveSoundColorLabel(item)} · {item.coreOrMaterial}
+                      </p>
+                      {item.communityScore !== undefined && item.communityScore > 0 && (
+                        <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
+                          <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                          Comunidade: {item.communityScore.toFixed(1)}/10
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Empty state overlay inside viewport */}
+          {plottedTiles.length === 0 && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/85 p-6 text-center backdrop-blur-[1px]">
+              <p className="font-playfair text-lg font-bold text-foreground">
+                Nenhum modelo encontrado neste recorte
+              </p>
+              <p className="text-sm opacity-75 mt-1 max-w-sm">
+                Ajuste ou limpe os filtros inteligentes para exibir todos os produtos deste
+                mapa.
+              </p>
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilterValues}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-neon px-4 py-2 text-xs font-bold text-white dark:text-slate-950 cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Limpar filtros
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Fullscreen compact dismissible bottom quick-sheet */}
+          {isFullscreen && selectedItem && fullscreenSheetOpen && (
+            <div
+              role="region"
+              aria-label={`Resumo rápido de ${selectedItem.name}`}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="absolute inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-2xl border border-neon/60 bg-surface/95 p-3 shadow-2xl backdrop-blur-sm"
+            >
+              <div className="flex items-start gap-3">
+                <div className="h-12 w-12 shrink-0 rounded-lg border border-border bg-white p-1 overflow-hidden">
+                  <ProductTileArt
+                    item={selectedItem}
+                    imageFailed={failedImageIds.has(selectedItem.id)}
+                    onImageError={handleImageError}
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-playfair text-sm sm:text-base font-bold leading-snug text-foreground truncate">
+                    {selectedItem.name}
+                  </p>
+                  <p className="text-[11px] font-medium text-foreground/75 truncate">
+                    Marca: {selectedItem.brand} · Nível: {selectedItem.level}
+                  </p>
+                  <p className="text-xs font-bold text-neon mt-0.5 tabular-nums">
+                    {formatPriceRange(selectedItem.priceMin, selectedItem.priceMax)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleViewDetailFromFullscreen}
+                    className="inline-flex items-center gap-1 rounded-lg bg-neon px-3 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:opacity-90 transition-opacity cursor-pointer"
+                  >
+                    Ver ficha
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFullscreenSheetOpen(false)}
+                    aria-label="Fechar resumo rápido"
+                    className="rounded-lg border border-border bg-background p-1.5 text-foreground hover:border-neon hover:text-neon cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>
 
-        {/* Chart Area with 4-Way Directional Arrow Axes */}
-        <div className="flex flex-col gap-2">
-          <div className="text-center">
-            <span className="inline-block rounded-full border border-border bg-background px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-neon">
-              {axis.yTop}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-[auto_1fr_auto] items-center gap-2">
-            <div className="hidden md:flex justify-center">
-              <span className="w-28 text-center rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-bold uppercase tracking-wider opacity-85 leading-tight">
-                {axis.xLeft}
-              </span>
-            </div>
-
-            <div
-              className="relative w-full aspect-[4/3] sm:aspect-[16/10] lg:aspect-[16/9] min-h-[380px] sm:min-h-[460px] lg:min-h-[540px] rounded-xl border border-border bg-background overflow-visible select-none"
-              role="region"
-              aria-label={`Mapa 2D comparando ${axis.xLeft} até ${axis.xRight} no eixo horizontal, e ${axis.yBottom} até ${axis.yTop} no eixo vertical`}
-            >
-              {/* Crisp 4-Way Directional Arrow Axes & Background Rings */}
-              <svg
-                className="pointer-events-none absolute inset-0 h-full w-full rounded-xl overflow-hidden"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <defs>
-                  <radialGradient id="nklVisualChartGlow" cx="50%" cy="50%" r="58%">
-                    <stop offset="0%" stopColor="var(--neon)" stopOpacity="0.11" />
-                    <stop offset="100%" stopColor="var(--neon)" stopOpacity="0" />
-                  </radialGradient>
-                </defs>
-                <rect x="0" y="0" width="100" height="100" fill="url(#nklVisualChartGlow)" />
-                {/* Minor dashed quadrant guides */}
-                {[25, 75].map((pos) => (
-                  <g key={pos}>
-                    <line
-                      x1={pos}
-                      y1={4}
-                      x2={pos}
-                      y2={96}
-                      stroke="currentColor"
-                      strokeOpacity="0.08"
-                      strokeWidth="0.25"
-                      strokeDasharray="1.4 1.4"
-                    />
-                    <line
-                      x1={4}
-                      y1={pos}
-                      x2={96}
-                      y2={pos}
-                      stroke="currentColor"
-                      strokeOpacity="0.08"
-                      strokeWidth="0.25"
-                      strokeDasharray="1.4 1.4"
-                    />
-                  </g>
-                ))}
-                {/* Main crosshair stems */}
-                <line x1={50} y1={3.2} x2={50} y2={96.8} stroke="currentColor" strokeOpacity="0.45" strokeWidth="0.4" />
-                <line x1={2.6} y1={50} x2={97.4} y2={50} stroke="currentColor" strokeOpacity="0.45" strokeWidth="0.4" />
-                {/* Subtle focus rings */}
-                <circle cx={50} cy={50} r={20} fill="none" stroke="currentColor" strokeOpacity="0.07" strokeWidth="0.3" />
-                <circle cx={50} cy={50} r={38} fill="none" stroke="currentColor" strokeOpacity="0.05" strokeWidth="0.3" />
-                {/* Crisp 4-way directional arrowheads */}
-                <polygon points="50,0.8 48.6,3.6 51.4,3.6" fill="var(--neon)" />
-                <polygon points="50,99.2 48.6,96.4 51.4,96.4" fill="var(--neon)" />
-                <polygon points="0.8,50 3.2,48.6 3.2,51.4" fill="var(--neon)" />
-                <polygon points="99.2,50 96.8,48.6 96.8,51.4" fill="var(--neon)" />
-              </svg>
-
-              {/* Corner Quadrant Hints */}
-              <span className="pointer-events-none absolute left-3 top-2.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide opacity-45">
-                {axis.qTopLeft}
-              </span>
-              <span className="pointer-events-none absolute right-3 top-2.5 text-right text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide opacity-45">
-                {axis.qTopRight}
-              </span>
-              <span className="pointer-events-none absolute left-3 bottom-2.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide opacity-45">
-                {axis.qBottomLeft}
-              </span>
-              <span className="pointer-events-none absolute right-3 bottom-2.5 text-right text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide opacity-45">
-                {axis.qBottomRight}
-              </span>
-
-              {/* Empty state */}
-              {plottedTiles.length === 0 && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-                  <p className="font-playfair text-lg font-bold text-foreground">
-                    Nenhum modelo encontrado neste recorte
-                  </p>
-                  <p className="text-sm opacity-75 mt-1 max-w-sm">
-                    Ajuste ou limpe os filtros inteligentes para exibir todos os produtos deste
-                    mapa.
-                  </p>
-                  {activeFilterCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={resetFilterValues}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-neon px-4 py-2 text-xs font-bold text-white dark:text-slate-950 cursor-pointer"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      Limpar filtros
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Interactive Product Tiles */}
-              {plottedTiles.map((tile) => {
-                const { item } = tile;
-                const isHovered = hoveredItemId === item.id;
-                const isSelected = selectedItemId === item.id;
-                const isPinned = compareIds.includes(item.id);
-                const itemSaved = isSaved(getSaveKey(item));
-                const userScore = ratings[item.id];
-                const tooltipLeftSide = tile.plotX > 62;
-                const tooltipBelow = tile.plotY < 30;
-                const isRound = resolveVisualShape(item) === 'rosin';
-
-                return (
-                  <div
-                    key={item.id}
-                    style={{ left: `${tile.plotX}%`, top: `${tile.plotY}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 ${
-                      isHovered ? 'z-40' : isSelected ? 'z-30' : isPinned ? 'z-20' : 'z-10'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => selectItem(item)}
-                      onMouseEnter={() => setHoveredItemId(item.id)}
-                      onMouseLeave={() =>
-                        setHoveredItemId((curr) => (curr === item.id ? null : curr))
-                      }
-                      onFocus={() => setHoveredItemId(item.id)}
-                      onBlur={() =>
-                        setHoveredItemId((curr) => (curr === item.id ? null : curr))
-                      }
-                      aria-pressed={isSelected}
-                      aria-label={`${item.name} — ${item.brand}, ${formatPriceRange(
-                        item.priceMin,
-                        item.priceMax,
-                      )}, ${item.level}. Clique para ver ficha completa e lojas.`}
-                      className={`group relative block h-9 w-9 sm:h-[42px] sm:w-[42px] lg:h-[46px] lg:w-[46px] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange ${
-                        isRound ? 'rounded-full' : 'rounded-md'
-                      } ${
-                        isSelected
-                          ? 'scale-125 ring-2 ring-neon shadow-[0_0_0_4px_rgba(56,189,248,0.28)]'
-                          : isHovered
-                            ? 'scale-120 shadow-lg ring-2 ring-orange'
-                            : isPinned
-                              ? 'ring-2 ring-orange shadow-md'
-                              : 'shadow-md hover:scale-120'
-                      }`}
-                    >
-                      <ProductTileArt
-                        item={item}
-                        imageFailed={failedImageIds.has(item.id)}
-                        onImageError={handleImageError}
-                      />
-
-                      {/* Tiny status badge for saved items */}
-                      {itemSaved && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-neon text-white dark:text-slate-950 shadow-sm"
-                        >
-                          <Bookmark className="h-2 w-2 fill-current" />
-                        </span>
-                      )}
-
-                      {/* Tiny score badge if rated by user */}
-                      {userScore !== undefined && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute -left-1 -bottom-1 flex h-4 min-w-[16px] items-center justify-center rounded bg-slate-950 px-0.5 text-[9px] font-bold text-amber-400 shadow-sm tabular-nums"
-                        >
-                          {userScore}
-                        </span>
-                      )}
-                    </button>
-
-                    {/* Hover / Focus Tooltip Preview */}
-                    {isHovered && (
-                      <div
-                        role="tooltip"
-                        className={`pointer-events-none hidden sm:block absolute w-60 rounded-xl border border-neon/50 bg-surface p-3 shadow-xl ${
-                          tooltipLeftSide ? 'right-full mr-3' : 'left-full ml-3'
-                        } ${tooltipBelow ? 'top-0' : 'bottom-0'}`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-neon truncate">
-                            {item.brand}
-                          </span>
-                          <span className="shrink-0 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-bold text-foreground">
-                            {item.qualityGrade || item.level}
-                          </span>
-                        </div>
-                        <p className="font-playfair text-sm font-bold leading-snug text-foreground mt-0.5">
-                          {item.name}
-                        </p>
-                        <p className="text-xs font-bold text-neon mt-1 tabular-nums">
-                          {formatPriceRange(item.priceMin, item.priceMax)}
-                        </p>
-                        <p className="text-[11px] opacity-80 mt-0.5 truncate">
-                          {resolveSoundColorLabel(item)} · {item.coreOrMaterial}
-                        </p>
-                        {item.communityScore !== undefined && item.communityScore > 0 && (
-                          <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
-                            <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-                            Comunidade: {item.communityScore.toFixed(1)}/10
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="hidden md:flex justify-center">
-              <span className="w-28 text-center rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-bold uppercase tracking-wider opacity-85 leading-tight">
-                {axis.xRight}
-              </span>
-            </div>
-          </div>
-
-          {/* Mobile X-Axis Labels */}
-          <div className="flex md:hidden items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider opacity-80">
-            <span className="rounded border border-border bg-background px-2 py-0.5">
-              {axis.xLeft}
-            </span>
-            <span className="rounded border border-border bg-background px-2 py-0.5 text-right">
-              {axis.xRight}
-            </span>
-          </div>
-
-          <div className="text-center">
-            <span className="inline-block rounded-full border border-border bg-background px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-neon">
-              {axis.yBottom}
-            </span>
-          </div>
-        </div>
+        {isFullscreen && (
+          <p className="shrink-0 text-center text-[11px] font-medium opacity-65">
+            Arraste para explorar · pinça ou botões para zoom · pressione Esc para sair
+          </p>
+        )}
       </div>
 
       {/* Selected Item Detailed Panel (Directly Below Chart) */}
@@ -2267,50 +2568,65 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
           aria-label={`Detalhes de ${selectedItem.name}`}
           className="rounded-2xl border-2 border-neon/70 bg-surface p-4 sm:p-6 shadow-lg space-y-5"
         >
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
-            <div className="flex items-start gap-3.5 min-w-0 flex-1">
-              <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-lg shadow-sm overflow-hidden">
-                <ProductTileArt
-                  item={selectedItem}
-                  imageFailed={failedImageIds.has(selectedItem.id)}
-                  onImageError={handleImageError}
-                />
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                  <span className="text-xs font-bold uppercase tracking-wider text-neon">
-                    {selectedItem.brand}
-                  </span>
-                  <span className="rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-bold text-foreground">
-                    {selectedItem.level}
-                  </span>
-                  {selectedItem.qualityGrade && (
-                    <span className="rounded-md border border-neon/40 bg-neon/10 px-2 py-0.5 text-[11px] font-bold text-neon">
-                      Qualidade {selectedItem.qualityGrade}
-                    </span>
-                  )}
-                  {selectedItem.communityScore !== undefined && selectedItem.communityScore > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300 tabular-nums">
-                      <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-                      {selectedItem.communityScore.toFixed(1)}/10
-                    </span>
-                  )}
+          <div className="space-y-3 border-b border-border pb-4">
+            {/* Row 1: Photo + Name first + Brand + Price + Close button */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-lg border border-border bg-white p-1 shadow-sm overflow-hidden">
+                  <ProductTileArt
+                    item={selectedItem}
+                    imageFailed={failedImageIds.has(selectedItem.id)}
+                    onImageError={handleImageError}
+                  />
                 </div>
-                <h3 className="font-playfair text-xl sm:text-2xl font-bold leading-tight text-foreground">
-                  {selectedItem.name}
-                </h3>
-                <p className="text-sm font-bold text-neon mt-1 tabular-nums">
-                  {formatPriceRange(selectedItem.priceMin, selectedItem.priceMax)}
-                </p>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-playfair text-xl sm:text-2xl font-bold leading-tight text-foreground">
+                    {selectedItem.name}
+                  </h3>
+                  <p className="text-xs sm:text-sm font-semibold text-foreground/75 mt-0.5">
+                    Marca: {selectedItem.brand}
+                  </p>
+                  <p className="text-sm sm:text-base font-bold text-neon mt-1 tabular-nums">
+                    {formatPriceRange(selectedItem.priceMin, selectedItem.priceMax)}
+                  </p>
+                </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedItemId(null)}
+                aria-label="Fechar detalhes do produto"
+                className="shrink-0 rounded-lg border border-border bg-background p-2 text-foreground hover:border-neon hover:text-neon cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Row 2: Separated labeled metadata pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-bold text-foreground">
+                Nível: {selectedItem.level}
+              </span>
+              {selectedItem.qualityGrade && (
+                <span className="rounded-md border border-neon/40 bg-neon/10 px-2.5 py-1 text-[11px] font-bold text-neon">
+                  Qualidade: {selectedItem.qualityGrade}
+                </span>
+              )}
+              {selectedItem.communityScore !== undefined && selectedItem.communityScore > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 tabular-nums">
+                  <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                  Nota: {selectedItem.communityScore.toFixed(1)}/10
+                </span>
+              )}
+            </div>
+
+            {/* Row 3: Clean mobile-first action bar */}
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => toggleSaved(getSaveKey(selectedItem))}
                 aria-pressed={isSaved(getSaveKey(selectedItem))}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
                   isSaved(getSaveKey(selectedItem))
                     ? 'border-neon bg-neon text-white dark:text-slate-950'
                     : 'border-border bg-background text-foreground hover:border-neon hover:text-neon'
@@ -2327,7 +2643,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                 type="button"
                 onClick={() => toggleCompare(selectedItem.id)}
                 aria-pressed={compareIds.includes(selectedItem.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
                   compareIds.includes(selectedItem.id)
                     ? 'border-orange bg-orange/15 text-orange'
                     : 'border-border bg-background text-foreground hover:border-neon hover:text-neon'
@@ -2339,15 +2655,6 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                   <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
                 {compareIds.includes(selectedItem.id) ? 'Na comparação' : 'Comparar'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSelectedItemId(null)}
-                aria-label="Fechar detalhes do produto"
-                className="rounded-lg border border-border bg-background p-2 text-foreground hover:border-neon hover:text-neon cursor-pointer"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -2469,7 +2776,11 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
             <h4 className="font-playfair text-lg font-bold text-foreground">
               Onde encontrar
             </h4>
-            <StorePurchaseGrid stores={selectedItem.stores} />
+            <StorePurchaseGrid
+              stores={selectedItem.stores}
+              itemName={selectedItem.name}
+              layout="grid"
+            />
           </div>
         </article>
       )}
@@ -2550,7 +2861,7 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                       }`}
                     >
                       <div className="flex items-start gap-3">
-                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md shadow-xs">
+                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-border bg-white p-0.5 shadow-xs">
                           <ProductTileArt
                             item={item}
                             imageFailed={failedImageIds.has(item.id)}
@@ -2558,18 +2869,24 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                           />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <span className="text-[11px] font-bold uppercase tracking-wider opacity-70 truncate">
-                              {item.brand}
-                            </span>
-                            <span className="shrink-0 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-bold text-neon">
-                              {item.qualityGrade ? `${item.level} · ${item.qualityGrade}` : item.level}
-                            </span>
-                          </div>
-                          <h4 className="font-playfair text-base sm:text-lg font-bold leading-snug text-foreground mt-0.5">
+                          <h4 className="font-playfair text-base sm:text-lg font-bold leading-snug text-foreground">
                             {item.name}
                           </h4>
+                          <p className="text-[11px] font-semibold text-foreground/75 mt-0.5">
+                            Marca: {item.brand}
+                          </p>
                         </div>
+                      </div>
+
+                      <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px]">
+                        <span className="rounded-md border border-border bg-background px-2 py-0.5 font-bold text-foreground">
+                          Nível: {item.level}
+                        </span>
+                        {item.qualityGrade && (
+                          <span className="rounded-md border border-neon/40 bg-neon/10 px-2 py-0.5 font-bold text-neon">
+                            Qualidade: {item.qualityGrade}
+                          </span>
+                        )}
                       </div>
 
                       <p className="mt-2.5 text-xs opacity-75 line-clamp-2 leading-relaxed">
@@ -2710,17 +3027,17 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
-            href="/noticias/anunciar?origem=grafico-cordas"
+            href="/musica/parceria-lojas"
             className="inline-flex items-center gap-1.5 rounded-xl bg-neon px-4 py-2 text-xs sm:text-sm font-bold text-white dark:text-slate-950 hover:opacity-90 transition-opacity"
           >
             Anunciar minha loja
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Link
-            href="/contatos?assunto=parceria-loja-musica"
+            href="/musica/parceria-lojas/contrato"
             className="inline-flex items-center gap-1 rounded-xl border border-border bg-background px-3 py-2 text-xs sm:text-sm font-semibold text-foreground hover:border-neon hover:text-neon transition-colors"
           >
-            Parceria
+            Ler contrato
           </Link>
         </div>
       </div>
@@ -2806,10 +3123,10 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
                               />
                             </span>
                             <div className="min-w-0">
-                              <span className="block text-[10px] font-sans uppercase tracking-wider text-neon">
-                                {item.brand}
-                              </span>
                               <span className="block leading-tight">{item.name}</span>
+                              <span className="block text-[10px] font-sans font-semibold text-foreground/70 mt-0.5">
+                                Marca: {item.brand}
+                              </span>
                             </div>
                           </div>
                         </th>

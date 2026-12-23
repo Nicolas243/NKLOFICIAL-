@@ -12,10 +12,10 @@ type MenuGroup = { label: string; sections: MenuSection[] }
 
 const groups: MenuGroup[] = [
   {
-    label: 'Cordas',
+    label: 'Instrumento',
     sections: [
       {
-        heading: 'Instrumentos',
+        heading: 'Escolha o instrumento',
         items: [
           { href: '/guia-de-cordas?tab=cordas&instrument=violino', label: 'Violino (Padrão)' },
           { href: '/guia-de-cordas?tab=cordas&instrument=viola', label: 'Viola' },
@@ -24,6 +24,11 @@ const groups: MenuGroup[] = [
           { href: '/guia-de-cordas?tab=cordas&instrument=violino-eletrico', label: 'Violino Elétrico' },
         ],
       },
+    ],
+  },
+  {
+    label: 'Cordas',
+    sections: [
       {
         heading: 'Ferramentas e Guias',
         items: [
@@ -71,6 +76,7 @@ const groups: MenuGroup[] = [
       {
         items: [
           { href: '/noticias', label: 'Notícias' },
+          { href: '/musica/parceria-lojas', label: 'Parceria para Lojas' },
           { href: '/noticias#anunciar', label: 'Anunciar' },
         ],
       },
@@ -84,6 +90,7 @@ const groups: MenuGroup[] = [
           { href: '/luthiers', label: 'Luthier' },
           { href: '/lojas', label: 'Loja' },
           { href: '/professores', label: 'Professor(a)' },
+          { href: '/musica/parceria-lojas', label: 'Seja Loja Parceira' },
         ],
       },
     ],
