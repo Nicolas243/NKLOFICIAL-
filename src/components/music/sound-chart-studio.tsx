@@ -36,6 +36,7 @@ import {
   CHINREST_CHART_ITEMS,
   NON_VIOLIN_STRINGS,
   parseViolinCatalogToChartItems,
+  RECENT_VIOLIN_STRINGS,
   ROSIN_CHART_ITEMS,
   SHOULDER_REST_CHART_ITEMS,
   VIOLIN_TYPE_CHART_ITEMS,
@@ -1268,8 +1269,20 @@ export function SoundChartStudio({ violinStrings }: SoundChartStudioProps) {
       return parsedScore !== undefined ? { ...item, communityScore: parsedScore } : item;
     });
 
+    const parsedNames = new Set(
+      parsedViolins.map((item) => item.name.trim().toLowerCase()),
+    );
+    const extraRecentViolins = RECENT_VIOLIN_STRINGS.filter(
+      (item) =>
+        !parsedNames.has(item.name.trim().toLowerCase()) &&
+        !parsedViolins.some((v) =>
+          v.name.toLowerCase().includes(item.id.replace('violino-pirastro-', '').replace('violino-thomastik-', '')),
+        ),
+    );
+
     return [
       ...parsedViolins,
+      ...extraRecentViolins,
       ...NON_VIOLIN_STRINGS,
       ...ROSIN_CHART_ITEMS,
       ...BRIDGE_CHART_ITEMS,

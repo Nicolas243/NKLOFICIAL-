@@ -35,6 +35,22 @@ type NavGroup = {
   sections: NavSection[]
 }
 
+const MUSIC_INSTRUMENT_GROUP: NavGroup = {
+  id: 'instrumentos',
+  label: 'Violino',
+  sections: [
+    {
+      items: [
+        { href: '/guia-de-cordas?tab=cordas&instrument=violino', label: 'Violino' },
+        { href: '/guia-de-cordas?tab=cordas&instrument=viola', label: 'Viola' },
+        { href: '/guia-de-cordas?tab=cordas&instrument=violoncelo', label: 'Cello' },
+        { href: '/guia-de-cordas?tab=cordas&instrument=contrabaixo', label: 'Contrabaixo' },
+        { href: '/guia-de-cordas?tab=cordas&instrument=violino-eletrico', label: 'Violino Elétrico' },
+      ],
+    },
+  ],
+}
+
 const MUSIC_NAV_GROUPS: NavGroup[] = [
   {
     id: 'cordas',
@@ -425,14 +441,27 @@ export function Header() {
       suppressHydrationWarning
       className={`relative z-[100] top-0 w-full border-b border-border bg-[var(--header-bg)] text-foreground backdrop-blur-md transition-transform duration-300 lg:fixed ${scrolled && mounted ? 'lg:-translate-y-full' : 'lg:translate-y-0'}`}
     >
-      <div className="mx-auto flex h-14 max-w-[1280px] min-w-0 items-center justify-between gap-3 px-4">
-        <div className="flex min-w-0 shrink-0 items-center gap-2">
-          <Link href="/" aria-label="Ir para o início do Portal NKL" className="shrink-0">
-            <Image src="/NKL/NKL.png" alt="Logo do Portal NKL" width={30} height={30} className="h-[30px] w-[30px] shrink-0 object-contain dark:invert" />
+      <div className="mx-auto flex h-14 max-w-[1280px] min-w-0 items-center justify-between gap-2 px-4">
+        <div className="flex min-w-0 shrink-0 items-center gap-3">
+          <Link
+            href="/"
+            aria-label="Portal NKL — ir para o início"
+            className="inline-flex shrink-0 items-center gap-2 hover:text-neon transition-colors"
+          >
+            <Image
+              src="/NKL/NKL.png"
+              alt="Portal NKL"
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0 object-contain dark:invert"
+            />
+            <span className="hidden whitespace-nowrap font-playfair text-base font-bold tracking-tight sm:inline">
+              Portal NKL
+            </span>
           </Link>
-          <Link href={MUSIC_PORTAL_HOME} className="truncate font-playfair text-lg font-bold tracking-tight hover:text-neon transition-colors">
-            Cordas
-          </Link>
+          <div className="hidden lg:flex items-center">
+            <DesktopDropdown group={MUSIC_INSTRUMENT_GROUP} />
+          </div>
         </div>
 
         <nav className="hidden items-center gap-3 lg:flex xl:gap-5" aria-label="Navegação musical">
@@ -441,12 +470,6 @@ export function Header() {
             <DesktopDropdown key={group.id} group={group} />
           ))}
           <Link href="/contatos" className={desktopLinkCls}>Contatos</Link>
-          <Link
-            href="/"
-            className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-border/80 px-2.5 text-xs font-semibold uppercase tracking-wider opacity-85 transition-colors hover:border-neon hover:text-neon"
-          >
-            Portal NKL
-          </Link>
         </nav>
 
         <div className="relative z-[99999] flex shrink-0 items-center gap-2 sm:gap-2.5">
@@ -473,6 +496,7 @@ export function Header() {
           className="relative z-[105] max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-border bg-surface text-foreground shadow-xl lg:hidden"
         >
           <nav aria-label="Navegação secundária" className="flex flex-col gap-0.5 px-3 py-3">
+            <MobileNavGroup group={MUSIC_INSTRUMENT_GROUP} onNavigate={closeMobileMenu} />
             <Link
               href={MUSIC_PORTAL_HOME}
               onClick={closeMobileMenu}
@@ -490,15 +514,6 @@ export function Header() {
             >
               Contatos
             </Link>
-            <div className="mt-1 border-t border-border/70 pt-2">
-              <Link
-                href="/"
-                onClick={closeMobileMenu}
-                className="flex min-h-11 items-center justify-center rounded-md border border-border px-3 text-xs font-semibold uppercase tracking-wider text-foreground transition-colors hover:border-neon hover:text-neon"
-              >
-                Portal NKL
-              </Link>
-            </div>
           </nav>
         </div>
       )}
