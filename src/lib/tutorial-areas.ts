@@ -16,6 +16,11 @@ export function getTutorialEventArea(event: Event): TutorialArea | undefined {
 
 const MUSIC_ROUTES = [
   '/',
+  '/musica',
+  '/musica/naipe_cordas',
+  '/musica/diagnostico',
+  '/musica/ferramentas',
+  '/guia-de-cordas',
   '/catalogo',
   '/comparar',
   '/clinica',
@@ -50,9 +55,6 @@ export function getTutorialRoute(pathname: string): TutorialRoute | null {
   if (!area) return null;
 
   if (area === 'income') {
-    if (normalizedPathname.startsWith('/programas/')) {
-      return { key: `income:${normalizedPathname}`, area };
-    }
     return { key: `income:${normalizedPathname}`, area };
   }
 

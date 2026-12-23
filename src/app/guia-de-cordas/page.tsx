@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { SoundChartStudio } from '@/components/music/sound-chart-studio';
 import { getAllStringsCatalog } from '@/lib/seo/string-catalog-all';
 import { absoluteSiteUrl } from '@/lib/site';
@@ -7,11 +7,31 @@ import { absoluteSiteUrl } from '@/lib/site';
 export const revalidate = 86400;
 
 export const metadata: Metadata = {
-  title: 'Guia e Mapas de Timbre de Cordas',
+  title: 'Guia e Mapas de Timbre de Cordas e Equipamentos',
   description:
-    'Explore mapas interativos 2D de cordas (violino, viola, violoncelo, contrabaixo e violino elétrico), breus, cavaletes e equipamentos com comparação lado a lado e links para lojas.',
+    'Explore mapas interativos 2D de cordas, breus, cavaletes, espaleiras, queixeiras, arcos, estojos, tipos de violino e equipamentos de contrabaixo com avaliações e links para lojas.',
   alternates: { canonical: absoluteSiteUrl('/guia-de-cordas') },
 };
+
+function SoundChartLoadingFallback() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Carregando mapas interativos de timbre"
+      className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 md:p-6"
+    >
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: 9 }).map((_, idx) => (
+          <div
+            key={idx}
+            className="h-9 w-28 animate-pulse rounded-xl border border-border bg-background/80"
+          />
+        ))}
+      </div>
+      <div className="h-[420px] w-full animate-pulse rounded-xl border border-border bg-background/70" />
+    </div>
+  );
+}
 
 export default async function GuiaDeCordasPage() {
   const allStrings = await getAllStringsCatalog().catch(() => []);
@@ -26,6 +46,7 @@ export default async function GuiaDeCordasPage() {
     soundColor: row.soundColor,
     projection: row.projection,
     qualityLevel: row.qualityLevel,
+    communityScore: row.communityScore,
     responseSpeed: row.responseSpeed,
     durability: row.durability,
     climateSensitivity: row.climateSensitivity,
@@ -47,15 +68,18 @@ export default async function GuiaDeCordasPage() {
           O Guia Definitivo e Mapas de Timbre
         </h1>
         <p className="text-sm md:text-base opacity-80 leading-relaxed">
-          Compare cordas, breus, cavaletes e equipamentos em mapas acústicos interativos, filtre por
-          orçamento em reais, núcleo e clima brasileiro e encontre ofertas em 4 lojas.
+          Compare cordas, breus, cavaletes, espaleiras, queixeiras, arcos, estojos, tipos de
+          violino e equipamentos de contrabaixo em mapas acústicos visuais com filtros sob demanda,
+          favoritos sincronizados e avaliações pessoais.
         </p>
       </header>
 
-      <SoundChartStudio violinStrings={violinStrings} />
+      <Suspense fallback={<SoundChartLoadingFallback />}>
+        <SoundChartStudio violinStrings={violinStrings} />
+      </Suspense>
 
       <div className="mx-auto w-full max-w-4xl flex flex-col gap-8 pt-2">
-        {/* 1. Vocabulário do Timbre */}
+        {/* 1. Vocabulario do Timbre */}
         <section className="p-6 md:p-10 bg-surface border border-border rounded-xl hover:border-neon/60 transition-colors">
           <h2 className="font-playfair text-2xl font-bold text-neon border-b border-border pb-3 mb-5">
             1. O Vocabulário do Timbre
@@ -110,7 +134,7 @@ export default async function GuiaDeCordasPage() {
           </ul>
         </section>
 
-        {/* 2. Ciência das Tensões */}
+        {/* 2. Ciencia das Tensoes */}
         <section className="p-6 md:p-10 bg-surface border border-border rounded-xl hover:border-neon/60 transition-colors">
           <h2 className="font-playfair text-2xl font-bold text-neon border-b border-border pb-3 mb-5">
             2. A Ciência das Tensões{' '}
@@ -221,7 +245,7 @@ export default async function GuiaDeCordasPage() {
           </ul>
         </section>
 
-        {/* 4. Bolinha ou Laço? */}
+        {/* 4. Bolinha ou Laco? */}
         <section className="p-6 md:p-10 bg-surface border border-border rounded-xl hover:border-neon/60 transition-colors">
           <h2 className="font-playfair text-2xl font-bold text-neon border-b border-border pb-3 mb-5">
             4. Bolinha ou Laço?{' '}

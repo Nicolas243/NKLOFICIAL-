@@ -10,7 +10,7 @@ const PortalHomeParallax = dynamic(
   { ssr: false },
 );
 
-const PARALLAX_SPEEDS = [-0.08, -0.18, -0.28] as const;
+const MUSIC_PARALLAX_SPEEDS = [-0.08, -0.18, -0.26] as const;
 
 export function ParallaxBackground() {
   const pathname = usePathname();
@@ -45,7 +45,7 @@ export function ParallaxBackground() {
   }, [surface]);
 
   useEffect(() => {
-    if (surface === 'home') return;
+    if (surface !== 'music') return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame: number | undefined;
 
@@ -53,11 +53,10 @@ export function ParallaxBackground() {
       frame = undefined;
       const scrollY = window.scrollY;
       layers.current.forEach((layer, index) => {
-        if (layer) {
-          layer.style.transform = reducedMotion
-            ? 'translate3d(0, 0, 0)'
-            : `translate3d(0, ${scrollY * PARALLAX_SPEEDS[index]}px, 0)`;
-        }
+        if (!layer) return;
+        const speed = MUSIC_PARALLAX_SPEEDS[index] ?? 0;
+        const offsetY = reducedMotion ? 0 : Math.round(scrollY * speed * 100) / 100;
+        layer.style.backgroundPositionY = `${offsetY}px`;
       });
     };
 
@@ -90,24 +89,21 @@ export function ParallaxBackground() {
     );
   }
 
+  // Tres camadas infinitas em SVG data-URI (pentagramas, notas/claves e particulas acusticas)
+  // estilizadas em globals.css com suporte a tema claro e escuro, movidas via backgroundPositionY.
   return (
     <div className="music-parallax-field fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
       <div
         ref={(layer) => {
           layers.current[0] = layer;
         }}
-        className="music-parallax-layer music-parallax-notes"
-      >
-        <span className="music-parallax-note music-parallax-note-a">♪</span>
-        <span className="music-parallax-note music-parallax-note-b">♫</span>
-        <span className="music-parallax-note music-parallax-note-c">♩</span>
-        <span className="music-parallax-note music-parallax-note-d">♬</span>
-      </div>
+        className="music-parallax-layer music-parallax-staves"
+      />
       <div
         ref={(layer) => {
           layers.current[1] = layer;
         }}
-        className="music-parallax-layer music-parallax-staves"
+        className="music-parallax-layer music-parallax-notes"
       />
       <div
         ref={(layer) => {
@@ -115,7 +111,6 @@ export function ParallaxBackground() {
         }}
         className="music-parallax-layer music-parallax-particles"
       />
-      <div className="fixed inset-0 bg-background/70" />
       <div className="site-texture site-texture-music fixed inset-0" />
     </div>
   );

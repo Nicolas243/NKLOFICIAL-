@@ -56,15 +56,33 @@ function cleanUrl(value: string | undefined): string | null {
   return trimmed;
 }
 
+const NON_STRING_CATEGORY_GUARD_RE =
+  /\b(breu|rosin|cavalete|bridge|espaleira|shoulder\s*rest|queixeira|chinrest|arco|bow|estojo|case|bag|capa|captador|pickup|espigao|endpin|suporte|stand|pedestal|quiver|surdina|mute)\b/i;
+
+const NON_VIOLIN_STRING_GUARD_RE =
+  /\b(viola|cello|violoncelo|contrabaixo|double\s*bass|bass|eletrico|electric)\b/i;
+
 export function buildMusicFourStoreLinks(input: {
   name: string;
   searchTerm: string;
   slug: string;
+  category?: string;
+  allowPdfStringMap?: boolean;
   existingLinks?: Partial<Record<StoreKey, string>> | null;
 }): MusicStoreLink[] {
   const existing = input.existingLinks ?? null;
-  const pdfLinks = findPdfAffiliateLinks(input.name);
   const safeSearch = input.searchTerm.trim() || input.name.trim();
+  const categoryAllowed =
+    input.allowPdfStringMap !== undefined
+      ? input.allowPdfStringMap
+      : !input.category || input.category === 'cordas';
+  const searchLooksLikeViolinString =
+    categoryAllowed &&
+    !NON_STRING_CATEGORY_GUARD_RE.test(safeSearch) &&
+    !NON_STRING_CATEGORY_GUARD_RE.test(input.name) &&
+    !NON_VIOLIN_STRING_GUARD_RE.test(safeSearch) &&
+    !NON_VIOLIN_STRING_GUARD_RE.test(input.name);
+  const pdfLinks = searchLooksLikeViolinString ? findPdfAffiliateLinks(input.name) : null;
   const encodedSearch = encodeURIComponent(safeSearch);
   const mlSlug = slugifyForMercadoLivre(safeSearch) || slugifyForMercadoLivre(input.slug);
   const customId = encodeURIComponent((input.slug || safeSearch).slice(0, 40));

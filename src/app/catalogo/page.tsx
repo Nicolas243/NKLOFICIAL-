@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CatalogClient } from './catalog-client';
 import { AdBanner } from '@/components/ads/ad-banner';
+import { SortableSpecsTable } from '@/components/music/sortable-specs-table';
 import { BlufSummary } from '@/components/seo/bluf-summary';
 import { JsonLd } from '@/components/seo/json-ld';
 import {
@@ -30,18 +31,6 @@ function getLatestUpdatedIso(items: StringCatalogEntry[]): string {
     }
   }
   return latest;
-}
-
-function formatStringPrice(item: Pick<StringCatalogEntry, 'realPrice' | 'priceMin' | 'priceMax'>): string {
-  if (item.realPrice) return `R$ ${item.realPrice}`;
-  const min = item.priceMin ? Number(item.priceMin) : null;
-  const max = item.priceMax ? Number(item.priceMax) : null;
-  if (min !== null && max !== null && Number.isFinite(min) && Number.isFinite(max)) {
-    return `R$ ${((min + max) / 2).toFixed(2)}`;
-  }
-  if (min !== null && Number.isFinite(min)) return `R$ ${min.toFixed(2)}`;
-  if (max !== null && Number.isFinite(max)) return `R$ ${max.toFixed(2)}`;
-  return 'Consulte ofertas';
 }
 
 const CORE_MATERIAL_CLIMATE_ROWS = [
@@ -73,14 +62,6 @@ export default async function CatalogoPage() {
   const latestUpdatedIso = getLatestUpdatedIso(allStrings);
   const catalogUrl = absoluteSiteUrl('/catalogo');
   const totalMaterials = new Set(allStrings.map((item) => item.coreMaterial).filter(Boolean)).size;
-
-  const topCuratedStrings = [...allStrings]
-    .sort((a, b) => {
-      const scoreDiff = Number(b.communityScore ?? 0) - Number(a.communityScore ?? 0);
-      if (scoreDiff !== 0) return scoreDiff;
-      return a.name.localeCompare(b.name, 'pt-BR');
-    })
-    .slice(0, 24);
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-7xl px-4 pt-8 pb-16">
@@ -203,42 +184,9 @@ export default async function CatalogoPage() {
               Especificações das cordas em destaque no catálogo
             </h2>
             <p className="mt-2 text-sm opacity-75">
-              Índice técnico direto para consulta de núcleo, nível, cor do som, projeção, durabilidade, preço e nota.
+              Clique nos cabeçalhos para ordenar por corda, núcleo, nível, cor do som, projeção, durabilidade, preço real ou nota.
             </p>
-            <div className="mt-4 overflow-x-auto rounded-2xl border border-border bg-background">
-              <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-                <thead className="border-b border-border bg-surface text-xs uppercase tracking-wider opacity-80">
-                  <tr>
-                    <th scope="col" className="px-4 py-3 font-bold">Corda</th>
-                    <th scope="col" className="px-4 py-3 font-bold">Núcleo</th>
-                    <th scope="col" className="px-4 py-3 font-bold">Nível</th>
-                    <th scope="col" className="px-4 py-3 font-bold">Cor do Som</th>
-                    <th scope="col" className="px-4 py-3 font-bold">Projeção</th>
-                    <th scope="col" className="px-4 py-3 font-bold">Durabilidade</th>
-                    <th scope="col" className="px-4 py-3 font-bold">Preço real</th>
-                    <th scope="col" className="px-4 py-3 font-bold">Nota</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/70">
-                  {topCuratedStrings.map((item) => (
-                    <tr key={item.id} className="hover:bg-surface/60">
-                      <td className="px-4 py-3 font-bold">
-                        <Link href={`/catalogo/${item.id}`} className="text-neon hover:underline">
-                          {item.name}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3">{item.coreMaterial}</td>
-                      <td className="px-4 py-3">{item.qualityLevel}</td>
-                      <td className="px-4 py-3">{item.soundColor}</td>
-                      <td className="px-4 py-3">{item.projection}</td>
-                      <td className="px-4 py-3">{item.durability ?? '—'}</td>
-                      <td className="px-4 py-3">{formatStringPrice(item)}</td>
-                      <td className="px-4 py-3 font-bold">{item.communityScore ?? '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <SortableSpecsTable items={allStrings} initialVisibleCount={12} stepCount={24} />
           </section>
         </div>
       </details>

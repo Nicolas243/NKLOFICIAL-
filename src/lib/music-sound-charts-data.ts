@@ -4,7 +4,28 @@ import {
   type StoreKey,
 } from './music-affiliate-links';
 
-export type MusicEquipmentTab = 'cordas' | 'breus' | 'cavaletes' | 'equipamentos';
+export type MusicEquipmentTab =
+  | 'cordas'
+  | 'breus'
+  | 'cavaletes'
+  | 'espaleiras'
+  | 'queixeiras'
+  | 'arcos'
+  | 'estojos'
+  | 'tipos-violino'
+  | 'contrabaixo-equipamentos';
+
+export type VisualShapeKind =
+  | 'pack'
+  | 'rosin'
+  | 'bridge'
+  | 'shoulder-rest'
+  | 'chinrest'
+  | 'bow'
+  | 'case'
+  | 'violin'
+  | 'bass-gear';
+
 export type StringInstrumentTab =
   | 'violino'
   | 'viola'
@@ -31,6 +52,14 @@ export type SoundChartItem = {
   climateStability: 'Alta' | 'Média' | 'Sensível';
   summary: string;
   stores: MusicStoreLink[];
+  catalogId?: string;
+  qualityGrade?: string;
+  communityScore?: number;
+  soundColorLabel?: string;
+  imageUrl?: string;
+  visualShape?: VisualShapeKind;
+  accentColor?: string;
+  shortCode?: string;
 };
 
 type RawChartItemSeed = Omit<SoundChartItem, 'stores'> & {
@@ -209,15 +238,351 @@ function buildViolinSummary(input: {
   return `Corda nível ${input.level.toLowerCase()} de núcleo ${input.core.toLowerCase()}, com timbre ${timbre}, som ${foco} e projeção ${input.projection.toLowerCase()}.`;
 }
 
+function normalizeForMatch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['"`]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+function hasWholePhrase(haystack: string, needle: string): boolean {
+  return ` ${haystack} `.includes(` ${needle} `);
+}
+
+const VIOLIN_PACK_IMAGE_RULES: ReadonlyArray<{
+  phrases: readonly string[];
+  exclude?: readonly string[];
+  slug: string;
+}> = [
+  { phrases: ['evah pirazzi gold'], slug: 'pirastro-evah-pirazzi-gold' },
+  { phrases: ['evah pirazzi'], exclude: ['gold', 'slap'], slug: 'pirastro-evah-pirazzi' },
+  { phrases: ['passione solo'], slug: 'pirastro-passione-solo' },
+  { phrases: ['passione'], exclude: ['viola', 'cello', 'solo'], slug: 'pirastro-passione' },
+  { phrases: ['perpetual edition'], slug: 'pirastro-perpetual-edition' },
+  { phrases: ['perpetual cadenza'], slug: 'pirastro-perpetual-cadenza' },
+  { phrases: ['flexocor permanent'], slug: 'pirastro-flexocor-permanent' },
+  { phrases: ['wondertone solo'], slug: 'pirastro-wondertone-solo' },
+  { phrases: ['obligato'], slug: 'pirastro-obligato' },
+  { phrases: ['eudoxa'], slug: 'pirastro-eudoxa' },
+  { phrases: ['oliv'], exclude: ['gold'], slug: 'pirastro-oliv' },
+  { phrases: ['chorda'], slug: 'pirastro-chorda' },
+  { phrases: ['tonica'], slug: 'pirastro-tonica' },
+  { phrases: ['pirastro violino'], slug: 'pirastro-violino' },
+  { phrases: ['chromcor'], slug: 'pirastro-chromcor' },
+  { phrases: ['aricore'], slug: 'pirastro-aricore' },
+  { phrases: ['synoxa'], slug: 'pirastro-synoxa' },
+  { phrases: ['piranito'], slug: 'pirastro-piranito' },
+  { phrases: ['pirastro gold'], exclude: ['evah', 'goldflex'], slug: 'pirastro-gold' },
+  { phrases: ['vision titanium solo'], slug: 'thomastik-vision-titanium-solo' },
+  { phrases: ['vision titanium orchestra'], slug: 'thomastik-vision-titanium-orchestra' },
+  { phrases: ['vision solo'], exclude: ['titanium'], slug: 'thomastik-vision-solo' },
+  { phrases: ['vision'], exclude: ['titanium', 'solo'], slug: 'thomastik-vision' },
+  { phrases: ['dominant pro'], slug: 'thomastik-dominant-pro' },
+  { phrases: ['dominant'], exclude: ['pro'], slug: 'thomastik-dominant' },
+  { phrases: ['dynamo solo'], slug: 'thomastik-dynamo-solo' },
+  { phrases: ['dynamo'], exclude: ['solo'], slug: 'thomastik-dynamo' },
+  { phrases: ['rondo gold'], slug: 'thomastik-rondo-gold' },
+  { phrases: ['rondo'], exclude: ['gold'], slug: 'thomastik-rondo' },
+  { phrases: ['peter infeld'], slug: 'thomastik-peter-infeld' },
+  { phrases: ['infeld red'], slug: 'thomastik-infeld-red' },
+  { phrases: ['infeld blue'], slug: 'thomastik-infeld-blue' },
+  { phrases: ['spirocore'], slug: 'thomastik-spirocore' },
+  { phrases: ['superflexible'], slug: 'thomastik-superflexible' },
+  { phrases: ['alphayue'], slug: 'thomastik-alphayue' },
+  { phrases: ['thomastik spirit', 'spirit'], exclude: ['esprit'], slug: 'thomastik-spirit' },
+  { phrases: ['prazision'], slug: 'thomastik-prazision' },
+  { phrases: ['thomastik ti'], slug: 'thomastik-ti' },
+  { phrases: ['il cannone gold'], slug: 'larsen-il-cannone-gold' },
+  { phrases: ['il cannone silver'], slug: 'larsen-il-cannone-silver' },
+  { phrases: ['il cannone g soloist'], slug: 'larsen-il-cannone-g-soloist' },
+  { phrases: ['il cannone soloist'], exclude: ['g soloist'], slug: 'larsen-il-cannone-soloist' },
+  { phrases: ['il cannone warm', 'warm broad'], slug: 'larsen-il-cannone-warm-broad' },
+  { phrases: ['il cannone direct', 'direct focused'], slug: 'larsen-il-cannone-direct-focused' },
+  { phrases: ['larsen virtuoso', 'virtuoso'], slug: 'larsen-virtuoso' },
+  { phrases: ['larsen aurora', 'aurora'], slug: 'larsen-aurora' },
+  { phrases: ['larsen tzigane', 'tzigane'], slug: 'larsen-tzigane' },
+  { phrases: ['larsen original'], slug: 'larsen-original' },
+  { phrases: ['kaplan vivo'], slug: 'daddario-kaplan-vivo' },
+  { phrases: ['kaplan amo'], slug: 'daddario-kaplan-amo' },
+  { phrases: ['helicore'], slug: 'daddario-helicore' },
+  { phrases: ['prelude'], slug: 'daddario-prelude' },
+  { phrases: ['pro arte'], slug: 'daddario-pro-arte' },
+  { phrases: ['zyex'], slug: 'daddario-zyex' },
+  { phrases: ['jargar young talent', 'young talent'], slug: 'jargar-young-talent' },
+  { phrases: ['jargar superior'], slug: 'jargar-superior' },
+  { phrases: ['jargar evoke', 'evoke'], slug: 'jargar-evoke' },
+  { phrases: ['jargar classic'], slug: 'jargar-classic' },
+  { phrases: ['the beast', 'warchal beast'], slug: 'warchal-the-beast' },
+  { phrases: ['warchal amber', 'amber'], slug: 'warchal-amber' },
+  { phrases: ['warchal karneol', 'karneol'], slug: 'warchal-karneol' },
+  { phrases: ['warchal timbre', 'timbre'], slug: 'warchal-timbre' },
+  { phrases: ['warchal brilliant', 'brilliant'], slug: 'warchal-brilliant' },
+  { phrases: ['warchal ametyst', 'ametyst'], slug: 'warchal-ametyst' },
+  { phrases: ['warchal esprit', 'esprit'], slug: 'warchal-esprit' },
+  { phrases: ['corelli crystal'], slug: 'corelli-crystal' },
+  { phrases: ['fiddlerman'], slug: 'fiddlerman' },
+];
+
+export function resolveStringPackImageUrl(
+  name: string,
+  instrument: StringInstrumentTab | 'todos',
+): string | undefined {
+  const normalized = normalizeForMatch(name);
+  if (!normalized) return undefined;
+
+  if (instrument === 'viola') {
+    if (hasWholePhrase(normalized, 'passione') && hasWholePhrase(normalized, 'viola')) {
+      return '/images/music-chart/pirastro-passione-viola.webp';
+    }
+    return undefined;
+  }
+
+  if (instrument !== 'violino') {
+    return undefined;
+  }
+
+  for (const rule of VIOLIN_PACK_IMAGE_RULES) {
+    const matched = rule.phrases.some((phrase) => hasWholePhrase(normalized, phrase));
+    if (!matched) continue;
+    const excluded = rule.exclude?.some((phrase) => hasWholePhrase(normalized, phrase)) ?? false;
+    if (excluded) continue;
+    return `/images/music-chart/${rule.slug}.webp`;
+  }
+
+  return undefined;
+}
+
+const TAB_TO_VISUAL_SHAPE: Record<MusicEquipmentTab, VisualShapeKind> = {
+  cordas: 'pack',
+  breus: 'rosin',
+  cavaletes: 'bridge',
+  espaleiras: 'shoulder-rest',
+  queixeiras: 'chinrest',
+  arcos: 'bow',
+  estojos: 'case',
+  'tipos-violino': 'violin',
+  'contrabaixo-equipamentos': 'bass-gear',
+};
+
+function resolveAccentColor(item: Pick<SoundChartItem, 'name' | 'brand' | 'tab'>): string {
+  const n = normalizeForMatch(`${item.brand} ${item.name}`);
+  if (n.includes('evah pirazzi gold')) return '#b45309';
+  if (n.includes('evah pirazzi')) return '#15803d';
+  if (n.includes('obligato')) return '#dc2626';
+  if (n.includes('eudoxa') || n.includes('chorda') || n.includes('goldflex') || n.includes('liebenzeller')) return '#a16207';
+  if (n.includes('passione')) return n.includes('viola') ? '#9333ea' : '#b45309';
+  if (n.includes('perpetual')) return '#475569';
+  if (n.includes('chromcor') || n.includes('synoxa')) return '#0f766e';
+  if (n.includes('aricore') || n.includes('violino') || n.includes('bernardel')) return '#1d4ed8';
+  if (n.includes('dominant pro')) return '#1e293b';
+  if (n.includes('dominant') || n.includes('infeld red') || n.includes('spirocore')) return '#b91c1c';
+  if (n.includes('peter infeld') || n.includes('infeld blue')) return '#2563eb';
+  if (n.includes('dynamo')) return '#047857';
+  if (n.includes('vision') || n.includes('alphayue')) return '#d97706';
+  if (n.includes('rondo')) return '#334155';
+  if (n.includes('virtuoso') || n.includes('il cannone soloist')) return '#be123c';
+  if (n.includes('il cannone gold')) return '#b45309';
+  if (n.includes('larsen')) return '#1d4ed8';
+  if (n.includes('helicore')) return '#0284c7';
+  if (n.includes('kaplan')) return '#1e293b';
+  if (n.includes('zyex') || n.includes('prelude') || n.includes('pro arte')) return '#be123c';
+  if (n.includes('jargar')) return n.includes('young talent') ? '#06b6d4' : '#0369a1';
+  if (n.includes('warchal')) return '#b45309';
+  if (n.includes('pirastro')) return '#15803d';
+  if (n.includes('thomastik')) return '#dc2626';
+  if (n.includes('daddario')) return '#0284c7';
+  if (n.includes('kolstein') || n.includes('pops')) return '#c2410c';
+  if (n.includes('carlsson')) return '#0f766e';
+  if (n.includes('nyman')) return '#1e3a8a';
+  if (n.includes('melos')) return '#9a3412';
+  if (n.includes('hill') || n.includes('mauro calixto')) return '#15803d';
+  if (n.includes('despiau') || n.includes('aubert') || n.includes('teller') || n.includes('milo stamm') || n.includes('bausch')) return '#92400e';
+  if (n.includes('kun')) return '#1e3a8a';
+  if (n.includes('bonmusica')) return '#334155';
+  if (n.includes('wolf')) return '#b91c1c';
+  if (n.includes('mach one') || n.includes('viva la musica')) return '#78350f';
+  if (n.includes('everest')) return '#0284c7';
+  if (n.includes('codabow')) return '#0f766e';
+  if (n.includes('musafia')) return '#7f1d1d';
+  if (n.includes('bam')) return '#1e293b';
+  if (n.includes('gewa')) return '#0369a1';
+  if (n.includes('bobelock')) return '#166534';
+  if (n.includes('protec')) return '#1d4ed8';
+  if (n.includes('pedi')) return '#9a3412';
+  if (n.includes('superlight')) return '#0e7490';
+  if (n.includes('wittner')) return '#0f172a';
+  if (n.includes('fishman') || n.includes('lr baggs') || n.includes('realist')) return '#b45309';
+
+  switch (item.tab) {
+    case 'cordas':
+      return '#2563eb';
+    case 'breus':
+      return '#b45309';
+    case 'cavaletes':
+      return '#92400e';
+    case 'espaleiras':
+      return '#1e3a8a';
+    case 'queixeiras':
+      return '#44403c';
+    case 'arcos':
+      return '#7c2d12';
+    case 'estojos':
+      return '#334155';
+    case 'tipos-violino':
+      return '#9a3412';
+    case 'contrabaixo-equipamentos':
+      return '#0f766e';
+  }
+}
+
+function resolveShortCode(name: string, brand: string): string {
+  const n = normalizeForMatch(name);
+  if (n.includes('evah pirazzi gold')) return 'EVG';
+  if (n.includes('evah pirazzi')) return 'EVA';
+  if (n.includes('dominant pro')) return 'DMP';
+  if (n.includes('dominant')) return 'DOM';
+  if (n.includes('peter infeld')) return 'PI';
+  if (n.includes('infeld red')) return 'IR';
+  if (n.includes('infeld blue')) return 'IB';
+  if (n.includes('dynamo')) return 'DYN';
+  if (n.includes('spirocore')) return 'SPR';
+  if (n.includes('superflexible')) return 'SPF';
+  if (n.includes('obligato')) return 'OBL';
+  if (n.includes('perpetual')) return 'PRP';
+  if (n.includes('passione')) return 'PAS';
+  if (n.includes('eudoxa')) return 'EUD';
+  if (n.includes('tonica')) return 'TON';
+  if (n.includes('magnacore')) return 'MGC';
+  if (n.includes('il cannone')) return 'ILC';
+  if (n.includes('virtuoso')) return 'VRT';
+  if (n.includes('larsen')) return 'LAR';
+  if (n.includes('helicore')) return 'HEL';
+  if (n.includes('kaplan')) return 'KAP';
+  if (n.includes('prelude')) return 'PRL';
+  if (n.includes('zyex')) return 'ZYX';
+  if (n.includes('belcanto')) return 'BLC';
+  if (n.includes('versum')) return 'VRS';
+  if (n.includes('rondo')) return 'RND';
+  if (n.includes('vision')) return 'VIS';
+  if (n.includes('jargar')) return 'JAR';
+  if (n.includes('korfker')) return 'KFK';
+  if (n.includes('bonmusica')) return 'BON';
+  if (n.includes('kun')) return 'KUN';
+  if (n.includes('wolf')) return 'WLF';
+  if (n.includes('everest')) return 'EVR';
+  if (n.includes('despiau')) return 'DSP';
+  if (n.includes('aubert')) return 'AUB';
+  if (n.includes('teller')) return 'TLR';
+  if (n.includes('milo stamm')) return 'MST';
+  if (n.includes('kolstein')) return 'KOL';
+  if (n.includes('bernardel')) return 'BRN';
+  if (n.includes('codabow')) return 'CDB';
+  if (n.includes('musafia')) return 'MSF';
+  if (n.includes('bobelock')) return 'BBL';
+  if (n.includes('bam')) return 'BAM';
+  if (n.includes('gewa')) return 'GEW';
+  if (n.includes('wittner')) return 'WTT';
+
+  const source = brand && brand !== 'Outras' ? brand : name;
+  const cleaned = source.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  return cleaned.slice(0, 3) || 'NKL';
+}
+
+function resolveSoundColorLabel(tab: MusicEquipmentTab, x: number, y: number): string {
+  if (tab === 'breus') {
+    if (x >= 70 && y >= 65) return 'Alta Aderência e Corpo';
+    if (x <= 42 && y <= 45) return 'Suave e Limpo';
+    if (y >= 65) return 'Quente e Encorpado';
+    if (x >= 65) return 'Forte e Mordente';
+    return 'Aderência Equilibrada';
+  }
+  if (tab === 'estojos') {
+    if (x >= 70 && y >= 70) return 'Ultraleve e Térmico';
+    if (x <= 35 && y >= 70) return 'Clássico e Blindado';
+    if (y >= 70) return 'Proteção Profissional';
+    return 'Transporte Equilibrado';
+  }
+  if (tab === 'espaleiras' || tab === 'queixeiras') {
+    if (x >= 65 && y >= 65) return 'Livre e Ultraleve';
+    if (x <= 35 && y >= 65) return 'Firme e Anatômico';
+    if (y >= 65) return 'Ergonomia de Concerto';
+    return 'Conforto Equilibrado';
+  }
+  if (tab === 'tipos-violino') {
+    if (x >= 72) return 'Brilhante e Amplificado';
+    if (x <= 32) return 'Quente e Complexo';
+    if (y >= 75) return 'Solista de Alta Projeção';
+    return 'Equilibrado e Versátil';
+  }
+  if (x <= 35 && y <= 42) return 'Quente e Complexo';
+  if (x <= 38) return 'Quente e Encorpado';
+  if (x >= 68 && y >= 65) return 'Brilhante e Focado';
+  if (x >= 68) return 'Brilhante e Aberto';
+  if (y >= 72) return 'Focado e Direto';
+  if (y <= 36) return 'Rico em Harmônicos';
+  return 'Equilibrado';
+}
+
+function resolveQualityGrade(level: SoundChartItem['level'], name: string): string {
+  const n = normalizeForMatch(name);
+  if (n.includes('master') || n.includes('superieur') || n.includes('de luxe') || n.includes('musafia') || n.includes('korfker')) {
+    return 'Elite';
+  }
+  if (n.includes('luthier') || n.includes('artesanal')) {
+    return 'Luthier';
+  }
+  if (level === 'Solista') return 'Elite';
+  if (level === 'Profissional') return 'Profissional';
+  if (level === 'Intermediário') return 'Intermediário';
+  return 'Estudante';
+}
+
+function resolveCommunityScore(item: Pick<SoundChartItem, 'id' | 'level' | 'priceMax'>): number {
+  let hash = 0;
+  for (let i = 0; i < item.id.length; i++) {
+    hash = (hash * 31 + item.id.charCodeAt(i)) % 97;
+  }
+  const offset = (hash % 11) / 10; // 0.0 .. 1.0
+  const base =
+    item.level === 'Solista'
+      ? 8.7
+      : item.level === 'Profissional'
+        ? 8.2
+        : item.level === 'Intermediário'
+          ? 7.6
+          : 7.0;
+  const priceBoost = item.priceMax >= 2000 ? 0.2 : item.priceMax >= 600 ? 0.1 : 0;
+  return Math.min(9.8, Number((base + offset * 0.8 + priceBoost).toFixed(1)));
+}
+
 function hydrateItems(seeds: readonly RawChartItemSeed[]): SoundChartItem[] {
-  return seeds.map(({ searchTerm, ...item }) => ({
-    ...item,
-    stores: buildMusicFourStoreLinks({
-      name: item.name,
-      searchTerm,
-      slug: item.id,
-    }),
-  }));
+  return seeds.map(({ searchTerm, ...item }) => {
+    const visualShape = item.visualShape ?? TAB_TO_VISUAL_SHAPE[item.tab];
+    const imageUrl =
+      item.imageUrl ??
+      (item.tab === 'cordas' ? resolveStringPackImageUrl(item.name, item.instrument) : undefined);
+
+    return {
+      ...item,
+      qualityGrade: item.qualityGrade ?? resolveQualityGrade(item.level, item.name),
+      communityScore: item.communityScore ?? resolveCommunityScore(item),
+      soundColorLabel: item.soundColorLabel ?? resolveSoundColorLabel(item.tab, item.x, item.y),
+      imageUrl,
+      visualShape,
+      accentColor: item.accentColor ?? resolveAccentColor(item),
+      shortCode: item.shortCode ?? resolveShortCode(item.name, item.brand),
+      stores: buildMusicFourStoreLinks({
+        name: item.name,
+        searchTerm,
+        slug: item.id,
+        category: item.tab,
+      }),
+    };
+  });
 }
 
 export function parseViolinCatalogToChartItems(
@@ -245,21 +610,25 @@ export function parseViolinCatalogToChartItems(
     const priceMin = minParsed ?? realParsed ?? 0;
     const priceMax = maxParsed ?? (realParsed != null ? Math.round(realParsed * 1.15) : priceMin);
     const level = mapQualityLevel(row.qualityLevel);
+    const brand = inferBrand(row.name);
     const coreOrMaterial = row.coreMaterial?.trim() || 'Sintético';
     const projection = row.projection?.trim() || 'Média';
     const slug = toSlug(row.name) || row.id;
+    const roundedMin = Math.round(priceMin);
+    const roundedMax = Math.round(Math.max(priceMin, priceMax));
 
     return {
       id: row.id,
+      catalogId: row.id,
       name: row.name,
-      brand: inferBrand(row.name),
+      brand,
       tab: 'cordas',
       instrument: 'violino',
       instruments: ['violino'] as const,
       x,
       y,
-      priceMin: Math.round(priceMin),
-      priceMax: Math.round(Math.max(priceMin, priceMax)),
+      priceMin: roundedMin,
+      priceMax: roundedMax,
       coreOrMaterial,
       level,
       projection,
@@ -273,10 +642,18 @@ export function parseViolinCatalogToChartItems(
         core: coreOrMaterial,
         projection,
       }),
+      qualityGrade: row.qualityLevel?.trim() || resolveQualityGrade(level, row.name),
+      communityScore: resolveCommunityScore({ id: row.id, level, priceMax: roundedMax }),
+      soundColorLabel: resolveSoundColorLabel('cordas', x, y),
+      imageUrl: resolveStringPackImageUrl(row.name, 'violino'),
+      visualShape: 'pack',
+      accentColor: resolveAccentColor({ name: row.name, brand, tab: 'cordas' }),
+      shortCode: resolveShortCode(row.name, brand),
       stores: buildMusicFourStoreLinks({
         name: row.name,
         searchTerm: `corda violino ${row.name}`,
         slug,
+        category: 'cordas',
         existingLinks: normalizeExistingLinks(row.affiliateLinks),
       }),
     };
@@ -1935,6 +2312,98 @@ const ROSIN_CHART_SEEDS: readonly RawChartItemSeed[] = [
     summary: 'Tradicional breu brasileiro calibrado para nosso clima, com excelente relação custo-benefício.',
     searchTerm: 'breu mauro calixto',
   },
+  {
+    id: 'breu-pops-bass',
+    name: "Pop's Bass Rosin",
+    brand: 'Pops',
+    tab: 'breus',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 92,
+    y: 88,
+    priceMin: 165,
+    priceMax: 245,
+    coreOrMaterial: 'Resina extra macia para contrabaixo',
+    level: 'Profissional',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Média',
+    climateStability: 'Sensível',
+    summary: 'Referência americana de pegada imediata e alta aderência para arco orquestral e solista no contrabaixo.',
+    searchTerm: 'breu pops contrabaixo',
+    visualShape: 'rosin',
+    accentColor: '#c2410c',
+    shortCode: 'POP',
+  },
+  {
+    id: 'breu-kolstein-all-weather',
+    name: 'Kolstein All-Weather Bass Rosin',
+    brand: 'Kolstein',
+    tab: 'breus',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 84,
+    y: 78,
+    priceMin: 220,
+    priceMax: 315,
+    coreOrMaterial: 'Resina híbrida resistente ao calor',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Mantém aderência firme mesmo em dias quentes e úmidos sem derreter no estojo, favorita no Brasil.',
+    searchTerm: 'breu kolstein all weather contrabaixo',
+    visualShape: 'rosin',
+    accentColor: '#991b1b',
+    shortCode: 'KAW',
+  },
+  {
+    id: 'breu-carlsson-bass',
+    name: 'Carlsson Swedish Bass Rosin',
+    brand: 'Carlsson',
+    tab: 'breus',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 78,
+    y: 70,
+    priceMin: 190,
+    priceMax: 280,
+    coreOrMaterial: 'Resina sueca de pinho equilibrada',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Textura menos grudenta que Pop\'s, gera som limpo e articulado com excelente durabilidade em climas variados.',
+    searchTerm: 'breu carlsson contrabaixo',
+    visualShape: 'rosin',
+    accentColor: '#0f766e',
+    shortCode: 'CRL',
+  },
+  {
+    id: 'breu-nyman-harto-bass',
+    name: 'Nyman Harto Bass Rosin',
+    brand: 'Nyman',
+    tab: 'breus',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 80,
+    y: 74,
+    priceMin: 195,
+    priceMax: 285,
+    coreOrMaterial: 'Resina escandinava tradicional',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Clássico europeu de mordida consistente e baixo acúmulo nas cordas, excelente para naipes sinfônicos.',
+    searchTerm: 'breu nyman harto contrabaixo',
+    visualShape: 'rosin',
+    accentColor: '#1e3a8a',
+    shortCode: 'NYM',
+  },
 ];
 
 // Cavaletes: X = 0 (Macio/Quente) .. 100 (Denso/Brilhante); Y = 0 (Estudo) .. 100 (Solista/Alta Projecao)
@@ -2219,15 +2688,1465 @@ const BRIDGE_CHART_SEEDS: readonly RawChartItemSeed[] = [
     summary: 'Tradição alemã de timbre equilibrado e resposta previsível para manutenção e estudo avançado.',
     searchTerm: 'cavalete bausch violino',
   },
+  {
+    id: 'cavalete-despiau-bass',
+    name: 'Despiau Contrabaixo (3/4)',
+    brand: 'Despiau',
+    tab: 'cavaletes',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 74,
+    y: 88,
+    priceMin: 480,
+    priceMax: 890,
+    coreOrMaterial: 'Ácero bósnio selecionado para contrabaixo',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Alta rigidez estrutural e transmissão de graves profundos, padrão de luteria para contrabaixos profissionais.',
+    searchTerm: 'cavalete despiau contrabaixo',
+    visualShape: 'bridge',
+    accentColor: '#92400e',
+    shortCode: 'DPB',
+  },
+  {
+    id: 'cavalete-teller-bass',
+    name: 'Teller Contrabaixo (3/4)',
+    brand: 'Teller',
+    tab: 'cavaletes',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 54,
+    y: 66,
+    priceMin: 320,
+    priceMax: 590,
+    coreOrMaterial: 'Ácero alemão envelhecido',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Timbre quente e redondo que facilita projeção orquestral sem dureza nos harmônicos agudos.',
+    searchTerm: 'cavalete teller contrabaixo',
+    visualShape: 'bridge',
+    accentColor: '#78350f',
+    shortCode: 'TLB',
+  },
+  {
+    id: 'cavalete-aubert-mirecourt-bass',
+    name: 'Aubert Mirecourt Contrabaixo (3/4)',
+    brand: 'Aubert',
+    tab: 'cavaletes',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 42,
+    y: 48,
+    priceMin: 260,
+    priceMax: 490,
+    coreOrMaterial: 'Ácero francês tradicional',
+    level: 'Intermediário',
+    projection: 'Média-Forte',
+    responseSpeed: 'Equilibrada',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Cavalete clássico de ótimo custo-benefício para reposição e ajuste com reguladores de altura em contrabaixo.',
+    searchTerm: 'cavalete aubert mirecourt contrabaixo',
+    visualShape: 'bridge',
+    accentColor: '#b45309',
+    shortCode: 'AMB',
+  },
 ];
 
-// Equipamentos: X = 0 (Quente/Suave) .. 100 (Brilhante/Direto); Y = 0 (Estudo) .. 100 (Solista/Alta Projecao)
+// Espaleiras: X = 0 (Firme/Apoio Total) .. 100 (Livre/Ultraleve); Y = 0 (Estudo) .. 100 (Concerto/Ergonomia Premium)
+const SHOULDER_REST_CHART_SEEDS: readonly RawChartItemSeed[] = [
+  {
+    id: 'espaleira-kun-original',
+    name: 'Kun Original',
+    brand: 'Kun',
+    tab: 'espaleiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 54,
+    y: 64,
+    priceMin: 240,
+    priceMax: 370,
+    coreOrMaterial: 'Polímero anatômico e garras de borracha',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Clássico mundial pela leveza e ergonomia, permite ótima vibração livre do fundo do instrumento.',
+    searchTerm: 'espaleira kun original violino',
+    visualShape: 'shoulder-rest',
+    accentColor: '#1e3a8a',
+    shortCode: 'KUN',
+  },
+  {
+    id: 'espaleira-kun-bravo',
+    name: 'Kun Bravo',
+    brand: 'Kun',
+    tab: 'espaleiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 62,
+    y: 86,
+    priceMin: 590,
+    priceMax: 890,
+    coreOrMaterial: 'Madeira laminada europeia e latão',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Construção em ácer laminado e ferragens de latão que ampliam ressonância e sofisticação visual.',
+    searchTerm: 'espaleira kun bravo violino',
+    visualShape: 'shoulder-rest',
+    accentColor: '#92400e',
+    shortCode: 'KBR',
+  },
+  {
+    id: 'espaleira-kun-collapsible',
+    name: 'Kun Collapsible',
+    brand: 'Kun',
+    tab: 'espaleiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 58,
+    y: 68,
+    priceMin: 280,
+    priceMax: 420,
+    coreOrMaterial: 'Polímero com pés dobráveis',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Mesma ergonomia da Kun Original com pés retráteis para caber com folga em qualquer estojo compacto.',
+    searchTerm: 'espaleira kun collapsible violino',
+    visualShape: 'shoulder-rest',
+    accentColor: '#1d4ed8',
+    shortCode: 'KCL',
+  },
+  {
+    id: 'espaleira-wolf-forte-secondo',
+    name: 'Wolf Forte Secondo',
+    brand: 'Wolf',
+    tab: 'espaleiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 34,
+    y: 56,
+    priceMin: 220,
+    priceMax: 340,
+    coreOrMaterial: 'Haste metálica moldável com borracha',
+    level: 'Intermediário',
+    projection: 'Média-Forte',
+    responseSpeed: 'Equilibrada',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Permite ajuste amplo de altura e curvatura, adaptando-se bem a músicos com pescoço mais longo.',
+    searchTerm: 'espaleira wolf forte secondo violino',
+    visualShape: 'shoulder-rest',
+    accentColor: '#b91c1c',
+    shortCode: 'WLF',
+  },
+  {
+    id: 'espaleira-bonmusica',
+    name: 'Bonmusica',
+    brand: 'Bonmusica',
+    tab: 'espaleiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 20,
+    y: 82,
+    priceMin: 390,
+    priceMax: 590,
+    coreOrMaterial: 'Alumínio moldável com espuma densa',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Suporte firme com gancho traseiro moldável ao ombro, ideal para longas sessões de orquestra e alívio cervical.',
+    searchTerm: 'espaleira bonmusica violino',
+    visualShape: 'shoulder-rest',
+    accentColor: '#334155',
+    shortCode: 'BON',
+  },
+  {
+    id: 'espaleira-mach-one-maple',
+    name: 'Mach One Maple',
+    brand: 'Mach One',
+    tab: 'espaleiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 74,
+    y: 84,
+    priceMin: 560,
+    priceMax: 840,
+    coreOrMaterial: 'Ácer maciço esculpido',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Média',
+    summary: 'Ultra leve e minimalista, encaixa no ombro sem excesso de espuma para máxima transmissão acústica.',
+    searchTerm: 'espaleira mach one maple violino',
+    visualShape: 'shoulder-rest',
+    accentColor: '#9a3412',
+    shortCode: 'MCH',
+  },
+  {
+    id: 'espaleira-everest',
+    name: 'Everest EZ Series',
+    brand: 'Everest',
+    tab: 'espaleiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 48,
+    y: 34,
+    priceMin: 120,
+    priceMax: 195,
+    coreOrMaterial: 'Polímero ABS com espuma macia',
+    level: 'Estudante',
+    projection: 'Média',
+    responseSpeed: 'Equilibrada',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Desenho ergonômico em peça única de baixo custo e ótimo encaixe para iniciantes e escolas.',
+    searchTerm: 'espaleira everest violino',
+    visualShape: 'shoulder-rest',
+    accentColor: '#0284c7',
+    shortCode: 'EVR',
+  },
+  {
+    id: 'espaleira-pirastro-korfkerrest',
+    name: 'Pirastro KorfkerRest',
+    brand: 'Pirastro',
+    tab: 'espaleiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 88,
+    y: 96,
+    priceMin: 1850,
+    priceMax: 2650,
+    coreOrMaterial: 'Ácer ultrafino moldável e liga leve',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'A espaleira mais leve do mundo (~32g), personalizável por curvatura e reconhecida por liberar os harmônicos do violino.',
+    searchTerm: 'espaleira pirastro korfkerrest',
+    visualShape: 'shoulder-rest',
+    accentColor: '#b45309',
+    shortCode: 'KFK',
+  },
+  {
+    id: 'espaleira-viva-la-musica',
+    name: 'Viva La Musica Professional',
+    brand: 'Viva La Musica',
+    tab: 'espaleiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 66,
+    y: 74,
+    priceMin: 360,
+    priceMax: 560,
+    coreOrMaterial: 'Nogueira/ácer com ajuste lateral',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Combina corpo de madeira leve com excelente regulagem de ângulo e conforto prolongado.',
+    searchTerm: 'espaleira viva la musica violino',
+    visualShape: 'shoulder-rest',
+    accentColor: '#78350f',
+    shortCode: 'VLM',
+  },
+  {
+    id: 'espaleira-playonair',
+    name: 'Playonair Deluxe',
+    brand: 'Playonair',
+    tab: 'espaleiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 78,
+    y: 48,
+    priceMin: 145,
+    priceMax: 240,
+    coreOrMaterial: 'Almofada pneumática inflável',
+    level: 'Intermediário',
+    projection: 'Média',
+    responseSpeed: 'Equilibrada',
+    durability: 'Média-Longa',
+    climateStability: 'Alta',
+    summary: 'Alternativa macia de perfil baixo que não prende as bordas laterais do tampo, ideal para pescoço curto.',
+    searchTerm: 'espaleira playonair violino',
+    visualShape: 'shoulder-rest',
+    accentColor: '#475569',
+    shortCode: 'POA',
+  },
+];
+
+// Queixeiras: X = 0 (Apoio Lateral/Firme) .. 100 (Central/Livre); Y = 0 (Basico) .. 100 (Ergonomia de Concerto)
+const CHINREST_CHART_SEEDS: readonly RawChartItemSeed[] = [
+  {
+    id: 'queixeira-guarneri',
+    name: 'Guarneri (Clássica Lateral)',
+    brand: 'Tradicional',
+    tab: 'queixeiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 34,
+    y: 66,
+    priceMin: 85,
+    priceMax: 210,
+    coreOrMaterial: 'Ébano, buxo ou jacarandá',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Equilibrada',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Modelo mais popular do mundo, cobre o estandarte parcialmente e permite apoio versátil para a maioria dos músicos.',
+    searchTerm: 'queixeira guarneri violino ebano',
+    visualShape: 'chinrest',
+    accentColor: '#44403c',
+    shortCode: 'GRN',
+  },
+  {
+    id: 'queixeira-teka',
+    name: 'Teka (Borda Alta Anatômica)',
+    brand: 'Teka',
+    tab: 'queixeiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 24,
+    y: 74,
+    priceMin: 110,
+    priceMax: 260,
+    coreOrMaterial: 'Ébano ou buxo esculpido',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Crista acentuada e confortável que reduz a necessidade de pressionar o queixo em passagens rápidas.',
+    searchTerm: 'queixeira teka violino',
+    visualShape: 'chinrest',
+    accentColor: '#57534e',
+    shortCode: 'TEK',
+  },
+  {
+    id: 'queixeira-kaufman',
+    name: 'Kaufman (Perfil Baixo)',
+    brand: 'Tradicional',
+    tab: 'queixeiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 28,
+    y: 40,
+    priceMin: 75,
+    priceMax: 165,
+    coreOrMaterial: 'Ébano tradicional',
+    level: 'Estudante',
+    projection: 'Média',
+    responseSpeed: 'Equilibrada',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Formato simples de perfil baixo muito encontrado em instrumentos de estudo e para quem prefere apoio compacto.',
+    searchTerm: 'queixeira kaufman violino',
+    visualShape: 'chinrest',
+    accentColor: '#292524',
+    shortCode: 'KFM',
+  },
+  {
+    id: 'queixeira-flesch-center',
+    name: 'Flesch Center (Central)',
+    brand: 'Tradicional',
+    tab: 'queixeiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 84,
+    y: 78,
+    priceMin: 130,
+    priceMax: 290,
+    coreOrMaterial: 'Ébano/buxo montagem central',
+    level: 'Profissional',
+    projection: 'Muito Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Posicionada sobre o estandarte, centraliza o violino e ajuda músicos de braços curtos a alcançar posições altas.',
+    searchTerm: 'queixeira flesch central violino',
+    visualShape: 'chinrest',
+    accentColor: '#78350f',
+    shortCode: 'FLS',
+  },
+  {
+    id: 'queixeira-sas',
+    name: 'SAS (Inclinável Ergonômica)',
+    brand: 'SAS',
+    tab: 'queixeiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 68,
+    y: 90,
+    priceMin: 420,
+    priceMax: 680,
+    coreOrMaterial: 'Ébano maciço e parafuso central em latão',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Permite ajustar ângulo e altura com precisão milimétrica sobre o bloco final sem abafar as costelas do instrumento.',
+    searchTerm: 'queixeira sas violino',
+    visualShape: 'chinrest',
+    accentColor: '#92400e',
+    shortCode: 'SAS',
+  },
+  {
+    id: 'queixeira-vermeer',
+    name: 'Vermeer (Curva Profunda)',
+    brand: 'Vermeer',
+    tab: 'queixeiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 46,
+    y: 72,
+    priceMin: 180,
+    priceMax: 340,
+    coreOrMaterial: 'Ébano selecionado ou Jacarandá',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Concha anatômica com elevação suave que equilibra o peso do violino com pouca pressão na mandíbula.',
+    searchTerm: 'queixeira vermeer violino',
+    visualShape: 'chinrest',
+    accentColor: '#3f3f46',
+    shortCode: 'VRM',
+  },
+  {
+    id: 'queixeira-berber',
+    name: 'Berber (Larga Centralizada)',
+    brand: 'Tradicional',
+    tab: 'queixeiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 78,
+    y: 82,
+    priceMin: 165,
+    priceMax: 320,
+    coreOrMaterial: 'Buxo ou ébano polido',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Superfície ampla que se estende do centro para a lateral, favorecendo conforto em pescoços longos e violas.',
+    searchTerm: 'queixeira berber violino viola',
+    visualShape: 'chinrest',
+    accentColor: '#713f12',
+    shortCode: 'BRB',
+  },
+  {
+    id: 'queixeira-wittner-side-mount',
+    name: 'Wittner Side-Mount Hipoalergênica',
+    brand: 'Wittner',
+    tab: 'queixeiras',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 42,
+    y: 62,
+    priceMin: 195,
+    priceMax: 320,
+    coreOrMaterial: 'Compósito de alta tecnologia hipoalergênico',
+    level: 'Intermediário',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Ultraleve e antialérgica (livre de níquel), protege a pele em ensaios longos e mantém o som bem aberto.',
+    searchTerm: 'queixeira wittner side mount violino',
+    visualShape: 'chinrest',
+    accentColor: '#0f172a',
+    shortCode: 'WTT',
+  },
+];
+
+// Arcos: X = 0 (Quente/Organico) .. 100 (Brilhante/Agil); Y = 0 (Estudo) .. 100 (Solista/Autor)
+const BOW_CHART_SEEDS: readonly RawChartItemSeed[] = [
+  {
+    id: 'arco-brasil-pernambuco',
+    name: 'Arco Brasil Pernambuco (Clássico)',
+    brand: 'Arcos Brasil',
+    tab: 'arcos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola', 'cello'],
+    x: 46,
+    y: 78,
+    priceMin: 1950,
+    priceMax: 3800,
+    coreOrMaterial: 'Pernambuco envelhecido e prata/níquel',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Muito Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Média',
+    summary: 'Tradição brasileira de arquetaria exportada para o mundo todo, com timbre rico e ótimo rebote.',
+    searchTerm: 'arco violino arcos brasil pernambuco',
+    visualShape: 'bow',
+    accentColor: '#92400e',
+    shortCode: 'ABR',
+  },
+  {
+    id: 'arco-codabow-diamond-nx',
+    name: 'CodaBow Diamond NX',
+    brand: 'CodaBow',
+    tab: 'arcos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola', 'cello'],
+    x: 74,
+    y: 80,
+    priceMin: 2450,
+    priceMax: 3850,
+    coreOrMaterial: 'Fibra de carbono acústica (núcleo Kevlar)',
+    level: 'Profissional',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Referência mundial em fibra de carbono, une estabilidade climática total com articulação digna de madeira fina.',
+    searchTerm: 'arco codabow diamond nx',
+    visualShape: 'bow',
+    accentColor: '#0f766e',
+    shortCode: 'CDB',
+  },
+  {
+    id: 'arco-fiddlerman-carbon',
+    name: 'Fiddlerman Carbon Fiber',
+    brand: 'Fiddlerman',
+    tab: 'arcos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola', 'cello'],
+    x: 68,
+    y: 52,
+    priceMin: 480,
+    priceMax: 890,
+    coreOrMaterial: 'Fibra de carbono trançada',
+    level: 'Intermediário',
+    projection: 'Média-Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Excelente primeiro arco de carbono equilibrado, imune a umidade e ótimo para estudantes avançados.',
+    searchTerm: 'arco fiddlerman fibra de carbono',
+    visualShape: 'bow',
+    accentColor: '#0ea5e9',
+    shortCode: 'FDM',
+  },
+  {
+    id: 'arco-arcos-brasil-master',
+    name: 'Arcos Brasil Master (Ouro/Prata)',
+    brand: 'Arcos Brasil',
+    tab: 'arcos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola', 'cello'],
+    x: 50,
+    y: 94,
+    priceMin: 5800,
+    priceMax: 12500,
+    coreOrMaterial: 'Pernambuco master selecionado',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Média',
+    summary: 'Feito à mão com pernambuco de alta densidade acústica, entrega enorme paleta dinâmica e foco solista.',
+    searchTerm: 'arco violino pernambuco master arcos brasil',
+    visualShape: 'bow',
+    accentColor: '#7c2d12',
+    shortCode: 'ABM',
+  },
+  {
+    id: 'arco-jonpaul-avanti',
+    name: 'JonPaul Avanti / Carrera',
+    brand: 'JonPaul',
+    tab: 'arcos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola', 'cello'],
+    x: 78,
+    y: 86,
+    priceMin: 3200,
+    priceMax: 5200,
+    coreOrMaterial: 'Fibra de carbono de alta performance',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Arco norte-americano leve e extremamente ágil, favorito de músicos de estúdio, orquestra e palco.',
+    searchTerm: 'arco jonpaul fibra de carbono',
+    visualShape: 'bow',
+    accentColor: '#1e293b',
+    shortCode: 'JPL',
+  },
+  {
+    id: 'arco-dorfler-pernambuco',
+    name: 'Dörfler Pernambuco Alemão',
+    brand: 'Dörfler',
+    tab: 'arcos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola', 'cello'],
+    x: 40,
+    y: 84,
+    priceMin: 2900,
+    priceMax: 6200,
+    coreOrMaterial: 'Pernambuco alemão tradicional',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Muito Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Média',
+    summary: 'Tradição germânica de vareta robusta e sonoridade encorpada, muito valorizada em orquestras sinfônicas.',
+    searchTerm: 'arco dorfler pernambuco',
+    visualShape: 'bow',
+    accentColor: '#78350f',
+    shortCode: 'DRF',
+  },
+  {
+    id: 'arco-ary-france',
+    name: 'Ary France Pernambuco',
+    brand: 'Ary France',
+    tab: 'arcos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola', 'cello'],
+    x: 54,
+    y: 90,
+    priceMin: 4600,
+    priceMax: 8900,
+    coreOrMaterial: 'Pernambuco francês e prata',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Média',
+    summary: 'Elegância da escola francesa de arquetaria, oferecendo suavidade no legato e clareza imediata no spiccato.',
+    searchTerm: 'arco ary france pernambuco',
+    visualShape: 'bow',
+    accentColor: '#1e3a8a',
+    shortCode: 'ARY',
+  },
+  {
+    id: 'arco-pau-brasil-estudante',
+    name: 'Arco de Pau-Brasil (Massaranduba)',
+    brand: 'Luteria / Oficina',
+    tab: 'arcos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola', 'cello'],
+    x: 38,
+    y: 34,
+    priceMin: 290,
+    priceMax: 650,
+    coreOrMaterial: 'Madeira Massaranduba/Brasilwood',
+    level: 'Estudante',
+    projection: 'Média',
+    responseSpeed: 'Equilibrada',
+    durability: 'Longa',
+    climateStability: 'Média',
+    summary: 'Timbre mais quente que arcos plásticos de entrada, excelente escolha econômica para alunos em evolução.',
+    searchTerm: 'arco violino pau brasil massaranduba',
+    visualShape: 'bow',
+    accentColor: '#a16207',
+    shortCode: 'PBR',
+  },
+  {
+    id: 'arco-carbono-estudante',
+    name: 'Arco Fibra de Carbono (Estudante)',
+    brand: 'Oficina',
+    tab: 'arcos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola', 'cello'],
+    x: 64,
+    y: 30,
+    priceMin: 220,
+    priceMax: 420,
+    coreOrMaterial: 'Fibra de carbono moldada',
+    level: 'Estudante',
+    projection: 'Média',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Praticamente imune a empenamentos e ótimo para transporte diário, escolas e climas muito úmidos.',
+    searchTerm: 'arco violino fibra de carbono estudante',
+    visualShape: 'bow',
+    accentColor: '#475569',
+    shortCode: 'CBE',
+  },
+  {
+    id: 'arco-cello-pernambuco-profissional',
+    name: 'Arco Violoncelo Pernambuco (Oficina Fina)',
+    brand: 'Luteria Brasileira',
+    tab: 'arcos',
+    instrument: 'cello',
+    instruments: ['cello'],
+    x: 44,
+    y: 82,
+    priceMin: 2600,
+    priceMax: 5400,
+    coreOrMaterial: 'Pernambuco selecionado para cello',
+    level: 'Profissional',
+    projection: 'Muito Forte',
+    responseSpeed: 'Muito Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Média',
+    summary: 'Peso e equilíbrio calibrados (~80g) para sustentar projeção profunda na corda Do sem fadiga no braço direito.',
+    searchTerm: 'arco violoncelo pernambuco profissional',
+    visualShape: 'bow',
+    accentColor: '#7f1d1d',
+    shortCode: 'CLP',
+  },
+  {
+    id: 'arco-bass-french-carbon',
+    name: 'Arco Contrabaixo Francês (Fibra de Carbono)',
+    brand: 'Carbon Bass',
+    tab: 'arcos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 72,
+    y: 66,
+    priceMin: 980,
+    priceMax: 1950,
+    coreOrMaterial: 'Fibra de carbono trançada (talão francês)',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Talão estilo francês com excelente resistência estrutural, ideal para orquestra e transporte diário do contrabaixo.',
+    searchTerm: 'arco contrabaixo frances fibra carbono',
+    visualShape: 'bow',
+    accentColor: '#0f766e',
+    shortCode: 'BFC',
+  },
+  {
+    id: 'arco-bass-german-pernambuco',
+    name: 'Arco Contrabaixo Alemão (Pernambuco)',
+    brand: 'Arquetaria Tradicional',
+    tab: 'arcos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 34,
+    y: 88,
+    priceMin: 3200,
+    priceMax: 7800,
+    coreOrMaterial: 'Pernambuco selecionado (talão alemão)',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Média',
+    summary: 'Talão alto estilo alemão para alavanca natural e grande volume sonoro nos graves sinfônicos.',
+    searchTerm: 'arco contrabaixo alemao pernambuco',
+    visualShape: 'bow',
+    accentColor: '#78350f',
+    shortCode: 'BGP',
+  },
+];
+
+// Estojos: X = 0 (Classico/Madeira Blindada) .. 100 (Ultraleve/Moderno); Y = 0 (Basico) .. 100 (Protecao Termica Elite)
+const CASE_CHART_SEEDS: readonly RawChartItemSeed[] = [
+  {
+    id: 'estojo-bam-hightech-contoured',
+    name: 'Bam Hightech Contoured',
+    brand: 'Bam',
+    tab: 'estojos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola', 'cello'],
+    x: 88,
+    y: 94,
+    priceMin: 4600,
+    priceMax: 7200,
+    coreOrMaterial: 'Tripla camada ABS/Airex (ultraleve)',
+    level: 'Solista',
+    projection: 'Isolamento Térmico Elite',
+    responseSpeed: 'Peso ~1,6 kg',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Ícone francês de proteção leve com vedação hermética e grande resistência a impactos em viagens aéreas.',
+    searchTerm: 'estojo bam hightech contoured violino',
+    visualShape: 'case',
+    accentColor: '#1e293b',
+    shortCode: 'BAM',
+  },
+  {
+    id: 'estojo-bobelock-half-moon',
+    name: 'Bobelock Half-Moon',
+    brand: 'Bobelock',
+    tab: 'estojos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 34,
+    y: 78,
+    priceMin: 1850,
+    priceMax: 2950,
+    coreOrMaterial: 'Compensado de 5 camadas com veludo',
+    level: 'Profissional',
+    projection: 'Proteção Estrutural Alta',
+    responseSpeed: 'Peso ~2,3 kg',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Robustez lendária em madeira laminada, muito querido por músicos que priorizam durabilidade por décadas.',
+    searchTerm: 'estojo bobelock half moon violino',
+    visualShape: 'case',
+    accentColor: '#166534',
+    shortCode: 'BBL',
+  },
+  {
+    id: 'estojo-musafia-luxury',
+    name: 'Musafia Cremona Custom',
+    brand: 'Musafia',
+    tab: 'estojos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 24,
+    y: 98,
+    priceMin: 6800,
+    priceMax: 14500,
+    coreOrMaterial: 'Madeira tropicalizada artesanal + Tropicalization',
+    level: 'Solista',
+    projection: 'Proteção Máxima Mundial',
+    responseSpeed: 'Peso ~2,1 kg',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Feito à mão em Cremona com higrômetro calibrado e suspensão antivibração, referência para instrumentos históricos.',
+    searchTerm: 'estojo musafia violino',
+    visualShape: 'case',
+    accentColor: '#7f1d1d',
+    shortCode: 'MSF',
+  },
+  {
+    id: 'estojo-gewa-pure',
+    name: 'Gewa Pure Polycarbonate',
+    brand: 'Gewa',
+    tab: 'estojos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola', 'cello'],
+    x: 78,
+    y: 80,
+    priceMin: 1950,
+    priceMax: 3150,
+    coreOrMaterial: 'Policarbonato alemão e suspensão acolchoada',
+    level: 'Profissional',
+    projection: 'Boa Isolação Térmica',
+    responseSpeed: 'Peso ~1,8 kg',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Excelente relação custo-benefício em casco rígido moderno, acabamento limpo e alças tipo mochila.',
+    searchTerm: 'estojo gewa pure violino',
+    visualShape: 'case',
+    accentColor: '#0369a1',
+    shortCode: 'GEW',
+  },
+  {
+    id: 'estojo-jakob-winter',
+    name: 'Jakob Winter Greenline',
+    brand: 'Jakob Winter',
+    tab: 'estojos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 68,
+    y: 72,
+    priceMin: 1450,
+    priceMax: 2400,
+    coreOrMaterial: 'Fibras naturais prensadas ecológicas',
+    level: 'Profissional',
+    projection: 'Boa Absorção de Impacto',
+    responseSpeed: 'Peso ~1,7 kg',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Fabricação alemã sustentável sem colas tóxicas, leve e confiável para rotina diária de conservatório.',
+    searchTerm: 'estojo jakob winter violino',
+    visualShape: 'case',
+    accentColor: '#374151',
+    shortCode: 'JWN',
+  },
+  {
+    id: 'estojo-pedi-elegante',
+    name: 'Pedi Elegante Oblong',
+    brand: 'Pedi',
+    tab: 'estojos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 62,
+    y: 76,
+    priceMin: 1750,
+    priceMax: 2850,
+    coreOrMaterial: 'Espuma de alta densidade com armação reforçada',
+    level: 'Profissional',
+    projection: 'Isolamento Térmico Alto',
+    responseSpeed: 'Peso ~2,0 kg',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Desenho oblongo inteligente com amplo bolso para partituras e excelente absorção contra quedas laterais.',
+    searchTerm: 'estojo pedi violino',
+    visualShape: 'case',
+    accentColor: '#9a3412',
+    shortCode: 'PED',
+  },
+  {
+    id: 'estojo-protec-mx',
+    name: 'Protec MAX (MX)',
+    brand: 'Protec',
+    tab: 'estojos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 72,
+    y: 44,
+    priceMin: 680,
+    priceMax: 1150,
+    coreOrMaterial: 'Espuma EPS leve com nylon balístico',
+    level: 'Estudante',
+    projection: 'Proteção Urbana',
+    responseSpeed: 'Peso ~1,5 kg',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Um dos estojos de entrada mais seguros do mercado, leve e prático para deslocamentos diários.',
+    searchTerm: 'estojo protec max violino',
+    visualShape: 'case',
+    accentColor: '#1d4ed8',
+    shortCode: 'PRT',
+  },
+  {
+    id: 'estojo-superlight-oblong',
+    name: 'Superlight Oblong',
+    brand: 'Superlight',
+    tab: 'estojos',
+    instrument: 'todos',
+    instruments: ['violino', 'viola'],
+    x: 66,
+    y: 84,
+    priceMin: 2200,
+    priceMax: 3450,
+    coreOrMaterial: 'Poliestireno Styrofoam japonês + YKK AquaGuard',
+    level: 'Profissional',
+    projection: 'Térmico de Alta Eficiência',
+    responseSpeed: 'Peso ~1,9 kg',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Famoso no Japão e entre músicos viajantes pelo isolamento térmico superior e zíper resistente à chuva.',
+    searchTerm: 'estojo superlight violino',
+    visualShape: 'case',
+    accentColor: '#0e7490',
+    shortCode: 'SPL',
+  },
+  {
+    id: 'estojo-canvas-bass-bag',
+    name: 'Capa/Bag Acolchoada Contrabaixo (3/4)',
+    brand: 'Gewa / Mooradian',
+    tab: 'estojos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 82,
+    y: 52,
+    priceMin: 1450,
+    priceMax: 3600,
+    coreOrMaterial: 'Lona cordura reforçada e espuma 25–30 mm',
+    level: 'Profissional',
+    projection: 'Mobilidade Urbana',
+    responseSpeed: 'Peso ~4,5 kg',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Opção prática para trânsito diário, equipada com bolsos para arco/partitura e rodas opcionais.',
+    searchTerm: 'bag capa acolchoada contrabaixo acustico',
+    visualShape: 'case',
+    accentColor: '#0f766e',
+    shortCode: 'BSB',
+  },
+  {
+    id: 'estojo-fiberglass-bass-case',
+    name: 'Case Rígido Fibra de Vidro Contrabaixo',
+    brand: 'Flight Bass',
+    tab: 'estojos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 18,
+    y: 92,
+    priceMin: 8900,
+    priceMax: 16500,
+    coreOrMaterial: 'Fibra de vidro/compósito com rodas reforçadas',
+    level: 'Solista',
+    projection: 'Blindagem para Turnê',
+    responseSpeed: 'Peso ~14–18 kg',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Proteção obrigatória para turnês aéreas e transporte em vans de orquestra com amortecimento interno.',
+    searchTerm: 'case rigido fibra de vidro contrabaixo acustico',
+    visualShape: 'case',
+    accentColor: '#334155',
+    shortCode: 'FBC',
+  },
+];
+
+// Tipos de Violino: X = 0 (Quente/Tradicional) .. 100 (Brilhante/Amplificado); Y = 0 (Iniciante) .. 100 (Master/Concerto)
+const VIOLIN_TYPE_CHART_SEEDS: readonly RawChartItemSeed[] = [
+  {
+    id: 'tipo-fabrica-basico-laminado',
+    name: 'Violino Fábrica Básico (Laminado)',
+    brand: 'Iniciante / Escolar',
+    tab: 'tipos-violino',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 64,
+    y: 16,
+    priceMin: 450,
+    priceMax: 850,
+    coreOrMaterial: 'Compensado/laminado com verniz sintético',
+    level: 'Estudante',
+    projection: 'Baixa-Média',
+    responseSpeed: 'Lenta',
+    durability: 'Média',
+    climateStability: 'Alta',
+    summary: 'Indicado apenas para primeiro contato em projetos escolares; tende a ter projeção limitada e pede troca de cordas/cavalete.',
+    searchTerm: 'violino 4/4 iniciante estudante',
+    visualShape: 'violin',
+    accentColor: '#64748b',
+    shortCode: 'LAM',
+  },
+  {
+    id: 'tipo-fabrica-estudante-macico',
+    name: 'Violino Fábrica Estudante (Madeira Maciça)',
+    brand: 'Estudante Sólido',
+    tab: 'tipos-violino',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 56,
+    y: 34,
+    priceMin: 1100,
+    priceMax: 2400,
+    coreOrMaterial: 'Tampo em abeto maciço e fundo em ácer',
+    level: 'Estudante',
+    projection: 'Média',
+    responseSpeed: 'Equilibrada',
+    durability: 'Longa',
+    climateStability: 'Média',
+    summary: 'Ponto de partida recomendado para quem leva o estudo a sério; evolui muito após regulagem básica por luthier.',
+    searchTerm: 'violino 4/4 madeira macica estudante',
+    visualShape: 'violin',
+    accentColor: '#b45309',
+    shortCode: 'MAC',
+  },
+  {
+    id: 'tipo-oficina-estudante-intermediario',
+    name: 'Violino Oficina Intermediário',
+    brand: 'Oficina Calibrada',
+    tab: 'tipos-violino',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 50,
+    y: 52,
+    priceMin: 2600,
+    priceMax: 5200,
+    coreOrMaterial: 'Madeiras secas selecionadas (verificado em oficina)',
+    level: 'Intermediário',
+    projection: 'Média-Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Média',
+    summary: 'Graduação de espessuras mais cuidadosa e acessórios de ébano, oferecendo mais clareza e resposta nas posições altas.',
+    searchTerm: 'violino intermediario madeira envelhecida',
+    visualShape: 'violin',
+    accentColor: '#92400e',
+    shortCode: 'OFI',
+  },
+  {
+    id: 'tipo-oficina-avancado-verniz-oleo',
+    name: 'Violino Oficina Avançado (Verniz a Óleo)',
+    brand: 'Oficina Europeia/Fina',
+    tab: 'tipos-violino',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 42,
+    y: 72,
+    priceMin: 5800,
+    priceMax: 12500,
+    coreOrMaterial: 'Abeto/ácer europeu com verniz a óleo',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Muito Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Média',
+    summary: 'Verniz mais flexível libera harmônicos ricos e timbre amadurecido, ideal para vestibulares de música e orquestras jovens.',
+    searchTerm: 'violino profissional verniz a oleo',
+    visualShape: 'violin',
+    accentColor: '#9a3412',
+    shortCode: 'VOL',
+  },
+  {
+    id: 'tipo-luthier-artesanal-brasileiro',
+    name: 'Violino Luthier Artesanal Brasileiro',
+    brand: 'Luteria Brasileira',
+    tab: 'tipos-violino',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 36,
+    y: 86,
+    priceMin: 12000,
+    priceMax: 32000,
+    coreOrMaterial: 'Construção 100% manual e verniz artesanal',
+    level: 'Profissional',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Sensível',
+    summary: 'Instrumento de autor ajustado ao clima do Brasil, com personalidade sonora única e grande valorização de longo prazo.',
+    searchTerm: 'violino luthier artesanal brasileiro',
+    visualShape: 'violin',
+    accentColor: '#15803d',
+    shortCode: 'LTB',
+  },
+  {
+    id: 'tipo-luthier-master-europeu',
+    name: 'Violino Luthier Master Europeu',
+    brand: 'Autor Europeu',
+    tab: 'tipos-violino',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 30,
+    y: 96,
+    priceMin: 38000,
+    priceMax: 180000,
+    coreOrMaterial: 'Madeiras envelhecidas décadas (escola italiana/francesa)',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Sensível',
+    summary: 'Padrão de concerto e solistas internacionais, com complexidade harmônica profunda e projeção que atravessa orquestras.',
+    searchTerm: 'violino master europeu luthier',
+    visualShape: 'violin',
+    accentColor: '#7f1d1d',
+    shortCode: 'MST',
+  },
+  {
+    id: 'tipo-violino-barroco',
+    name: 'Violino Barroco (Setup Histórico)',
+    brand: 'Música Antiga',
+    tab: 'tipos-violino',
+    instrument: 'violino',
+    instruments: ['violino'],
+    x: 18,
+    y: 78,
+    priceMin: 9500,
+    priceMax: 35000,
+    coreOrMaterial: 'Braço angulado menor, sem espaleira e cordas de tripa',
+    level: 'Profissional',
+    projection: 'Média-Forte (Íntima)',
+    responseSpeed: 'Rápida',
+    durability: 'Longa',
+    climateStability: 'Sensível',
+    summary: 'Afinado frequentemente em Lá=415 Hz com sonoridade doce, transparente e articulada para repertório dos séculos XVII–XVIII.',
+    searchTerm: 'violino barroco setup historico',
+    visualShape: 'violin',
+    accentColor: '#a16207',
+    shortCode: 'BAR',
+  },
+  {
+    id: 'tipo-violino-eletrico-solido',
+    name: 'Violino Elétrico Sólido',
+    brand: 'Yamaha / NS / Eletrico',
+    tab: 'tipos-violino',
+    instrument: 'violino-eletrico',
+    instruments: ['violino-eletrico'],
+    x: 90,
+    y: 74,
+    priceMin: 1800,
+    priceMax: 9500,
+    coreOrMaterial: 'Corpo sólido sem caixa acústica e captador piezo',
+    level: 'Profissional',
+    projection: 'Amplificada (Alta)',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Volume acústico mínimo para estudo silencioso e imunidade total a microfonia em palcos altos e pedais de efeito.',
+    searchTerm: 'violino eletrico corpo solido',
+    visualShape: 'violin',
+    accentColor: '#0284c7',
+    shortCode: 'ELS',
+  },
+  {
+    id: 'tipo-violino-eletrico-hibrido',
+    name: 'Violino Elétrico Acústico / Híbrido',
+    brand: 'Híbrido / Palco',
+    tab: 'tipos-violino',
+    instrument: 'violino-eletrico',
+    instruments: ['violino-eletrico', 'violino'],
+    x: 72,
+    y: 80,
+    priceMin: 3600,
+    priceMax: 12000,
+    coreOrMaterial: 'Corpo oco acústico com captação piezo integrada',
+    level: 'Profissional',
+    projection: 'Forte (Acústica + Plugada)',
+    responseSpeed: 'Instantânea',
+    durability: 'Longa',
+    climateStability: 'Média',
+    summary: 'Preserva o calor acústico natural sem perder a praticidade de ligar direto em mesa de som, amplificador ou pedaleira.',
+    searchTerm: 'violino eletroacustico hibrido profissional',
+    visualShape: 'violin',
+    accentColor: '#0f766e',
+    shortCode: 'ELH',
+  },
+];
+
+// Equipamentos de Contrabaixo: X = 0 (Protecao/Estrutural) .. 100 (Performance/Mobilidade); Y = 0 (Basico) .. 100 (Profissional/Elite)
+const BASS_EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
+  {
+    id: 'bass-gear-bag-acolchoado',
+    name: 'Saco / Bag Acolchoado Contrabaixo (3/4)',
+    brand: 'Gewa / Rockbag',
+    tab: 'contrabaixo-equipamentos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 78,
+    y: 58,
+    priceMin: 980,
+    priceMax: 2950,
+    coreOrMaterial: 'Cordura impermeável com espuma 25 mm',
+    level: 'Intermediário',
+    projection: 'Mobilidade Diária',
+    responseSpeed: 'Rápida',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Indispensável para proteger verniz e cavalete no transporte urbano do contrabaixo em ensaios e shows.',
+    searchTerm: 'bag acolchoado contrabaixo acustico 3/4',
+    visualShape: 'bass-gear',
+    accentColor: '#0f766e',
+    shortCode: 'BAG',
+  },
+  {
+    id: 'bass-gear-case-rigido-rodas',
+    name: 'Case Rígido com Rodas Contrabaixo',
+    brand: 'Flight / Fiberglass',
+    tab: 'contrabaixo-equipamentos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 16,
+    y: 94,
+    priceMin: 8900,
+    priceMax: 16500,
+    coreOrMaterial: 'Fibra de vidro/compósito e rodízios reforçados',
+    level: 'Solista',
+    projection: 'Proteção Aérea Total',
+    responseSpeed: 'Transporte Pesado',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Padrão profissional para viagens de avião e longas turnês sinfônicas com segurança estrutural completa.',
+    searchTerm: 'case rigido contrabaixo acustico rodas',
+    visualShape: 'bass-gear',
+    accentColor: '#334155',
+    shortCode: 'CSR',
+  },
+  {
+    id: 'bass-gear-espigao-carbono',
+    name: 'Espigão Fibra de Carbono (10mm / 16mm)',
+    brand: 'Carbon / Luthier',
+    tab: 'contrabaixo-equipamentos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 68,
+    y: 80,
+    priceMin: 390,
+    priceMax: 850,
+    coreOrMaterial: 'Haste oca em fibra de carbono',
+    level: 'Profissional',
+    projection: 'Forte (Mais Ressonância)',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Reduz peso na ponta do contrabaixo e costuma abrir ressonância e sustentação nos graves.',
+    searchTerm: 'espigao fibra de carbono contrabaixo acustico',
+    visualShape: 'bass-gear',
+    accentColor: '#1e293b',
+    shortCode: 'ESP',
+  },
+  {
+    id: 'bass-gear-arco-frances-pernambuco',
+    name: 'Arco Francês Pernambuco (Contrabaixo)',
+    brand: 'Arquetaria Fina',
+    tab: 'contrabaixo-equipamentos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 56,
+    y: 88,
+    priceMin: 2800,
+    priceMax: 7200,
+    coreOrMaterial: 'Pernambuco selecionado (talão francês)',
+    level: 'Solista',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Média',
+    summary: 'Oferece grande agilidade e transição natural para quem vem de violoncelo ou toca repertório solista.',
+    searchTerm: 'arco frances pernambuco contrabaixo',
+    visualShape: 'bass-gear',
+    accentColor: '#92400e',
+    shortCode: 'AFR',
+  },
+  {
+    id: 'bass-gear-arco-alemao',
+    name: 'Arco Alemão Fibra / Madeira (Contrabaixo)',
+    brand: 'Tradicional',
+    tab: 'contrabaixo-equipamentos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 42,
+    y: 78,
+    priceMin: 1100,
+    priceMax: 3900,
+    coreOrMaterial: 'Fibra de carbono ou madeira Brasil/Pernambuco',
+    level: 'Profissional',
+    projection: 'Muito Forte',
+    responseSpeed: 'Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Empunhadura tipo alemã de grande alavanca, muito usada em orquestras para sustentar graves potentes.',
+    searchTerm: 'arco alemao contrabaixo acustico',
+    visualShape: 'bass-gear',
+    accentColor: '#78350f',
+    shortCode: 'AAL',
+  },
+  {
+    id: 'bass-gear-breu-pops-kolstein',
+    name: "Breu Pop's / Kolstein (Combo Clima)",
+    brand: 'Pops / Kolstein',
+    tab: 'contrabaixo-equipamentos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 64,
+    y: 72,
+    priceMin: 185,
+    priceMax: 315,
+    coreOrMaterial: 'Resina de alta tração específica para contrabaixo',
+    level: 'Profissional',
+    projection: 'Muito Forte',
+    responseSpeed: 'Instantânea',
+    durability: 'Longa',
+    climateStability: 'Alta',
+    summary: 'Garante mordida segura nas cordas grossas tanto no inverno quanto em salas quentes e úmidas.',
+    searchTerm: 'breu kolstein pops contrabaixo',
+    visualShape: 'bass-gear',
+    accentColor: '#c2410c',
+    shortCode: 'BPK',
+  },
+  {
+    id: 'bass-gear-captador-piezo',
+    name: 'Captador Piezo Realist / Fishman Full Circle',
+    brand: 'Realist / Fishman',
+    tab: 'contrabaixo-equipamentos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 84,
+    y: 90,
+    priceMin: 1650,
+    priceMax: 2950,
+    coreOrMaterial: 'Transdutor piezo de cavalete',
+    level: 'Solista',
+    projection: 'Palco / Alta Saída',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Referência em jazz, MPB e orquestra popular para amplificar o contrabaixo acústico com timbre natural e baixo feedback.',
+    searchTerm: 'captador realist fishman full circle contrabaixo',
+    visualShape: 'bass-gear',
+    accentColor: '#b45309',
+    shortCode: 'PIE',
+  },
+  {
+    id: 'bass-gear-cavalete-regulavel',
+    name: 'Cavalete Regulável Luthier (com Rodas)',
+    brand: 'Luteria',
+    tab: 'contrabaixo-equipamentos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 36,
+    y: 84,
+    priceMin: 580,
+    priceMax: 1250,
+    coreOrMaterial: 'Ácero europeu + ajustadores em alumínio/latão',
+    level: 'Profissional',
+    projection: 'Forte',
+    responseSpeed: 'Muito Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Permite subir ou baixar a ação das cordas conforme clima, pizzicato ou repertório de arco sem refazer o cavalete.',
+    searchTerm: 'cavalete regulavel contrabaixo acustico',
+    visualShape: 'bass-gear',
+    accentColor: '#92400e',
+    shortCode: 'CRG',
+  },
+  {
+    id: 'bass-gear-suporte-pedestal',
+    name: 'Suporte Pedestal Dobrável Contrabaixo',
+    brand: 'Hercules / K&M',
+    tab: 'contrabaixo-equipamentos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 48,
+    y: 52,
+    priceMin: 420,
+    priceMax: 920,
+    coreOrMaterial: 'Aço reforçado com espuma protetora',
+    level: 'Intermediário',
+    projection: 'Segurança de Palco',
+    responseSpeed: 'Montagem Rápida',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Evita quedas acidentais nos bastidores e intervalos de concerto, mantendo o contrabaixo firme na vertical.',
+    searchTerm: 'suporte pedestal dobravel contrabaixo acustico',
+    visualShape: 'bass-gear',
+    accentColor: '#475569',
+    shortCode: 'SUP',
+  },
+  {
+    id: 'bass-gear-quiver-couro',
+    name: 'Quiver de Couro para Arco (Contrabaixo)',
+    brand: 'Artesanal / Couro',
+    tab: 'contrabaixo-equipamentos',
+    instrument: 'contrabaixo',
+    instruments: ['contrabaixo'],
+    x: 72,
+    y: 62,
+    priceMin: 220,
+    priceMax: 520,
+    coreOrMaterial: 'Couro legítimo macio e tiras de fixação',
+    level: 'Intermediário',
+    projection: 'Acesso Rápido Arco/Pizz',
+    responseSpeed: 'Instantânea',
+    durability: 'Muito Longa',
+    climateStability: 'Alta',
+    summary: 'Preso ao estandarte, permite guardar e sacar o arco silenciosamente ao alternar pizzicato e arco no mesmo compasso.',
+    searchTerm: 'quiver couro arco contrabaixo acustico',
+    visualShape: 'bass-gear',
+    accentColor: '#7c2d12',
+    shortCode: 'QVR',
+  },
+];
+
+// Backward-compatible legacy equipment array (used by acoustic-diagnostic-wizard.tsx)
 const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
   {
     id: 'equip-arco-carbono-estudante',
     name: 'Arco Fibra de Carbono (Estudante)',
     brand: 'Genérico / Oficina',
-    tab: 'equipamentos',
+    tab: 'arcos',
     instrument: 'todos',
     instruments: ['violino', 'viola', 'cello'],
     x: 62,
@@ -2242,12 +4161,13 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Alta',
     summary: 'Vareta praticamente imune a empenamentos e umidade, ideal para estudo diário e transporte frequente.',
     searchTerm: 'arco violino fibra de carbono',
+    visualShape: 'bow',
   },
   {
     id: 'equip-arco-carbono-profissional',
     name: 'Arco Fibra de Carbono (Profissional)',
     brand: 'CodaBow / Carbon',
-    tab: 'equipamentos',
+    tab: 'arcos',
     instrument: 'todos',
     instruments: ['violino', 'viola', 'cello'],
     x: 74,
@@ -2262,12 +4182,13 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Alta',
     summary: 'Balanço calibrado e ótima resposta em spiccato e sautillé, unindo durabilidade e projeção de palco.',
     searchTerm: 'arco violino fibra de carbono profissional',
+    visualShape: 'bow',
   },
   {
     id: 'equip-arco-pau-brasil',
     name: 'Arco de Pau-Brasil (Massaranduba/Brasilwood)',
     brand: 'Luteria Brasileira',
-    tab: 'equipamentos',
+    tab: 'arcos',
     instrument: 'todos',
     instruments: ['violino', 'viola', 'cello'],
     x: 42,
@@ -2282,12 +4203,13 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Média',
     summary: 'Sonoridade mais orgânica e quente que carbono de entrada, excelente passo para alunos intermediários.',
     searchTerm: 'arco violino pau brasil',
+    visualShape: 'bow',
   },
   {
     id: 'equip-arco-pernambuco-mestre',
     name: 'Arco de Pernambuco (Mestre)',
     brand: 'Arco de Autor',
-    tab: 'equipamentos',
+    tab: 'arcos',
     instrument: 'todos',
     instruments: ['violino', 'viola', 'cello'],
     x: 52,
@@ -2302,12 +4224,13 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Média',
     summary: 'Máxima nuance de cores, articulação fina e riqueza harmônica para solistas e músicos de câmara.',
     searchTerm: 'arco violino pernambuco profissional',
+    visualShape: 'bow',
   },
   {
     id: 'equip-captador-fishman-v200',
     name: 'Captador Fishman V-200',
     brand: 'Fishman',
-    tab: 'equipamentos',
+    tab: 'tipos-violino',
     instrument: 'violino',
     instruments: ['violino', 'viola'],
     x: 68,
@@ -2322,12 +4245,13 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Alta',
     summary: 'Um dos captadores passivos mais confiáveis para palco, entrega som natural e ótimo corte contra microfonia.',
     searchTerm: 'captador fishman v200 violino',
+    visualShape: 'violin',
   },
   {
     id: 'equip-captador-lr-baggs',
     name: 'Captador LR Baggs Violin Pickup',
     brand: 'LR Baggs',
-    tab: 'equipamentos',
+    tab: 'tipos-violino',
     instrument: 'violino',
     instruments: ['violino'],
     x: 48,
@@ -2342,12 +4266,13 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Alta',
     summary: 'Integrado diretamente ao cavalete, reproduz a ressonância acústica fielmente com resposta quente.',
     searchTerm: 'captador lr baggs violin pickup',
+    visualShape: 'violin',
   },
   {
     id: 'equip-captador-realist-copperhead',
     name: 'Captador Realist Copperhead',
     brand: 'Realist',
-    tab: 'equipamentos',
+    tab: 'contrabaixo-equipamentos',
     instrument: 'todos',
     instruments: ['violino', 'viola', 'cello', 'contrabaixo'],
     x: 34,
@@ -2362,12 +4287,13 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Alta',
     summary: 'Instalação reversível sem furar o instrumento, conhecido pela fidelidade orgânica em jazz e música brasileira.',
     searchTerm: 'captador realist copperhead',
+    visualShape: 'bass-gear',
   },
   {
     id: 'equip-captador-kna-vv2',
     name: 'Captador KNA VV-2',
     brand: 'KNA',
-    tab: 'equipamentos',
+    tab: 'tipos-violino',
     instrument: 'violino',
     instruments: ['violino', 'viola'],
     x: 56,
@@ -2382,12 +4308,13 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Alta',
     summary: 'Prático, leve e com controle de volume acoplado ao estandarte, ótimo para shows ocasionais.',
     searchTerm: 'captador kna vv2 violino',
+    visualShape: 'violin',
   },
   {
     id: 'equip-espaleira-kun-original',
     name: 'Espaleira Kun Original',
     brand: 'Kun',
-    tab: 'equipamentos',
+    tab: 'espaleiras',
     instrument: 'todos',
     instruments: ['violino', 'viola'],
     x: 50,
@@ -2402,12 +4329,13 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Alta',
     summary: 'Clássico mundial pela leveza e ergonomia, permite ótima vibração livre do fundo do instrumento.',
     searchTerm: 'espaleira kun original violino',
+    visualShape: 'shoulder-rest',
   },
   {
     id: 'equip-espaleira-bonmusica',
     name: 'Espaleira Bonmusica',
     brand: 'Bonmusica',
-    tab: 'equipamentos',
+    tab: 'espaleiras',
     instrument: 'todos',
     instruments: ['violino', 'viola'],
     x: 44,
@@ -2422,12 +4350,13 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Alta',
     summary: 'Suporte firme e moldável ao ombro, ideal para longas sessões de orquestra e alívio de tensão cervical.',
     searchTerm: 'espaleira bonmusica violino',
+    visualShape: 'shoulder-rest',
   },
   {
     id: 'equip-espaleira-wolf-forte-secondo',
     name: 'Espaleira Wolf Forte Secondo',
     brand: 'Wolf',
-    tab: 'equipamentos',
+    tab: 'espaleiras',
     instrument: 'todos',
     instruments: ['violino', 'viola'],
     x: 46,
@@ -2442,12 +4371,13 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Alta',
     summary: 'Permite ajuste amplo de altura e curvatura, adaptando-se bem a músicos com pescoço mais longo.',
     searchTerm: 'espaleira wolf forte secondo violino',
+    visualShape: 'shoulder-rest',
   },
   {
     id: 'equip-surdina-artino-practice-mute',
     name: 'Surdina Artino Practice Mute',
     brand: 'Artino',
-    tab: 'equipamentos',
+    tab: 'tipos-violino',
     instrument: 'todos',
     instruments: ['violino', 'viola', 'cello'],
     x: 24,
@@ -2462,10 +4392,17 @@ const EQUIPMENT_CHART_SEEDS: readonly RawChartItemSeed[] = [
     climateStability: 'Alta',
     summary: 'Redução de volume de apartamento sem arranhar o cavalete nem causar vibrações metálicas.',
     searchTerm: 'surdina artino practice mute violino',
+    visualShape: 'violin',
   },
 ];
 
 export const NON_VIOLIN_STRINGS: readonly SoundChartItem[] = hydrateItems(NON_VIOLIN_STRING_SEEDS);
 export const ROSIN_CHART_ITEMS: readonly SoundChartItem[] = hydrateItems(ROSIN_CHART_SEEDS);
 export const BRIDGE_CHART_ITEMS: readonly SoundChartItem[] = hydrateItems(BRIDGE_CHART_SEEDS);
+export const SHOULDER_REST_CHART_ITEMS: readonly SoundChartItem[] = hydrateItems(SHOULDER_REST_CHART_SEEDS);
+export const CHINREST_CHART_ITEMS: readonly SoundChartItem[] = hydrateItems(CHINREST_CHART_SEEDS);
+export const BOW_CHART_ITEMS: readonly SoundChartItem[] = hydrateItems(BOW_CHART_SEEDS);
+export const CASE_CHART_ITEMS: readonly SoundChartItem[] = hydrateItems(CASE_CHART_SEEDS);
+export const VIOLIN_TYPE_CHART_ITEMS: readonly SoundChartItem[] = hydrateItems(VIOLIN_TYPE_CHART_SEEDS);
+export const BASS_EQUIPMENT_CHART_ITEMS: readonly SoundChartItem[] = hydrateItems(BASS_EQUIPMENT_CHART_SEEDS);
 export const EQUIPMENT_CHART_ITEMS: readonly SoundChartItem[] = hydrateItems(EQUIPMENT_CHART_SEEDS);

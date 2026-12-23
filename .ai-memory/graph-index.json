@@ -18,7 +18,7 @@
         "Foco Atual",
         "Pendencias Somente Manuais do Usuario (Contas Externas)"
       ],
-      "excerpt": "- **Expansão Completa NKL Musical — Diagnóstico, Estúdio Web Audio & Guia do Violino PDF v2 (2026-12-22):** criados `/musica/diagnostico` (`acoustic-diagnostic-wizard.tsx`, questionário de 5 passos + receita personali...",
+      "excerpt": "- **Redesign Visual Sound Charts (9 Mapas, 68 Fotos Reais), Cabeçalho Musical, Parallax Infinito & Catálogo Ordenável (2026-12-23):** extraídas `68` miniaturas `120x120` `.webp` reais (~248 KB) de `public/NKL/Grafico ...",
       "outgoing": [
         "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
         "docs/VOISSY-CHECKLIST-POS-DEPLOY"
@@ -2088,6 +2088,10 @@
     "1024": [
       "docs/PUBLICADOR-MULTIPLATAFORMA-VIDEOS"
     ],
+    "1096": [
+      "activeContext",
+      "progress"
+    ],
     "1408": [
       "docs/engenharia-no-cotidiano/puxar-fio-rapido-vs-devagar"
     ],
@@ -2657,6 +2661,10 @@
     "120000ms": [
       "docs/ROADMAP-DEPLOY"
     ],
+    "120x120": [
+      "activeContext",
+      "progress"
+    ],
     "122-170": [
       "docs/superpowers/plans/2026-11-09-light-theme-depth"
     ],
@@ -2974,6 +2982,10 @@
     ],
     "2026-12-22t16": [
       "docs/OUTREACH-LOTE-FINAL-ENVIADO"
+    ],
+    "2026-12-23": [
+      "activeContext",
+      "progress"
     ],
     "20d": [
       "docs/OUTREACH-LOTE-FINAL-ENVIADO"
@@ -6654,6 +6666,10 @@
     "arco": [
       "docs/SEO-TOPICAL-MAP"
     ],
+    "arcos": [
+      "activeContext",
+      "progress"
+    ],
     "are": [
       "docs/superpowers/plans/2026-11-09-seo-renda-extra",
       "docs/superpowers/plans/2026-11-10-cline-deepseek-mcp",
@@ -7237,6 +7253,7 @@
       "docs/mcp-catalog"
     ],
     "ativacao": [
+      "activeContext",
       "decisionsLog",
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
       "docs/OUTREACH-LOTE-FINAL-ENVIADO",
@@ -9180,7 +9197,8 @@
       "activeContext"
     ],
     "breus": [
-      "activeContext"
+      "activeContext",
+      "progress"
     ],
     "breve": [
       "decisionsLog",
@@ -9570,6 +9588,7 @@
       "docs/engenharia-no-cotidiano/puxar-fio-rapido-vs-devagar"
     ],
     "cabecalho": [
+      "activeContext",
       "docs/estado_atual",
       "docs/quality",
       "docs/site-flow-and-upload-checklist",
@@ -9854,6 +9873,7 @@
       "docs/superpowers/specs/2026-11-11-income-guide-november-offer-design"
     ],
     "camadas": [
+      "activeContext",
       "docs/ROADMAP-DEPLOY",
       "docs/design",
       "docs/estado_atual",
@@ -10509,7 +10529,8 @@
       "activeContext"
     ],
     "cavaletes": [
-      "activeContext"
+      "activeContext",
+      "progress"
     ],
     "caveats": [
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics"
@@ -10757,6 +10778,7 @@
       "progress"
     ],
     "charts": [
+      "activeContext",
       "progress"
     ],
     "chat": [
@@ -12153,11 +12175,13 @@
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design"
     ],
     "compartilhado": [
+      "activeContext",
       "decisionsLog",
       "docs/architecture",
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design",
-      "docs/superpowers/specs/2026-11-10-pwa-ux-notifications-design"
+      "docs/superpowers/specs/2026-11-10-pwa-ux-notifications-design",
+      "progress"
     ],
     "compartilhados": [
       "docs/setup",
@@ -13943,6 +13967,10 @@
       "progress"
     ],
     "contrabaixo": [
+      "activeContext",
+      "progress"
+    ],
+    "contrabaixo-equipamentos": [
       "activeContext"
     ],
     "contracapa": [
@@ -15141,6 +15169,7 @@
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf"
     ],
     "css": [
+      "activeContext",
       "decisionsLog",
       "docs/architecture",
       "docs/estado_atual",
@@ -17227,6 +17256,9 @@
     "direcionando": [
       "docs/PASSO-A-PASSO-NKL"
     ],
+    "direcoes": [
+      "activeContext"
+    ],
     "direct": [
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics",
       "docs/superpowers/plans/2026-11-11-personalized-guide-assets"
@@ -18107,6 +18139,10 @@
       "activeContext",
       "progress"
     ],
+    "dropdowns": [
+      "activeContext",
+      "progress"
+    ],
     "dropshipping": [
       "docs/CHECKLIST-OFFLINE-NKL"
     ],
@@ -18172,6 +18208,7 @@
       "decisionsLog"
     ],
     "duplicado": [
+      "activeContext",
       "decisionsLog",
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
       "docs/architecture",
@@ -18644,6 +18681,9 @@
       "docs/superpowers/plans/2026-11-10-nkl-subagent-router-network",
       "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization",
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf"
+    ],
+    "eixos": [
+      "activeContext"
     ],
     "ela": [
       "docs/engenharia-no-cotidiano/puxar-fio-rapido-vs-devagar",
@@ -19560,7 +19600,8 @@
     ],
     "equipamentos": [
       "activeContext",
-      "docs/CHECKLIST-OFFLINE-NKL"
+      "docs/CHECKLIST-OFFLINE-NKL",
+      "progress"
     ],
     "equipe": [
       "docs/OUTREACH-LOTE-FINAL-ENVIADO"
@@ -19931,6 +19972,10 @@
       "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "docs/superpowers/specs/2026-11-11-auth-and-ad-prototype-design"
     ],
+    "espaleiras": [
+      "activeContext",
+      "progress"
+    ],
     "espalhados": [
       "decisionsLog",
       "docs/ROADMAP-NKL-CRESCIMENTO-2026"
@@ -20293,6 +20338,10 @@
       "docs/setup",
       "docs/superpowers/specs/2026-11-10-cline-deepseek-mcp-design",
       "docs/superpowers/specs/2026-11-10-nkl-subagent-router-network-design"
+    ],
+    "estojos": [
+      "activeContext",
+      "progress"
     ],
     "estoque": [
       "docs/CHECKLIST-OFFLINE-NKL",
@@ -21193,6 +21242,9 @@
       "docs/architecture",
       "progress"
     ],
+    "expandidos": [
+      "activeContext"
+    ],
     "expandir": [
       "decisionsLog",
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
@@ -21729,11 +21781,18 @@
     "extract-music-pdf-links": [
       "activeContext"
     ],
+    "extract-pdf-product-images": [
+      "activeContext",
+      "progress"
+    ],
     "extraction": [
       "docs/superpowers/plans/2026-11-11-income-guide-november-offer"
     ],
     "extractstripeinvoicesubscriptionid": [
       "decisionsLog"
+    ],
+    "extraidas": [
+      "activeContext"
     ],
     "extraidos": [
       "activeContext",
@@ -21743,6 +21802,9 @@
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
       "docs/superpowers/specs/2026-11-10-login-profile-recovery-design",
       "docs/superpowers/specs/2026-11-10-pwa-ux-notifications-design"
+    ],
+    "extraiu": [
+      "progress"
     ],
     "extras": [
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
@@ -22570,6 +22632,7 @@
       "decisionsLog"
     ],
     "filtro": [
+      "activeContext",
       "decisionsLog",
       "docs/VOISSY-CHECKLIST-POS-DEPLOY",
       "progress"
@@ -23362,6 +23425,10 @@
     ],
     "forwards": [
       "docs/superpowers/plans/2026-11-10-nkl-subagent-router-network"
+    ],
+    "foto": [
+      "activeContext",
+      "progress"
     ],
     "fotograficas": [
       "progress"
@@ -24331,6 +24398,7 @@
       "progress"
     ],
     "globals": [
+      "activeContext",
       "docs/estado_atual",
       "docs/superpowers/plans/2026-11-09-light-theme-depth",
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
@@ -24477,6 +24545,10 @@
       "docs/engenharia-no-cotidiano/puxar-fio-rapido-vs-devagar"
     ],
     "grafico": [
+      "activeContext",
+      "progress"
+    ],
+    "graficos": [
       "activeContext",
       "progress"
     ],
@@ -24663,6 +24735,10 @@
     ],
     "guardara": [
       "docs/superpowers/specs/2026-11-11-guest-checkout-and-auth-stabilization-design"
+    ],
+    "guardas": [
+      "activeContext",
+      "progress"
     ],
     "guards": [
       "docs/ROADMAP-DEPLOY",
@@ -26379,6 +26455,9 @@
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/quality"
     ],
+    "impedindo": [
+      "activeContext"
+    ],
     "impedir": [
       "decisionsLog",
       "docs/design",
@@ -26687,6 +26766,7 @@
       "docs/superpowers/plans/2026-11-11-stripe-only-payments"
     ],
     "inclui": [
+      "activeContext",
       "docs/PASSO-A-PASSO-NKL",
       "docs/ai-product-master-prompt",
       "docs/architecture",
@@ -27099,6 +27179,13 @@
     "inferselect": [
       "docs/estado_atual"
     ],
+    "infinitas": [
+      "activeContext"
+    ],
+    "infinito": [
+      "activeContext",
+      "progress"
+    ],
     "influencer": [
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES"
     ],
@@ -27233,6 +27320,7 @@
       "docs/superpowers/specs/2026-11-11-income-guide-november-offer-design"
     ],
     "iniciais": [
+      "activeContext",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/EBOOK-50-FORMAS-RENDA-EXTRA-AMAZON",
       "docs/ai-product-spec",
@@ -27320,7 +27408,9 @@
       "decisionsLog"
     ],
     "inline": [
-      "docs/superpowers/specs/2026-11-11-auth-and-ad-prototype-design"
+      "activeContext",
+      "docs/superpowers/specs/2026-11-11-auth-and-ad-prototype-design",
+      "progress"
     ],
     "inp": [
       "decisionsLog",
@@ -27392,6 +27482,7 @@
       "docs/CHECKLIST-MESTRE-NKL"
     ],
     "inspect": [
+      "activeContext",
       "docs/OUTREACH-LOTE-FINAL-ENVIADO",
       "docs/superpowers/plans/2026-11-10-nkl-subagent-router-network",
       "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization",
@@ -27568,6 +27659,10 @@
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
       "docs/superpowers/plans/2026-11-11-personalized-guide-assets",
       "docs/toolkit-setup"
+    ],
+    "instrument": [
+      "activeContext",
+      "progress"
     ],
     "instrumentados": [
       "docs/ROADMAP-DEPLOY"
@@ -29522,7 +29617,9 @@
       "progress"
     ],
     "limpos": [
-      "docs/ROADMAP-NKL-CRESCIMENTO-2026"
+      "activeContext",
+      "docs/ROADMAP-NKL-CRESCIMENTO-2026",
+      "progress"
     ],
     "line": [
       "docs/quality",
@@ -30150,6 +30247,7 @@
       "progress"
     ],
     "logos": [
+      "activeContext",
       "docs/architecture",
       "docs/design",
       "progress"
@@ -30184,6 +30282,7 @@
       "systemPatterns"
     ],
     "loja": [
+      "activeContext",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/DISTRIBUICAO-LIVRO-MULTIPLATAFORMA",
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES",
@@ -30205,6 +30304,9 @@
       "docs/site-flow-and-upload-checklist",
       "progress",
       "projectBrief"
+    ],
+    "lojistas": [
+      "progress"
     ],
     "lombada": [
       "activeContext",
@@ -30680,6 +30782,10 @@
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES",
       "docs/PADRAO-CARDS-IA",
+      "progress"
+    ],
+    "mapas": [
+      "activeContext",
       "progress"
     ],
     "mapeados": [
@@ -31395,6 +31501,7 @@
       "docs/quality"
     ],
     "mercado_livre": [
+      "activeContext",
       "docs/estado_atual"
     ],
     "mercadolivre": [
@@ -31909,6 +32016,9 @@
       "decisionsLog",
       "progress"
     ],
+    "miniaturas": [
+      "activeContext"
+    ],
     "minima": [
       "docs/ai-product-master-prompt",
       "docs/quality",
@@ -32036,6 +32146,9 @@
       "docs/setup",
       "progress",
       "techContext"
+    ],
+    "ml": [
+      "activeContext"
     ],
     "mm": [
       "docs/CHECKLIST-MESTRE-NKL",
@@ -32693,6 +32806,10 @@
       "activeContext",
       "progress"
     ],
+    "music-chart": [
+      "activeContext",
+      "progress"
+    ],
     "music-missing-links": [
       "activeContext",
       "progress"
@@ -33142,6 +33259,7 @@
       "activeContext"
     ],
     "nem": [
+      "activeContext",
       "decisionsLog",
       "docs/LINKS-AFILIADOS-PENDENTES",
       "docs/PUBLICADOR-MULTIPLATAFORMA-VIDEOS",
@@ -33706,10 +33824,16 @@
     "nkl_program_secondary_cta_variant_v1": [
       "docs/superpowers/plans/2026-11-09-program-catalog-cta"
     ],
+    "nkl_saved_strings_v1": [
+      "activeContext"
+    ],
     "nkl_tutorial_seen": [
       "docs/architecture",
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics",
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design"
+    ],
+    "nkl_user_music_ratings_v1": [
+      "activeContext"
     ],
     "nkloficial": [
       "activeContext",
@@ -34991,12 +35115,14 @@
       "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization"
     ],
     "opcao": [
+      "activeContext",
       "docs/GUIA-CLOUDFLARE-EMAIL-E-NOTEBOOKLM",
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
       "docs/superpowers/specs/2026-11-10-login-profile-recovery-design",
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design",
       "docs/superpowers/specs/2026-11-10-pwa-ux-notifications-design",
-      "docs/superpowers/specs/2026-11-11-guest-checkout-and-auth-stabilization-design"
+      "docs/superpowers/specs/2026-11-11-guest-checkout-and-auth-stabilization-design",
+      "progress"
     ],
     "opcionais": [
       "decisionsLog",
@@ -35284,6 +35410,10 @@
     "ordenar": [
       "docs/superpowers/plans/2026-11-09-program-catalog-cta",
       "docs/superpowers/specs/2026-11-09-program-catalog-cta-design"
+    ],
+    "ordenavel": [
+      "activeContext",
+      "progress"
     ],
     "ordens": [
       "decisionsLog"
@@ -36173,6 +36303,7 @@
       "decisionsLog"
     ],
     "parallax": [
+      "activeContext",
       "decisionsLog",
       "docs/ROADMAP-DEPLOY",
       "docs/design",
@@ -36189,8 +36320,10 @@
       "systemPatterns"
     ],
     "parallax-background": [
+      "activeContext",
       "docs/estado_atual",
-      "docs/superpowers/specs/2026-11-09-light-theme-depth-design"
+      "docs/superpowers/specs/2026-11-09-light-theme-depth-design",
+      "progress"
     ],
     "parallaxbackground": [
       "docs/superpowers/plans/2026-11-09-light-theme-depth"
@@ -38098,6 +38231,7 @@
       "docs/superpowers/specs/2026-11-10-portal-nkl-auth-catalog-analytics-design"
     ],
     "popup": [
+      "activeContext",
       "docs/specs/portal-nkl-base-home/spec",
       "docs/superpowers/plans/2026-11-09-program-catalog-cta",
       "docs/superpowers/plans/2026-11-11-rifa-livros-campaign",
@@ -41183,6 +41317,10 @@
       "docs/ROADMAP-DEPLOY",
       "docs/VOISSY-CHECKLIST-POS-DEPLOY"
     ],
+    "queixeiras": [
+      "activeContext",
+      "progress"
+    ],
     "quem": [
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/MAPA-AFILIADOS-50-OPORTUNIDADES",
@@ -41848,8 +41986,16 @@
     "recognize": [
       "docs/superpowers/plans/2026-11-11-income-guide-november-offer"
     ],
+    "recolher": [
+      "activeContext",
+      "progress"
+    ],
     "recolhida": [
       "docs/quality"
+    ],
+    "recolhidos": [
+      "activeContext",
+      "progress"
     ],
     "recomenda": [
       "docs/ai-product-master-prompt",
@@ -42135,6 +42281,11 @@
       "docs/ROADMAP-NKL-CRESCIMENTO-2026"
     ],
     "redesenhado": [
+      "activeContext",
+      "progress"
+    ],
+    "redesign": [
+      "activeContext",
       "progress"
     ],
     "redige": [
@@ -42233,6 +42384,7 @@
       "progress"
     ],
     "redundante": [
+      "activeContext",
       "decisionsLog"
     ],
     "redundantes": [
@@ -42449,6 +42601,10 @@
     "regeneradas": [
       "progress"
     ],
+    "regenerado": [
+      "activeContext",
+      "progress"
+    ],
     "regenerados": [
       "activeContext",
       "progress"
@@ -42460,7 +42616,8 @@
       "activeContext"
     ],
     "regex": [
-      "activeContext"
+      "activeContext",
+      "progress"
     ],
     "regiao": [
       "docs/OUTREACH-LOTE-FINAL-ENVIADO",
@@ -42936,6 +43093,7 @@
       "progress"
     ],
     "remote-debugging": [
+      "activeContext",
       "docs/OUTREACH-LOTE-FINAL-ENVIADO"
     ],
     "remotely": [
@@ -43898,6 +44056,12 @@
     ],
     "restauracao": [
       "docs/setup"
+    ],
+    "restauradas": [
+      "activeContext"
+    ],
+    "restaurado": [
+      "progress"
     ],
     "restaurando": [
       "decisionsLog",
@@ -45274,6 +45438,7 @@
       "docs/ROADMAP-DEPLOY"
     ],
     "salvar": [
+      "activeContext",
       "docs/CHECKLIST-OFFLINE-NKL",
       "docs/PADRAO-CARDS-IA",
       "docs/PUBLICADOR-MULTIPLATAFORMA-VIDEOS",
@@ -46940,6 +47105,7 @@
       "progress"
     ],
     "sincronizado": [
+      "activeContext",
       "docs/ROADMAP-DEPLOY",
       "progress"
     ],
@@ -47436,6 +47602,10 @@
     "sort": [
       "docs/superpowers/plans/2026-11-09-program-catalog-cta"
     ],
+    "sortablespecstable": [
+      "activeContext",
+      "progress"
+    ],
     "sorteio": [
       "docs/architecture",
       "docs/superpowers/specs/2026-11-11-rifa-livros-campaign-design",
@@ -47660,9 +47830,11 @@
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics"
     ],
     "spotlight-tutorial": [
+      "activeContext",
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics",
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
-      "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization"
+      "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization",
+      "progress"
     ],
     "spotlighttutorial": [
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics",
@@ -48932,6 +49104,10 @@
       "docs/setup",
       "systemPatterns"
     ],
+    "suspense": [
+      "activeContext",
+      "progress"
+    ],
     "suspenso": [
       "docs/engenharia-no-cotidiano/puxar-fio-rapido-vs-devagar"
     ],
@@ -49085,7 +49261,9 @@
       "docs/specs/portal-nkl-base-home/tasks"
     ],
     "tab": [
-      "docs/superpowers/plans/2026-11-11-rifa-livros-campaign"
+      "activeContext",
+      "docs/superpowers/plans/2026-11-11-rifa-livros-campaign",
+      "progress"
     ],
     "tabela": [
       "activeContext",
@@ -50165,7 +50343,9 @@
       "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf"
     ],
     "tiles": [
-      "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf"
+      "activeContext",
+      "docs/superpowers/plans/2026-11-11-nkl-crescimento-e-entrega-pdf",
+      "progress"
     ],
     "timbre": [
       "docs/SEO-TOPICAL-MAP"
@@ -50245,7 +50425,11 @@
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
       "docs/superpowers/plans/2026-11-11-auth-and-ad-prototype",
       "docs/superpowers/specs/2026-11-09-program-catalog-cta-design",
-      "docs/superpowers/specs/2026-11-10-pwa-ux-notifications-design"
+      "docs/superpowers/specs/2026-11-10-pwa-ux-notifications-design",
+      "progress"
+    ],
+    "tipos-violino": [
+      "activeContext"
     ],
     "tirar": [
       "activeContext",
@@ -51223,10 +51407,12 @@
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics"
     ],
     "tutorial-areas": [
+      "activeContext",
       "docs/architecture",
       "docs/superpowers/plans/2026-11-10-portal-nkl-auth-catalog-analytics",
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications",
-      "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization"
+      "docs/superpowers/plans/2026-11-11-guest-checkout-and-auth-stabilization",
+      "progress"
     ],
     "tutorialarea": [
       "docs/superpowers/plans/2026-11-10-pwa-ux-notifications"
@@ -51852,6 +52038,7 @@
       "docs/superpowers/specs/2026-11-11-auth-and-ad-prototype-design"
     ],
     "url": [
+      "activeContext",
       "decisionsLog",
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18",
       "docs/CHECKLIST-MESTRE-NKL",
@@ -52881,6 +53068,7 @@
       "docs/AUDITORIA-SAUDE-PRODUCAO-2026-12-18"
     ],
     "vazamento": [
+      "activeContext",
       "decisionsLog",
       "progress"
     ],
@@ -53670,6 +53858,7 @@
       "progress"
     ],
     "visual": [
+      "activeContext",
       "decisionsLog",
       "docs/NOTEBOOKLM-PIPELINE-ENTREGAVEIS",
       "docs/PADRAO-CARDS-IA",
@@ -54063,7 +54252,9 @@
       "docs/CHECKLIST-MESTRE-NKL"
     ],
     "webp": [
-      "docs/ROADMAP-DEPLOY"
+      "activeContext",
+      "docs/ROADMAP-DEPLOY",
+      "progress"
     ],
     "webpage": [
       "docs/superpowers/specs/2026-11-09-seo-renda-extra-design"
