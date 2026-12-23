@@ -71,6 +71,140 @@ export type DiscoveryTagDefinition = {
   slugs: readonly string[];
 };
 
+export type ProgramDeviceKey = 'iphone' | 'android' | 'computador';
+
+export type ProgramDeviceProfile = {
+  devices: readonly ProgramDeviceKey[];
+  iphonePriority?: boolean;
+};
+
+export const DEVICE_FILTER_OPTIONS: ReadonlyArray<{
+  key: ProgramDeviceKey;
+  label: string;
+}> = [
+  { key: 'iphone', label: 'iPhone' },
+  { key: 'android', label: 'Android' },
+  { key: 'computador', label: 'Computador' },
+];
+
+const DEVICE_LABELS_BY_KEY: Record<ProgramDeviceKey, string> = {
+  iphone: 'iPhone',
+  android: 'Android',
+  computador: 'Computador',
+};
+
+const ALL_DEVICES: readonly ProgramDeviceKey[] = ['iphone', 'android', 'computador'];
+const MOBILE_ONLY: readonly ProgramDeviceKey[] = ['iphone', 'android'];
+const COMPUTER_ONLY: readonly ProgramDeviceKey[] = ['computador'];
+const ANDROID_AND_COMPUTER: readonly ProgramDeviceKey[] = ['android', 'computador'];
+const IPHONE_ONLY: readonly ProgramDeviceKey[] = ['iphone'];
+
+export const PROGRAM_DEVICE_COMPATIBILITY: Record<
+  (typeof PARTNER_PROGRAM_SLUGS)[number],
+  ProgramDeviceProfile
+> = {
+  'afiliados-b2b-tubebuddy-make': { devices: ALL_DEVICES },
+  'marketplaces-afiliados': { devices: ALL_DEVICES },
+  aligner: { devices: COMPUTER_ONLY },
+  'amazon-influencer': { devices: ALL_DEVICES, iphonePriority: true },
+  'amazon-kdp-ebooks': { devices: COMPUTER_ONLY },
+  apphub: { devices: IPHONE_ONLY, iphonePriority: true },
+  attapoll: { devices: MOBILE_ONLY },
+  'automacao-ia-negocios-locais': { devices: COMPUTER_ONLY },
+  'babel-audio': { devices: ALL_DEVICES },
+  bilibili: { devices: ALL_DEVICES },
+  billo: { devices: MOBILE_ONLY, iphonePriority: true },
+  'claru-ia': { devices: MOBILE_ONLY, iphonePriority: true },
+  clickworker: { devices: ALL_DEVICES },
+  'clipping-videos-remunerado': { devices: ALL_DEVICES },
+  'comunidades-pagas-skool-systeme': { devices: ALL_DEVICES },
+  'creator-space': { devices: ALL_DEVICES, iphonePriority: true },
+  crowdato: { devices: ALL_DEVICES },
+  dataannotation: { devices: ALL_DEVICES },
+  dscout: { devices: ALL_DEVICES, iphonePriority: true },
+  'edicao-cortes-virais-ia': { devices: ALL_DEVICES },
+  elevenlabs: { devices: ALL_DEVICES },
+  'entrevistas-b2b-respondent-user-interviews': { devices: ALL_DEVICES },
+  'canal-dark-youtube-notebooklm': { devices: ALL_DEVICES },
+  'learn-to-earn-bolsas-digitais': { devices: COMPUTER_ONLY },
+  fiverr: { devices: COMPUTER_ONLY },
+  flambra: { devices: MOBILE_ONLY, iphonePriority: true },
+  fluencify: { devices: MOBILE_ONLY, iphonePriority: true },
+  goodwall: { devices: MOBILE_ONLY, iphonePriority: true },
+  'trafego-pago-negocios-locais': { devices: COMPUTER_ONLY },
+  'guia-ferramentas-ia': { devices: ALL_DEVICES },
+  honeygain: { devices: ANDROID_AND_COMPUTER },
+  hotmart: { devices: ALL_DEVICES },
+  hub: { devices: MOBILE_ONLY, iphonePriority: true },
+  joinbrands: { devices: MOBILE_ONLY, iphonePriority: true },
+  jumptask: { devices: ALL_DEVICES },
+  'loja-templates-etsy-gumroad': { devices: COMPUTER_ONLY },
+  'mercado-pago': { devices: ALL_DEVICES },
+  mercor: { devices: COMPUTER_ONLY },
+  'micro-saas-vibe-coding': { devices: COMPUTER_ONLY },
+  micro1: { devices: COMPUTER_ONLY },
+  'milhas-cashback-pontos': { devices: ALL_DEVICES },
+  mindrift: { devices: COMPUTER_ONLY },
+  'monetizacao-atencao-web': { devices: ALL_DEVICES },
+  'montink-embaixador': { devices: ALL_DEVICES },
+  'nyte-x': { devices: MOBILE_ONLY, iphonePriority: true },
+  oneforma: { devices: ALL_DEVICES },
+  'otimizacao-google-meu-negocio': { devices: ALL_DEVICES },
+  'outlier-ai': { devices: COMPUTER_ONLY },
+  'pawns-app': { devices: ALL_DEVICES },
+  'printful-print-on-demand': { devices: COMPUTER_ONLY },
+  'producao-videos-ia': { devices: COMPUTER_ONLY },
+  prolific: { devices: ALL_DEVICES },
+  'quintoandar-indica-ai': { devices: ALL_DEVICES },
+  'redes-cpa-affiliaxe': { devices: ALL_DEVICES },
+  'serp-raters-welocalize-telus': { devices: COMPUTER_ONLY },
+  sideshift: { devices: ALL_DEVICES },
+  'sourcing-importacao-revenda': { devices: ALL_DEVICES },
+  'testes-ux-narrados': { devices: ALL_DEVICES, iphonePriority: true },
+  testlio: { devices: ALL_DEVICES, iphonePriority: true },
+  'tiktok-shop': { devices: MOBILE_ONLY, iphonePriority: true },
+  'ugc-roster': { devices: MOBILE_ONLY, iphonePriority: true },
+  upwork: { devices: COMPUTER_ONLY },
+  utest: { devices: ALL_DEVICES, iphonePriority: true },
+  voissy: { devices: ALL_DEVICES },
+  'walmart-marketplace-revenda': { devices: COMPUTER_ONLY },
+};
+
+const DEFAULT_DEVICE_PROFILE: ProgramDeviceProfile = { devices: ALL_DEVICES };
+
+export function getProgramDeviceProfile(slug: string): ProgramDeviceProfile {
+  return (
+    PROGRAM_DEVICE_COMPATIBILITY[slug as (typeof PARTNER_PROGRAM_SLUGS)[number]] ??
+    DEFAULT_DEVICE_PROFILE
+  );
+}
+
+export function matchesProgramDevice(slug: string, device: ProgramDeviceKey): boolean {
+  return getProgramDeviceProfile(slug).devices.includes(device);
+}
+
+export function getProgramDeviceSearchTerms(slug: string): string[] {
+  const profile = getProgramDeviceProfile(slug);
+  const terms: string[] = [];
+  if (profile.devices.includes('iphone')) {
+    terms.push('iphone', 'ios', 'apple');
+  }
+  if (profile.devices.includes('android')) {
+    terms.push('android');
+  }
+  if (profile.devices.includes('computador')) {
+    terms.push('computador', 'pc', 'notebook', 'desktop');
+  }
+  if (profile.iphonePriority) {
+    terms.push('prioridade iphone');
+  }
+  return terms;
+}
+
+export function getProgramDeviceLabels(slug: string): string[] {
+  return getProgramDeviceProfile(slug).devices.map((device) => DEVICE_LABELS_BY_KEY[device]);
+}
+
 export const DISCOVERY_TAGS: readonly DiscoveryTagDefinition[] = [
   {
     label: 'Ganhar sem fazer nada',

@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useFormStatus } from 'react-dom';
-import { BellPlus, Bookmark, CalendarPlus, ChevronDown, GraduationCap, HelpCircle, Search, Share2, SlidersHorizontal, X } from 'lucide-react';
+import { BellPlus, Bookmark, CalendarPlus, ChevronDown, GraduationCap, HelpCircle, Laptop, Search, Share2, SlidersHorizontal, Smartphone, X } from 'lucide-react';
 import type { PartnerProgramCard } from '@/actions/partner-programs';
 import { submitPartnerReview } from '@/actions/partner-programs';
 import { Pagination } from '@/components/ui/pagination';
@@ -27,7 +27,15 @@ import { ProgramSecondaryOffer } from '@/components/income/program-secondary-off
 import { ProgramStrategies } from '@/components/income/program-strategies';
 import { SaveProgramButton, useSavedProgramSlugs } from '@/components/income/save-program-button';
 import { SmartTagList } from '@/components/income/smart-tag-list';
-import { DISCOVERY_TAGS } from '@/lib/partner-program-catalog';
+import {
+  DEVICE_FILTER_OPTIONS,
+  DISCOVERY_TAGS,
+  getProgramDeviceLabels,
+  getProgramDeviceProfile,
+  getProgramDeviceSearchTerms,
+  matchesProgramDevice,
+  type ProgramDeviceKey,
+} from '@/lib/partner-program-catalog';
 import { getRecommendedCourseForProgram } from '@/lib/partner-program-courses';
 import { buildPartnerOutboundUrl } from '@/lib/partner-commercial';
 import { getMultiPlatformChoices, getMultiProjectCardHint } from '@/lib/multi-project-programs';
@@ -216,6 +224,7 @@ export function PartnerProgramsBrowser({
   const [selectedProgram, setSelectedProgram] = useState<PartnerProgramCard | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedDiscoveryTag, setSelectedDiscoveryTag] = useState<string | null>(null);
+  const [selectedDevice, setSelectedDevice] = useState<ProgramDeviceKey | null>(null);
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [expandedDescriptionSlugs, setExpandedDescriptionSlugs] = useState<string[]>([]);
   const [showReferralModal, setShowReferralModal] = useState(false);
@@ -240,13 +249,19 @@ export function PartnerProgramsBrowser({
     const objParam = search.get('objetivo')?.trim() ?? undefined;
     const curParam = search.get('moeda')?.trim() ?? undefined;
     const engParam = search.get('ingles')?.trim() ?? undefined;
-    if (!qParam && !objParam && !curParam && !engParam) return;
+    const rawDevice = search.get('dispositivo')?.trim().toLowerCase();
+    const deviceParam: ProgramDeviceKey | null =
+      rawDevice === 'iphone' || rawDevice === 'android' || rawDevice === 'computador'
+        ? rawDevice
+        : null;
+    if (!qParam && !objParam && !curParam && !engParam && !deviceParam) return;
 
     const frame = window.requestAnimationFrame(() => {
       if (qParam) setQuery(qParam);
       if (objParam) setUrlObjective(objParam);
       if (curParam) setUrlCurrency(curParam);
       if (engParam) setUrlEnglish(engParam);
+      if (deviceParam) setSelectedDevice(deviceParam);
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
@@ -331,16 +346,19 @@ export function PartnerProgramsBrowser({
   const activeFilterCount =
     (category !== 'todas' ? 1 : 0)
     + (difficulty !== 'todas' ? 1 : 0)
+    + (selectedDevice !== null ? 1 : 0)
     + (sort !== 'relevancia' ? 1 : 0)
     + (sortDirection !== 'desc' ? 1 : 0);
 
   const hasAnyActiveFilter =
     Boolean(selectedDiscoveryTag)
+    || Boolean(selectedDevice)
     || Boolean(query.trim())
     || activeFilterCount > 0;
 
   function resetAllFilters(): void {
     setSelectedDiscoveryTag(null);
+    setSelectedDevice(null);
     setCategory('todas');
     setDifficulty('todas');
     setSort('relevancia');
@@ -354,8 +372,14 @@ export function PartnerProgramsBrowser({
     [programs]
   );
 
+  const normalizedSearchQuery = deferredQuery.trim().toLocaleLowerCase('pt-BR');
+  const isIphoneContext =
+    selectedDevice === 'iphone'
+    || normalizedSearchQuery.includes('iphone')
+    || normalizedSearchQuery.includes('ios');
+
   const filteredPrograms = useMemo(() => {
-    const normalizedQuery = deferredQuery.trim().toLocaleLowerCase('pt-BR');
+    const normalizedQuery = normalizedSearchQuery;
     const selectedSlugs = DISCOVERY_TAGS.find((tag) => tag.label === selectedDiscoveryTag)?.slugs;
     const filtered = programs.filter((program) => {
       const searchable = [
@@ -364,12 +388,14 @@ export function PartnerProgramsBrowser({
         program.shortDescription,
         ...program.tags,
         ...program.communityTags,
+        ...getProgramDeviceSearchTerms(program.slug),
       ].join(' ').toLocaleLowerCase('pt-BR');
 
       const objectiveMatches = urlObjective !== 'celular'
         || DISCOVERY_TAGS.find((tag) => tag.label === 'Renda extra pelo celular')?.slugs.includes(program.slug);
       const currencyMatches = urlCurrency !== 'usd' || program.averageEarning.startsWith('US$');
       const englishMatches = urlEnglish !== 'nao' || program.languages.includes('Português');
+      const deviceMatches = !selectedDevice || matchesProgramDevice(program.slug, selectedDevice);
 
       const matchesSelectedTag = !selectedSlugs
         || selectedSlugs.includes(program.slug)
@@ -378,6 +404,7 @@ export function PartnerProgramsBrowser({
       return objectiveMatches
         && currencyMatches
         && englishMatches
+        && deviceMatches
         && matchesSelectedTag
         && (!normalizedQuery || searchable.includes(normalizedQuery))
         && (category === 'todas' || program.category === category)
@@ -385,7 +412,14 @@ export function PartnerProgramsBrowser({
     });
 
     return [...filtered].sort((left, right) => {
-      if (sort === 'relevancia') return comparePartnerProgramRelevance(left, right);
+      if (sort === 'relevancia') {
+        if (isIphoneContext) {
+          const leftPriority = getProgramDeviceProfile(left.slug).iphonePriority ? 1 : 0;
+          const rightPriority = getProgramDeviceProfile(right.slug).iphonePriority ? 1 : 0;
+          if (leftPriority !== rightPriority) return rightPriority - leftPriority;
+        }
+        return comparePartnerProgramRelevance(left, right);
+      }
 
       const comparison = sort === 'nome'
         ? left.name.localeCompare(right.name, 'pt-BR')
@@ -395,7 +429,7 @@ export function PartnerProgramsBrowser({
 
       return sortDirection === 'asc' ? comparison : comparison * -1;
     });
-  }, [category, deferredQuery, difficulty, programs, selectedDiscoveryTag, sort, sortDirection, urlCurrency, urlEnglish, urlObjective]);
+  }, [category, difficulty, isIphoneContext, normalizedSearchQuery, programs, selectedDevice, selectedDiscoveryTag, sort, sortDirection, urlCurrency, urlEnglish, urlObjective]);
 
   const embeddedResources = useMemo(
     () => PAID_PRODUCTS.filter((product) => EMBEDDED_PORTAL_RESOURCE_SLUGS.includes(product.slug as (typeof EMBEDDED_PORTAL_RESOURCE_SLUGS)[number])),
@@ -744,11 +778,12 @@ export function PartnerProgramsBrowser({
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-neon">
             Escolha como você quer ganhar
           </p>
-          {selectedDiscoveryTag && (
+          {(selectedDiscoveryTag || selectedDevice) && (
             <button
               type="button"
               onClick={() => {
                 setSelectedDiscoveryTag(null);
+                setSelectedDevice(null);
                 setCurrentPage(1);
               }}
               className="text-xs font-bold text-neon underline underline-offset-2 hover:opacity-80"
@@ -756,6 +791,39 @@ export function PartnerProgramsBrowser({
               Ver todas as oportunidades
             </button>
           )}
+        </div>
+        <div
+          data-testid="device-filter-strip"
+          className="mb-3 flex flex-wrap items-center gap-2 border-b border-border/70 pb-3"
+        >
+          <span className="mr-1 text-xs font-bold uppercase tracking-wide opacity-70">
+            Por dispositivo
+          </span>
+          {DEVICE_FILTER_OPTIONS.map((option) => {
+            const isSelected = selectedDevice === option.key;
+            const DeviceIcon = option.key === 'computador' ? Laptop : Smartphone;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => {
+                  startTransition(() => {
+                    setSelectedDevice(isSelected ? null : option.key);
+                    setCurrentPage(1);
+                  });
+                  if (!isSelected) scrollToCards();
+                }}
+                className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${isSelected
+                  ? 'border-neon bg-neon text-black font-bold'
+                  : 'border-border bg-background/85 text-foreground hover:border-neon hover:text-neon'
+                  }`}
+              >
+                <DeviceIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{option.label}</span>
+              </button>
+            );
+          })}
         </div>
         <div className="flex flex-wrap gap-2">
           {DISCOVERY_TAGS.map((tag) => {
@@ -799,7 +867,7 @@ export function PartnerProgramsBrowser({
                 setSelectedDiscoveryTag(null);
                 setCurrentPage(1);
               }}
-              placeholder="Pesquisar oportunidade..."
+              placeholder="Pesquisar oportunidade (ex.: iPhone, Android, dólar)..."
               className="min-h-11 w-full rounded-xl border border-border bg-background pl-10 pr-9 py-2.5 text-sm outline-none transition-colors focus:border-neon"
             />
             {query.trim().length > 0 && (
@@ -843,6 +911,11 @@ export function PartnerProgramsBrowser({
         <p className="text-sm opacity-75">{filteredPrograms.length} oportunidades encontradas</p>
         {hasAnyActiveFilter && (
           <div className="flex flex-wrap items-center gap-2">
+            {selectedDevice && (
+              <span className="rounded-full border border-neon/40 bg-neon/10 px-3 py-1 text-xs font-bold text-neon">
+                Dispositivo: {DEVICE_FILTER_OPTIONS.find((item) => item.key === selectedDevice)?.label ?? selectedDevice}
+              </span>
+            )}
             {selectedDiscoveryTag && (
               <span className="rounded-full border border-neon/40 bg-neon/10 px-3 py-1 text-xs font-bold text-neon">
                 Objetivo: {selectedDiscoveryTag}
@@ -1060,6 +1133,11 @@ export function PartnerProgramsBrowser({
                     {program.commercialBadge && (
                       <span className="rounded-full border border-emerald-500/60 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                         {program.commercialBadge}
+                      </span>
+                    )}
+                    {isIphoneContext && getProgramDeviceProfile(program.slug).iphonePriority && (
+                      <span className="rounded-full border border-neon/50 bg-neon/10 px-2.5 py-0.5 text-[10px] font-bold text-neon">
+                        Prioridade iPhone
                       </span>
                     )}
                   </div>
@@ -1292,6 +1370,9 @@ export function PartnerProgramsBrowser({
               <span className="inline-flex items-center rounded-full border border-neon/40 px-3 py-1 font-medium capitalize text-neon">
                 {selectedProgram.difficulty}
               </span>
+              <span className="inline-flex items-center rounded-full border border-border bg-background/60 px-3 py-1 font-medium">
+                Dispositivos: {getProgramDeviceLabels(selectedProgram.slug).join(', ')}
+              </span>
             </div>
             <p className="mt-4 whitespace-pre-line text-sm leading-relaxed opacity-85">
               {selectedProgram.longDescription || selectedProgram.shortDescription}
@@ -1520,6 +1601,30 @@ export function PartnerProgramsBrowser({
             </div>
 
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="text-sm sm:col-span-2">
+                <span className="mb-2 block text-xs font-bold uppercase tracking-wide opacity-65">Dispositivo</span>
+                <select
+                  value={selectedDevice ?? 'todos'}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setSelectedDevice(
+                      value === 'iphone' || value === 'android' || value === 'computador'
+                        ? value
+                        : null,
+                    );
+                    setCurrentPage(1);
+                  }}
+                  className="min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 outline-none focus:border-neon"
+                >
+                  <option value="todos">Todos os dispositivos</option>
+                  {DEVICE_FILTER_OPTIONS.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
               <label className="text-sm sm:col-span-2">
                 <span className="mb-2 block text-xs font-bold uppercase tracking-wide opacity-65">Categoria</span>
                 <select
