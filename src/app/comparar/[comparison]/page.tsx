@@ -20,6 +20,9 @@ type Params = Promise<{ comparison: string }>;
 export const revalidate = 3600;
 
 export function generateStaticParams() {
+  if (!process.env.DATABASE_URL) {
+    return [];
+  }
   return STRING_COMPARISONS.map((entry) => ({ comparison: entry.slug }));
 }
 

@@ -10,6 +10,31 @@ updated: 2026-12-18
 Formato fixo de 3 linhas por entrada: Decisao / Motivo / Descartado. Entradas mais
 recentes no topo. Contexto: [[systemPatterns]], [[techContext]], [[projectBrief]].
 
+## ADR-051 (2026-12-24) AliExpress 5a loja com 538 shortlinks oficiais e alerta de falsificacao
+- Decisao: expandir `StoreKey`/UI/PDF para 5 lojas incluindo `aliexpress`, gerar `538/538` shortlinks `s.click.aliexpress.com/e/...` via endpoint oficial Batch CSV do AliExpress Portals (`trackingId=default`, `shipTo=BR`, max 150/lote), fazer merge multi-chave em `buildMusicFourStoreLinks`, desambiguar contrabaixo somente quando nao for item multi-instrumento (`upright double bass 3/4`) e exibir pill flutuante `Risco: falsificação` apenas em marcas europeias/americanas via `resolveAliExpressWarningBadge`.
+- Motivo: monetizar buscas internacionais com links oficiais rastreados sem quebrar a linha unica das 5 lojas no desktop (`ySpread=0`), proteger o usuario contra pirataria de marcas caras e evitar baixo eletrico nos resultados de contrabaixo acustico.
+- Descartado: usar deep-link nao suportado pelo painel, manter `.find()` que parava em entrada AliExpress-only descartando `meli.la/`, ou exibir alerta generico em marcas honestas chinesas/nacionais (`Alice`, `FOM`, `Spalla`, `Orquezz`).
+
+## ADR-050 (2026-12-24) Votos comunitarios e sugestoes musicais
+- Decisao: persistir votos por usuario/item, agregar coordenadas na leitura, aceitar sugestoes autenticadas ou anonimas pelo servidor e moderar status somente com role admin; criar policies RLS restritivas na migration `0062`.
+- Motivo: habilitar contribuicoes comunitarias sem tornar votos editaveis por terceiros e manter moderacao e dados agregados no backend existente.
+- Descartado: gravar votos no navegador como fonte canonica, permitir escrita anonima de votos ou executar a migration remota nesta entrega.
+
+## ADR-050 (2026-12-24) Sound Chart v3 — 12 abas, zoom real por layout, `?v=4`, votos/sugestoes e taxonomia real
+- Decisao: expandir para 12 abas (`surdinas`, `estandartes`, `espigoes`), corrigir taxonomia real (breus BR incl. Sieg/Pierre Guillaume, Despiau A-D/Ecolier, Aubert sem N7, Teller/Bausch 1-3*, Barsa 5 niveis, Milo Stamm 3 niveis, 8 cases contrabaixo), trocar CSS `scale(zoom)` por dimensionamento real (`CANVAS*zoom`, `TILE*zoom`, `?v=4`), remover D-pad/tela cheia, tornar lista tabela ordenavel e criar migration `0062` (`music_chart_position_votes`, `music_item_suggestions`).
+- Motivo: eliminar imagens borradas no zoom e cache `immutable` de 1 ano entre localhost/prod, refletir taxonomia real da luteria, garantir 4 lojas acima da dobra e habilitar curadoria colaborativa autenticada.
+- Descartado: manter `transform: scale()` no container pai, fotos genericas/placeholder em cavaletes/breus ou aplicar migration `0062`/deploy sem aprovacao explicita.
+
+## ADR-049 (2026-12-24) 9a aba Acessorios, expansao Cello (45), notas Espaleiras e guard Preview /comparar
+- Decisao: adicionar `'acessorios'` (`ACCESSORY_CHART_ITEMS`, 30 itens), +24 jogos reais de violoncelo (substituindo Giannini/NIG inexistentes por Orquezz Semi Pro e Dominante Orchestral), `communityScore` explicito nas 18 espaleiras, 54 novos shortlinks `meli.la/` (`437` chaves) e `if (!process.env.DATABASE_URL) return [];` em `/comparar/[comparison]/page.tsx`.
+- Motivo: fechar todas as pendencias dos `/btw` musicais com 100% de fotos reais e afiliados diretos (`0` Busca direta) e impedir falha do Vercel Preview sem `DATABASE_URL`.
+- Descartado: manter Giannini/NIG sem linha regular de violoncelo no Brasil, depender de score hash automatico nas espaleiras ou inventar URLs `meli.la/`.
+
+## ADR-048 (2026-12-24) Fusao dos 95 shortlinks reais e coordenadas dos tipos superiores
+- Decisao: mesclar as 95 entradas verificadas em `GENERATED_AFFILIATE_SHORTLINKS` em ordem alfabetica, preservar todas as entradas existentes/Shopee e corrigir somente `tipo-barroco-historico` para `x=11,y=91` e `tipo-oficina-master` para `x=55,y=92`.
+- Motivo: fechar a cobertura oficial Mercado Livre sem inventar URLs, eliminar duplicidades e manter separacao horizontal >=14 entre os niveis superiores do mapa.
+- Descartado: recalcular ou mover outros tiles, substituir links ausentes por busca direta ou criar URLs `meli.la/` locais.
+
 ## ADR-047 (2026-12-23) Monetização dos fallbacks e lookup preciso por tipo de instrumento
 - Decisao: substituir o fallback Shopee cru pelo redirect oficial universal com sub_id saneado e manter cinco candidatos determinísticos para shortlinks Mercado Livre; limitar a expansão acústica a `instrument === contrabaixo` e gerar templates por tipo e instrumento.
 - Motivo: eliminar busca direta não rastreada, preservar links oficiais existentes e impedir que itens como tipos de instrumento ou equipamentos herdem `contrabaixo acustico 3/4` apenas por `instruments` multi-instrumento.

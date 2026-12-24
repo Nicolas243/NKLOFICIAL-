@@ -64,6 +64,18 @@ const UPPER_STRINGS_SLUGS: ReadonlyArray<MusicInstrumentSlug> = [
   'violino-eletrico',
 ]
 
+const STRING_AND_LOWER_SLUGS: ReadonlyArray<MusicInstrumentSlug> = [
+  'violino',
+  'viola',
+  'violoncelo',
+  'contrabaixo',
+]
+
+const CELLO_AND_BASS_SLUGS: ReadonlyArray<MusicInstrumentSlug> = [
+  'violoncelo',
+  'contrabaixo',
+]
+
 function buildInstrumentChildren(
   baseHref: string,
   slugs: ReadonlyArray<MusicInstrumentSlug> = ALL_INSTRUMENT_SLUGS,
@@ -153,6 +165,32 @@ function buildMusicNavGroups(instrument: MusicInstrumentSlug): NavGroup[] {
               href: withMusicInstrumentHref('/guia-de-cordas?tab=tipos-instrumento', instrument),
               label: 'Tipos de Instrumento',
               children: buildInstrumentChildren('/guia-de-cordas?tab=tipos-instrumento'),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=acessorios', instrument),
+              label: 'Acessórios',
+              children: buildInstrumentChildren('/guia-de-cordas?tab=acessorios'),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=surdinas', instrument),
+              label: 'Surdinas',
+              children: buildInstrumentChildren('/guia-de-cordas?tab=surdinas'),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=estandartes', instrument),
+              label: 'Estandartes',
+              children: buildInstrumentChildren(
+                '/guia-de-cordas?tab=estandartes',
+                STRING_AND_LOWER_SLUGS,
+              ),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=espigoes', instrument),
+              label: 'Espigões',
+              children: buildInstrumentChildren(
+                '/guia-de-cordas?tab=espigoes',
+                CELLO_AND_BASS_SLUGS,
+              ),
             },
           ],
         },

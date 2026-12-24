@@ -5,18 +5,14 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, ExternalLink, Store } from 'lucide-react';
 import type { MusicStoreLink, StoreKey } from '@/lib/music-affiliate-links';
 
-const STORE_DISPLAY_ORDER: readonly StoreKey[] = [
-  'amazon',
-  'mercado_livre',
-  'shopee',
-  'ebay',
-];
+const STORE_DISPLAY_ORDER: readonly StoreKey[] = ['amazon', 'mercado_livre', 'shopee', 'ebay', 'aliexpress'];
 
 const STORE_SHORT_LABELS: Record<StoreKey, string> = {
   amazon: 'Amazon',
   mercado_livre: 'Mercado Livre',
   shopee: 'Shopee',
   ebay: 'eBay',
+  aliexpress: 'AliExpress',
 };
 
 function getOrderedStores(
@@ -72,6 +68,15 @@ export const STORE_BRAND_STYLES: Record<
       'border-[#0064D2]/40 hover:border-[#0064D2] dark:border-[#0064D2]/50 dark:hover:border-[#3B82F6]',
     badgeClass: 'bg-white text-[#0064D2] border border-slate-200',
     textClass: 'text-[#004A9E] dark:text-[#60A5FA]',
+  },
+  aliexpress: {
+    label: 'AliExpress',
+    accentBg:
+      'bg-[#E62E04]/10 hover:bg-[#E62E04]/18 dark:bg-[#E62E04]/15 dark:hover:bg-[#E62E04]/25',
+    borderClass:
+      'border-[#E62E04]/45 hover:border-[#E62E04] dark:border-[#FF4747]/50 dark:hover:border-[#FF4747]',
+    badgeClass: 'bg-[#E62E04] text-white',
+    textClass: 'text-[#B52303] dark:text-[#FF7A5C]',
   },
 };
 
@@ -176,6 +181,37 @@ export function StoreBrandIcon({
           fill="none"
           stroke="#EE4D2D"
           strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  if (store === 'aliexpress') {
+    return (
+      <svg
+        viewBox="0 0 32 32"
+        className={className}
+        aria-hidden="true"
+        focusable="false"
+      >
+        <rect width="32" height="32" rx="7" fill="#E62E04" />
+        <path
+          d="M11.5 11.5V9.8a4.5 4.5 0 0 1 9 0v1.7"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M8.5 11.5h15l-1.1 13.1a2 2 0 0 1-2 1.8h-8.8a2 2 0 0 1-2-1.8L8.5 11.5Z"
+          fill="#FFFFFF"
+        />
+        <path
+          d="M12.4 17.5c1.8 1.9 5.4 1.9 7.2 0"
+          fill="none"
+          stroke="#E62E04"
+          strokeWidth="2.1"
           strokeLinecap="round"
         />
       </svg>
@@ -302,14 +338,17 @@ export function StorePurchaseGrid({
 }) {
   const orderedStores = getOrderedStores(stores);
   const isStack = layout === 'stack';
+  const hasWarningBadge = orderedStores.some((entry) =>
+    Boolean(entry.warningBadge),
+  );
 
   return (
     <div className="flex flex-col gap-2">
       <div
         className={
           isStack
-            ? 'flex flex-col gap-2'
-            : 'grid grid-cols-2 sm:grid-cols-4 gap-2'
+            ? `flex flex-col gap-2.5${hasWarningBadge ? ' pt-2' : ''}`
+            : `grid grid-cols-2 sm:grid-cols-5 gap-1.5${hasWarningBadge ? ' pt-2.5' : ''}`
         }
       >
         {orderedStores.map((entry) => (
@@ -333,8 +372,19 @@ function StorePurchaseButton({ entry }: { entry: MusicStoreLink }) {
           ? 'noopener noreferrer sponsored'
           : 'noopener noreferrer'
       }
-      className={`group flex min-w-0 items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 transition-all ${brand.accentBg} ${brand.borderClass}`}
+      className={`group relative flex min-w-0 items-center justify-between gap-1 rounded-lg border px-2 py-1.5 transition-all ${brand.accentBg} ${brand.borderClass}`}
     >
+      {entry.warningBadge && (
+        <span className="absolute -top-2.5 right-1 z-10 rounded bg-surface">
+          <span
+            title="Atenção: marca frequentemente falsificada no AliExpress. Confira vendedor oficial e procedência antes de comprar."
+            data-testid="aliexpress-warning-badge"
+            className="pointer-events-auto inline-flex items-center whitespace-nowrap rounded border border-amber-500/50 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-wide text-amber-800 dark:text-amber-300"
+          >
+            {entry.warningBadge}
+          </span>
+        </span>
+      )}
       <span className="flex min-w-0 items-center gap-1.5">
         <StoreBrandIcon store={entry.store} className="h-5 w-5 shrink-0" />
         <span className="min-w-0">
@@ -367,9 +417,16 @@ export function CompactStoreRow({
 }: {
   stores: ReadonlyArray<MusicStoreLink>;
 }) {
+  const orderedStores = getOrderedStores(stores);
+  const hasWarningBadge = orderedStores.some((entry) =>
+    Boolean(entry.warningBadge),
+  );
+
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-      {getOrderedStores(stores).map((entry) => (
+    <div
+      className={`grid grid-cols-2 sm:grid-cols-5 gap-1.5${hasWarningBadge ? ' pt-2.5' : ''}`}
+    >
+      {orderedStores.map((entry) => (
         <StorePurchaseButton key={entry.store} entry={entry} />
       ))}
     </div>

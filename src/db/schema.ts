@@ -387,6 +387,52 @@ export const partnerSuggestions = pgTable('partner_suggestions', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+export const musicChartPositionVotes = pgTable(
+  'music_chart_position_votes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .references(() => userProfiles.id, { onDelete: 'cascade' })
+      .notNull(),
+    tab: varchar('tab', { length: 64 }).notNull(),
+    instrument: varchar('instrument', { length: 40 }).notNull(),
+    itemId: varchar('item_id', { length: 160 }).notNull(),
+    x: numeric('x', { precision: 5, scale: 2 }).notNull(),
+    y: numeric('y', { precision: 5, scale: 2 }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    unique('music_chart_votes_user_item_unique').on(
+      table.userId,
+      table.tab,
+      table.instrument,
+      table.itemId,
+    ),
+    index('music_chart_votes_tab_instrument_item_idx').on(
+      table.tab,
+      table.instrument,
+      table.itemId,
+    ),
+  ],
+);
+
+export const musicItemSuggestions = pgTable('music_item_suggestions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').references(() => userProfiles.id, { onDelete: 'set null' }),
+  tab: varchar('tab', { length: 64 }).notNull(),
+  instrument: varchar('instrument', { length: 40 }).notNull(),
+  itemName: varchar('item_name', { length: 180 }).notNull(),
+  brand: varchar('brand', { length: 120 }),
+  estimatedPrice: varchar('estimated_price', { length: 80 }),
+  referenceUrl: text('reference_url'),
+  notes: text('notes'),
+  status: varchar('status', { length: 24 }).default('pending').notNull(),
+  adminNotes: text('admin_notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  reviewedAt: timestamp('reviewed_at'),
+});
+
 export const partnerReferralLeads = pgTable('partner_referral_leads', {
   id: uuid('id').defaultRandom().primaryKey(),
   programId: uuid('program_id')

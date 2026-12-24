@@ -5,6 +5,7 @@ import { userProfiles } from '@/db/schema';
 import { createClient } from '@/lib/supabase/server';
 import { getMusicAdminData } from '@/actions/admin-music';
 import { AdminAreaNav } from '@/components/admin/admin-area-nav';
+import { MusicModerationQueue } from '@/components/admin/music-moderation-queue';
 import { MusicAdminManager } from '@/components/admin/music-admin-manager';
 
 export const metadata = {
@@ -54,7 +55,14 @@ export default async function AdminMusicPage() {
           </p>
         </div>
       ) : (
-        <MusicAdminManager strings={data.strings} directories={data.directories} />
+        <div className="space-y-6">
+          <MusicAdminManager strings={data.strings} directories={data.directories} />
+          <MusicModerationQueue
+            suggestions={data.suggestions}
+            communityChartSummary={data.communityChartSummary}
+            pendingMigration={data.pendingMigration}
+          />
+        </div>
       )}
     </div>
   );

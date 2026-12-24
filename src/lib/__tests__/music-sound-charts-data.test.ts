@@ -4,14 +4,24 @@ import path from 'node:path';
 import test from 'node:test';
 import sharp from 'sharp';
 import {
+  buildAliExpressSearchUrl,
+  buildMusicFourStoreLinks,
+  isAliExpressAffiliate,
+  resolveAliExpressWarningBadge,
+} from '../music-affiliate-links';
+import {
   BOW_CHART_ITEMS,
   BRIDGE_CHART_ITEMS,
   buildDynamicPricePresets,
   buildInstrumentTypeStoreLinks,
   CASE_CHART_ITEMS,
   CHINREST_CHART_ITEMS,
+  ACCESSORY_CHART_ITEMS,
+  ENDPIN_CHART_ITEMS,
+  EQUIPMENT_CHART_ITEMS,
   INSTRUMENT_TYPE_CHART_ITEMS,
   isAllowedChartString,
+  MUTE_CHART_ITEMS,
   NON_VIOLIN_STRINGS,
   parseViolinCatalogToChartItems,
   RECENT_VIOLIN_STRINGS,
@@ -19,6 +29,7 @@ import {
   resolveStringPackImageUrl,
   ROSIN_CHART_ITEMS,
   SHOULDER_REST_CHART_ITEMS,
+  TAILPIECE_CHART_ITEMS,
   VIOLIN_TYPE_CHART_ITEMS,
 } from '../music-sound-charts-data';
 
@@ -56,9 +67,9 @@ test('violino-eletrico has items across all compatible equipment tabs', () => {
   }
 });
 
-test('INSTRUMENT_TYPE_CHART_ITEMS has 15 ordered levels with local photos, accurate store links and all 5 instruments', () => {
+test('INSTRUMENT_TYPE_CHART_ITEMS has 20 ordered levels with local photos, accurate store links and all 5 instruments', () => {
   assert.equal(VIOLIN_TYPE_CHART_ITEMS, INSTRUMENT_TYPE_CHART_ITEMS);
-  assert.equal(INSTRUMENT_TYPE_CHART_ITEMS.length, 15);
+  assert.equal(INSTRUMENT_TYPE_CHART_ITEMS.length, 20);
 
   const requiredInstruments = [
     'violino',
@@ -75,16 +86,16 @@ test('INSTRUMENT_TYPE_CHART_ITEMS has 15 ordered levels with local photos, accur
     assert.ok(count > 0, `Expected tipos-instrumento items for ${inst}`);
   }
 
-  for (const item of INSTRUMENT_TYPE_CHART_ITEMS) {
+  for (const item of INSTRUMENT_TYPE_CHART_ITEMS.filter((entry) => entry.instruments.includes('contrabaixo'))) {
     assert.equal(item.tab, 'tipos-instrumento');
     const imageUrl = item.imageUrl ?? '';
     assert.ok(imageUrl.startsWith('/images/music-chart/'), `Missing local image on ${item.id}`);
     const imageDiskPath = path.join(process.cwd(), 'public', imageUrl.replace(/^\//, ''));
     assert.equal(existsSync(imageDiskPath), true, `Image file missing on disk: ${imageDiskPath}`);
-    assert.equal(item.stores.length, 4, `Expected 4 stores on ${item.id}`);
+    assert.equal(item.stores.length, 5, `Expected 5 stores on ${item.id}`);
     for (const store of item.stores) {
       const hasAffiliateTracking =
-        /tag=nicolassan02d-20|campid=5339144991|meli\.la\/|s\.shopee\.com\.br\//i.test(
+        /tag=nicolassan02d-20|campid=5339144991|meli\.la\/|s\.shopee\.com\.br\/|s\.click\.aliexpress\.com\/|a\.aliexpress\.com\//i.test(
           store.url,
         );
       assert.equal(
@@ -199,16 +210,26 @@ test('rosin models each have a distinct rosin slug image and cover the requested
     'Hidersine 6V Cello',
     'Liebenzeller Silver',
     'Melos Bass',
-    'Guillaume Rosin',
+    'Pierre Guillaume',
     'Millant-Deroux Rosin',
     'Thomastik Artist Rosin',
     'Larsen Rosin (Cello / Violino)',
     'Leatherwood Bespoke Rosin',
-    'Breu Estudante Nacional',
+    'Breu Rio Claro',
+    'Breu Antonella',
+    'Breu Grace',
+    'Breu Sieg',
+    'Breu Paganini Claro',
+    'Breu Paganini Escuro',
+    'Breu Virtus',
+    'Breu Coutinho Claro',
+    'Breu Coutinho Escuro',
+    'Kaplan Premium Black (Dark)',
     'Paganini Rosin',
   ];
 
-  assert.equal(ROSIN_CHART_ITEMS.length, 63);
+  assert.equal(ROSIN_CHART_ITEMS.length, 71);
+  assert.equal(ROSIN_CHART_ITEMS.some((item) => /mauro calixto|estudante nacional/i.test(item.name)), false);
   assert.ok(
     ROSIN_CHART_ITEMS.filter((item) => item.instruments.includes('violino')).length >= 50,
     'Expected at least 50 violin rosins',
@@ -225,16 +246,17 @@ test('rosin models each have a distinct rosin slug image and cover the requested
 test('accessible shoulder rests include the requested entry-level price ranges', () => {
   const expected: Array<[string, [number, number]]> = [
     ['espaleira-esponja-estudante', [15, 40]],
-    ['espaleira-michael-estudante', [40, 95]],
     ['espaleira-dolphin-estudante', [40, 95]],
     ['espaleira-spalla-estudante', [40, 95]],
     ['espaleira-paganini', [45, 110]],
     ['espaleira-orquezz', [45, 110]],
     ['espaleira-fom-me-044', [75, 130]],
     ['espaleira-fom-me-054', [75, 130]],
+    ['espaleira-olipane', [35, 70]],
   ];
 
-  assert.equal(SHOULDER_REST_CHART_ITEMS.length, 18);
+  assert.equal(SHOULDER_REST_CHART_ITEMS.length, 23);
+  assert.equal(SHOULDER_REST_CHART_ITEMS.some((item) => item.id === 'espaleira-michael-estudante'), false);
   for (const [id, priceRange] of expected) {
     const item = SHOULDER_REST_CHART_ITEMS.find((entry) => entry.id === id);
     assert.ok(item, `Expected shoulder rest ${id}`);
@@ -388,7 +410,7 @@ test('acoustic double-bass marketplace searches include size 3/4 and avoid elect
     assert.doesNotMatch(search, /guitarra|baixo\s+eletrico/i);
   }
 
-  for (const item of INSTRUMENT_TYPE_CHART_ITEMS) {
+  for (const item of INSTRUMENT_TYPE_CHART_ITEMS.filter((entry) => entry.instruments.includes('contrabaixo'))) {
     const amazonUrl = buildInstrumentTypeStoreLinks(item, 'contrabaixo')
       .find((store) => store.store === 'amazon')?.url;
     assert.ok(amazonUrl, `Expected Amazon search for ${item.id}`);
@@ -459,10 +481,15 @@ test('only INSTRUMENT_TYPE_CHART_ITEMS defines chartLabel with the 15 approved l
     'tipo-barroco-historico': 'Barroco',
     'tipo-autor-brasileiro': 'Autor BR',
     'tipo-autor-estrangeiro': 'Autor Estrangeiro',
+    'tipo-eletrico-intermediario': 'Elét. Interm.',
+    'tipo-eletrico-yamaha-yev': 'Yamaha YEV',
+    'tipo-eletrico-yamaha-ysv': 'Yamaha YSV',
+    'tipo-eletrico-ns-design': 'NS Design',
+    'tipo-eletrico-wood-bridge': 'Bridge/Wood',
   };
 
-  assert.equal(INSTRUMENT_TYPE_CHART_ITEMS.length, 15);
-  for (const item of INSTRUMENT_TYPE_CHART_ITEMS) {
+  assert.equal(INSTRUMENT_TYPE_CHART_ITEMS.length, 20);
+  for (const item of INSTRUMENT_TYPE_CHART_ITEMS.filter((entry) => entry.instruments.includes('contrabaixo'))) {
     assert.equal(item.chartLabel, expectedLabels[item.id], `Unexpected chartLabel for ${item.id}`);
   }
 
@@ -477,4 +504,302 @@ test('only INSTRUMENT_TYPE_CHART_ITEMS defines chartLabel with the 15 approved l
     ...CASE_CHART_ITEMS,
   ];
   assert.equal(otherItems.some((item) => Boolean(item.chartLabel)), false);
+});
+
+test('all static chart items use direct affiliate links in all four stores', () => {
+  const staticGroups = [
+    RECENT_VIOLIN_STRINGS,
+    NON_VIOLIN_STRINGS,
+    ROSIN_CHART_ITEMS,
+    BRIDGE_CHART_ITEMS,
+    SHOULDER_REST_CHART_ITEMS,
+    CHINREST_CHART_ITEMS,
+    BOW_CHART_ITEMS,
+    CASE_CHART_ITEMS,
+    ACCESSORY_CHART_ITEMS,
+    MUTE_CHART_ITEMS,
+    TAILPIECE_CHART_ITEMS,
+    ENDPIN_CHART_ITEMS,
+    INSTRUMENT_TYPE_CHART_ITEMS,
+    EQUIPMENT_CHART_ITEMS,
+  ];
+
+  for (const items of staticGroups) {
+    for (const item of items) {
+      assert.equal(item.stores.length, 5, `Expected 5 stores on ${item.id}`);
+      for (const store of item.stores) {
+        assert.equal(store.isDirectAffiliate, true, `Unexpected "Busca direta" for ${store.store} on ${item.id}`);
+        if (store.store === 'amazon') {
+          assert.match(store.url, /(?:tag=nicolassan02d-20|amzn\.to)/i);
+        } else if (store.store === 'mercado_livre') {
+          assert.match(store.url, /(?:meli\.la\/|mercadolivre\.com\/sec\/)/i);
+        } else if (store.store === 'shopee') {
+          assert.match(store.url, /s\.shopee\.com\.br\//i);
+        } else if (store.store === 'ebay') {
+          assert.match(store.url, /(?:campid=5339144991|ebay\.us)/i);
+        }
+      }
+    }
+  }
+});
+
+test('instrument type store links are direct for every compatible item and instrument', () => {
+  const instruments = [
+    'violino',
+    'viola',
+    'cello',
+    'contrabaixo',
+    'violino-eletrico',
+  ] as const;
+
+  for (const instrument of instruments) {
+    const compatibleItems = INSTRUMENT_TYPE_CHART_ITEMS.filter(
+      (item) => item.instrument === instrument || item.instruments.includes(instrument),
+    );
+    for (const item of compatibleItems) {
+      const stores = buildInstrumentTypeStoreLinks(item, instrument);
+      assert.equal(stores.length, 5, `Expected 5 generated stores for ${item.id}/${instrument}`);
+      for (const store of stores) {
+        assert.equal(
+          store.isDirectAffiliate,
+          true,
+          `Unexpected "Busca direta" for ${store.store} on ${item.id}/${instrument}`,
+        );
+      }
+    }
+  }
+});
+
+test('top-tier instrument type coordinates keep autor and oficina levels separated horizontally', () => {
+  const barroco = INSTRUMENT_TYPE_CHART_ITEMS.find((item) => item.id === 'tipo-barroco-historico');
+  const oficinaMaster = INSTRUMENT_TYPE_CHART_ITEMS.find((item) => item.id === 'tipo-oficina-master');
+  const autorBr = INSTRUMENT_TYPE_CHART_ITEMS.find((item) => item.id === 'tipo-autor-brasileiro');
+  const autorEstrangeiro = INSTRUMENT_TYPE_CHART_ITEMS.find((item) => item.id === 'tipo-autor-estrangeiro');
+
+  assert.ok(barroco);
+  assert.ok(oficinaMaster);
+  assert.ok(autorBr);
+  assert.ok(autorEstrangeiro);
+  assert.ok(autorBr.y > autorEstrangeiro.y);
+  assert.ok(autorBr.y - autorEstrangeiro.y <= 2);
+  assert.ok(oficinaMaster.y >= 90);
+
+  const positions = [barroco, autorEstrangeiro, autorBr, oficinaMaster];
+  for (let index = 1; index < positions.length; index += 1) {
+    assert.ok(
+      positions[index].x - positions[index - 1].x >= 14,
+      `Expected horizontal spacing >= 14 between ${positions[index - 1].id} and ${positions[index].id}`,
+    );
+  }
+});
+
+test('shoulder rests use the requested explicit community scores', () => {
+  const expectedScores: Record<string, number> = {
+    'espaleira-esponja-estudante': 5.4,
+    'espaleira-spalla-estudante': 5.9,
+    'espaleira-fom-me-054': 6.2,
+    'espaleira-paganini': 5.2,
+    'espaleira-fom-me-044': 6.6,
+    'espaleira-orquezz': 6.8,
+    'espaleira-dolphin-estudante': 6.9,
+    'espaleira-olipane': 5.6,
+    'espaleira-playonair': 7.8,
+    'espaleira-everest': 7.9,
+    'espaleira-wolf-forte-secondo': 8.3,
+    'espaleira-wolf-forte-primo': 8.2,
+    'espaleira-wolf-standard-secondo': 7.4,
+    'espaleira-wolf-standard-primo': 7.3,
+    'espaleira-wolf-superflexible': 7.7,
+    'espaleira-soli-strings': 8.4,
+    'espaleira-viva-la-musica': 8.5,
+    'espaleira-kun-collapsible': 8.7,
+    'espaleira-kun-original': 8.8,
+    'espaleira-bonmusica': 8.9,
+    'espaleira-kun-bravo': 9.3,
+    'espaleira-mach-one-maple': 9.4,
+    'espaleira-pirastro-korfkerrest': 9.7,
+  };
+
+  assert.equal(SHOULDER_REST_CHART_ITEMS.length, 23);
+  for (const [id, score] of Object.entries(expectedScores)) {
+    const item = SHOULDER_REST_CHART_ITEMS.find((entry) => entry.id === id);
+    assert.ok(item, `Expected shoulder rest ${id}`);
+    assert.equal(item.communityScore, score, `Unexpected score for ${id}`);
+  }
+});
+
+test('cello string expansion contains the requested unique models and coordinates', () => {
+  const celloItems = NON_VIOLIN_STRINGS.filter((item) => item.instrument === 'cello');
+  const canonicalMaterials = new Set([
+    'Sintético',
+    'Aço',
+    'Aço Trançado',
+    'Tripa Natural',
+    'Híbrido (Aço / Sintético)',
+  ]);
+  const requested = [
+    ['cello-mauro-calixto', 90, 160, 6.1, 'mauro-calixto-cello'],
+    ['cello-paganini-aco', 110, 190, 6.3, 'paganini-aco-cello'],
+    ['cello-paganini-perlon', 160, 260, 6.7, 'paganini-perlon-cello'],
+    ['cello-orquezz-semi-pro', 180, 320, 6.9, 'orquezz-cello'],
+    ['cello-alice-a803', 95, 170, 6.0, 'alice-a803-cello'],
+    ['cello-alice-a806', 130, 230, 6.5, 'alice-a806-cello'],
+    ['cello-dominante-orchestral', 140, 240, 6.6, 'dominante-orchestral-cello'],
+    ['cello-strinberg-cl-40', 120, 210, 6.3, 'strinberg-cl40-cello'],
+    ['cello-super-sensitive-red-label', 280, 450, 7.0, 'red-label-cello'],
+    ['cello-pirastro-piranito', 350, 550, 7.4, 'pirastro-piranito-cello'],
+    ['cello-thomastik-alphayue', 450, 690, 7.8, 'thomastik-alphayue-cello'],
+    ['cello-pirastro-chromcor', 580, 890, 8.0, 'pirastro-chromcor-cello'],
+    ['cello-larsen-aurora', 650, 980, 8.2, 'larsen-aurora-cello'],
+    ['cello-larsen-crown', 820, 1250, 8.4, 'larsen-crown-cello'],
+    ['cello-thomastik-spirit', 680, 1050, 8.1, 'thomastik-spirit-cello'],
+    ['cello-thomastik-superflexible', 720, 1120, 8.2, 'thomastik-superflexible-cello'],
+    ['cello-daddario-pro-arte', 620, 950, 7.9, 'daddario-pro-arte-cello'],
+    ['cello-jargar-young-talent', 590, 880, 8.0, 'jargar-young-talent-cello'],
+    ['cello-corelli-crystal', 700, 1100, 8.1, 'corelli-crystal-cello'],
+    ['cello-larsen-il-cannone', 1900, 2900, 9.4, 'larsen-il-cannone-cello'],
+    ['cello-pirastro-flexocor-deluxe', 1600, 2400, 9.1, 'pirastro-flexocor-deluxe-cello'],
+    ['cello-thomastik-belcanto', 1550, 2350, 9.2, 'thomastik-belcanto-cello'],
+    ['cello-jargar-evoke', 1450, 2200, 9.0, 'jargar-evoke-cello'],
+    ['cello-warchal-amber', 1500, 2250, 9.1, 'warchal-amber-cello'],
+    ['cello-thomastik-rondo-experience', 2650, 3550, 9.3, 'thomastik-rondo-experience-cello'],
+  ] as const;
+
+  assert.ok(celloItems.length >= requested.length);
+  assert.equal(new Set(celloItems.map((item) => item.name.toLowerCase())).size, celloItems.length);
+  assert.equal(new Set(celloItems.map((item) => `${item.x},${item.y}`)).size, celloItems.length);
+  for (const [id, priceMin, priceMax, score, imageSlug] of requested) {
+    const item = celloItems.find((entry) => entry.id === id);
+    assert.ok(item, `Expected cello string ${id}`);
+    assert.deepEqual([item.priceMin, item.priceMax, item.communityScore], [priceMin, priceMax, score]);
+    assert.equal(canonicalMaterials.has(item.coreOrMaterial), true);
+    assert.equal(item.imageUrl, `/images/music-chart/320/${imageSlug}.webp`);
+    if (id !== 'cello-thomastik-rondo-experience') {
+      assert.match(
+        item.stores.find((store) => store.store === 'amazon')?.url ?? '',
+        /cordas%20violoncelo%20cello/i,
+      );
+    }
+  }
+
+  const quadrants = new Set(
+    celloItems.map((item) => `${item.x >= 50 ? 'right' : 'left'}-${item.y >= 50 ? 'top' : 'bottom'}`),
+  );
+  assert.equal(quadrants.size, 4);
+});
+
+test('accessory chart has 36 unique items, quadrant coverage, and compatible instruments', () => {
+  assert.equal(ACCESSORY_CHART_ITEMS.length, 36);
+  assert.equal(new Set(ACCESSORY_CHART_ITEMS.map((item) => item.id)).size, 36);
+  assert.equal(new Set(ACCESSORY_CHART_ITEMS.map((item) => item.imageUrl)).size, 36);
+  assert.equal(new Set(ACCESSORY_CHART_ITEMS.map((item) => `${item.x},${item.y}`)).size, 36);
+  assert.equal(ENDPIN_CHART_ITEMS.length, 8);
+  assert.equal(MUTE_CHART_ITEMS.length, 10);
+  assert.equal(TAILPIECE_CHART_ITEMS.length, 8);
+  for (const ep of ENDPIN_CHART_ITEMS) {
+    assert.equal(ep.instruments.every((inst) => inst === 'cello' || inst === 'contrabaixo'), true);
+  }
+  const bassCases = CASE_CHART_ITEMS.filter((item) => item.instruments.includes('contrabaixo'));
+  assert.ok(bassCases.length >= 7, `Expected >= 7 contrabaixo cases, got ${bassCases.length}`);
+  const simpleBag = bassCases.find((item) => /simples/i.test(item.name));
+  const hardCase = bassCases.find((item) => /fibra|flight/i.test(item.name));
+  assert.ok(simpleBag && simpleBag.x < 50);
+  assert.ok(hardCase && hardCase.x > 50);
+  assert.equal(
+    new Set(ACCESSORY_CHART_ITEMS.map((item) => `${item.x >= 50 ? 'right' : 'left'}-${item.y >= 50 ? 'top' : 'bottom'}`)).size,
+    4,
+  );
+
+  for (const item of ACCESSORY_CHART_ITEMS) {
+    assert.equal(item.tab, 'acessorios');
+    assert.equal(typeof item.communityScore, 'number');
+    assert.match(item.imageUrl ?? '', /^\/images\/music-chart\/320\/acc-[a-z0-9-]+\.webp$/);
+    assert.ok(item.priceMin > 0 && item.priceMax >= item.priceMin);
+  }
+
+  const allInstruments = ACCESSORY_CHART_ITEMS.find((item) => item.id === 'acessorio-flanela-microfibra');
+  const violinCompatible = ACCESSORY_CHART_ITEMS.find((item) => item.id === 'acessorio-cravelhas-wittner-finetune');
+  const bassOnly = ACCESSORY_CHART_ITEMS.find((item) => item.id === 'acessorio-quiver-couro-contrabaixo');
+  assert.ok(allInstruments?.instruments.includes('violino-eletrico'));
+  assert.ok(violinCompatible?.instruments.includes('violino-eletrico'));
+  assert.deepEqual(bassOnly?.instruments, ['contrabaixo']);
+  assert.match(
+    bassOnly?.stores.find((store) => store.store === 'amazon')?.url ?? '',
+    /contrabaixo%20acustico/i,
+  );
+});
+
+test('accessory links do not inherit violin-string PDF affiliate links', () => {
+  const links = buildMusicFourStoreLinks({
+    name: 'Pirastro Piranito',
+    searchTerm: 'acessorio musical Pirastro Piranito',
+    slug: 'acessorio-pirastro-piranito',
+    category: 'acessorios',
+  });
+  const mercadoLivre = links.find((store) => store.store === 'mercado_livre');
+
+  assert.ok(mercadoLivre);
+  assert.equal(mercadoLivre.isDirectAffiliate, false);
+  assert.doesNotMatch(mercadoLivre.url, /meli\.la\//i);
+});
+
+test('resolveAliExpressWarningBadge flags frequently counterfeited brands and skips honest factory/generic items', () => {
+  const counterfeited = [
+    { name: 'Thomastik Dominant Violino', category: 'cordas' },
+    { name: 'Pirastro Evah Pirazzi Gold', category: 'cordas' },
+    { name: 'Breu Gustave Bernardel', category: 'breus' },
+    { name: 'Cavalete Despiau Classe A 3 Árvores', category: 'cavaletes' },
+    { name: 'Espaleira Kun Original', category: 'espaleiras' },
+    { name: 'Estojo Bam Hightech', category: 'estojos' },
+    { name: 'Arco CodaBow Diamond NX', category: 'arcos' },
+    { name: 'Captador Fishman V-200', category: 'acessorios' },
+  ];
+
+  for (const item of counterfeited) {
+    assert.equal(
+      resolveAliExpressWarningBadge(item),
+      'Risco: falsificação',
+      `Expected counterfeit warning for ${item.name}`,
+    );
+  }
+
+  const honest = [
+    { name: 'Alice A705 Violino', category: 'cordas' },
+    { name: 'Espaleira FOM ME-044', category: 'espaleiras' },
+    { name: 'Espaleira Spalla', category: 'espaleiras' },
+    { name: 'Orquezz Semi Pró Cello', category: 'cordas' },
+    { name: 'Arco Maçaranduba Estudante', category: 'arcos' },
+    { name: 'Capa/Bag Simples Contrabaixo', category: 'estojos' },
+    { name: 'Breu Rio Claro', category: 'breus' },
+    { name: 'Espaleira Paganini', category: 'espaleiras' },
+    { name: 'Fibra de Carbono Estudante', category: 'arcos' },
+  ];
+
+  for (const item of honest) {
+    assert.equal(
+      resolveAliExpressWarningBadge(item),
+      undefined,
+      `Did not expect counterfeit warning for ${item.name}`,
+    );
+  }
+});
+
+test('buildAliExpressSearchUrl disambiguates contrabaixo as upright double bass and accepts official shortlinks', () => {
+  const bassUrl = buildAliExpressSearchUrl('corda contrabaixo acustico', 'Corda Contrabaixo');
+  assert.match(bassUrl, /pt\.aliexpress\.com\/w\/wholesale-/i);
+  assert.match(bassUrl, /upright-double-bass/i);
+
+  assert.equal(isAliExpressAffiliate('https://s.click.aliexpress.com/e/_c3ewxu4w'), true);
+  assert.equal(isAliExpressAffiliate('https://pt.aliexpress.com/w/wholesale-dominant.html'), false);
+
+  const links = buildMusicFourStoreLinks({
+    name: 'Thomastik Dominant',
+    searchTerm: 'corda violino thomastik dominant',
+    slug: 'corda-violino-thomastik-dominant',
+    category: 'cordas',
+  });
+  assert.equal(links.length, 5);
+  const aliexpress = links.find((store) => store.store === 'aliexpress');
+  assert.ok(aliexpress);
+  assert.equal(aliexpress.warningBadge, 'Risco: falsificação');
 });

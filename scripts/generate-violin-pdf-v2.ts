@@ -49,6 +49,7 @@ const STORE_SHORT_LABELS: Record<StoreKey, string> = {
   mercado_livre: 'Mercado Livre',
   shopee: 'Shopee Brasil',
   ebay: 'eBay',
+  aliexpress: 'AliExpress',
 };
 
 const ICONIC_VIOLIN_KEYWORDS = [
@@ -953,6 +954,11 @@ const BASE_CSS = `
     border-color: #64748b;
     color: #0f172a !important;
   }
+  .store-aliexpress {
+    background: #fee2e2;
+    border-color: #e62e04;
+    color: #b91c1c !important;
+  }
   table.data-table {
     width: 100%;
     border-collapse: collapse;
@@ -1364,6 +1370,7 @@ function countDirectLinksByStore(items: readonly SoundChartItem[]): Record<Store
     mercado_livre: 0,
     shopee: 0,
     ebay: 0,
+    aliexpress: 0,
   };
   for (const item of items) {
     for (const store of item.stores) {

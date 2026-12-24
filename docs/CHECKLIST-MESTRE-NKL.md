@@ -26,9 +26,8 @@ Lista unificada e priorizada com tudo o que depende apenas das suas contas exter
 5. **Inspeção de URL e "Página com redirecionamento" no Google Search Console (`https://nkloficial.com.br/`):**
    - Auditoria técnica local/ao vivo concluída em 2026-11-26: **115/115 URLs de `sitemap.xml` retornam HTTP 200 com 0 redirecionamentos e 0 erros**, e há **0 links internos em `src/` apontando para rotas com redirect** (os únicos redirecionamentos ativos são os `301` intencionais de legado em `next.config.ts`/`src/proxy.ts` + HTTP->HTTPS `308`).
    - Arquitetura GEO + IndexNow implantada em 2026-11-27: chave `public/a7f4c92e1b8d40539e6c1a2f8b4d7e03.txt` + `npm run seo:indexnow`, `/llms.txt`, `/llms-full.txt`, `robots.ts` liberando crawlers de IA (`OAI-SearchBot`, `ChatGPT-User`, `PerplexityBot`, `Claude-SearchBot`, `ClaudeBot`, `Applebot`, `Google-Extended`), `/metodologia`, BLUF, tabelas SSR, Schema `@graph` (`@id`), `lastmod` honesto no `sitemap.xml` e 22 páginas de comparativos (`/programas/comparar/*` + `/comparar/*`).
-   - Faltam apenas estas ações externas no navegador:
-     - **Bing Webmaster Tools (1 clique -> alimenta ChatGPT Search e Copilot):** acessar `https://www.bing.com/webmasters`, clicar em **Import from Google Search Console** e confirmar o `sitemap.xml` + status do IndexNow.
-     - **Google Search Console:** inspecionar os exemplos de "Página com redirecionamento", conferir `sitemap.xml` atualizado e solicitar indexação das rotas principais (`/`, `/programas`, `/metodologia`, `/idiomas`, `/blog/aprender/ingles`, `/blog/aprender/chines`, `/ofertas/bussola-negocios`, `/ia/oferta`, `/guias/renda-extra`, `/catalogo`, `/comparar`).
+   - **Bing Webmaster Tools:** importação do Google Search Console e confirmação do `sitemap.xml` + status do IndexNow concluídas em 2026-12-24.
+   - **Google Search Console:** inspecionar os exemplos de "Página com redirecionamento", conferir `sitemap.xml` atualizado e solicitar indexação das rotas principais (`/`, `/programas`, `/metodologia`, `/idiomas`, `/blog/aprender/ingles`, `/blog/aprender/chines`, `/ofertas/bussola-negocios`, `/ia/oferta`, `/guias/renda-extra`, `/catalogo`, `/comparar`).
 6. **Leaked Password Protection no Supabase (Opcional ao fazer upgrade para Pro):**
    - O único `WARN` restante no Supabase Security Advisor (`auth_leaked_password_protection`) exige plano Pro em Authentication -> Attack Protection.
 
@@ -56,3 +55,12 @@ Lista unificada e priorizada com tudo o que depende apenas das suas contas exter
    - **15 Pacotes NotebookLM (`private-assets/notebooklm-packs/`, gerar com `npm run nlm:sources`):** textos-fonte, prompts, manifestos, `30` capas `16:9` e `9:16`, `captions.srt` e `metadata-upload.json`. Suba no NotebookLM (ou use `run-notebooklm-batch.ps1` com `notebooklm login`), baixe `audio.mp3`/`audio.m4a`, instale `winget install Gyan.FFmpeg` e rode `npm run nlm:render -- --all` (`npm run nlm:render`). Depois vincule os links em `src/lib/ai-course.ts` (`videoEmbedUrl` / `audioUrl`). Ver [NOTEBOOKLM-PIPELINE-ENTREGAVEIS.md](./NOTEBOOKLM-PIPELINE-ENTREGAVEIS.md).
    - **Publicador Social (`/admin/publicador` e `npm run social:publish`):** adaptadores oficiais para Bluesky, Threads, Mastodon, X, YouTube, TikTok, Instagram, Facebook, Bilibili + Postiz/Webhook (Kwai, Pinterest, LinkedIn, Reddit, Telegram). Preencha as credenciais OAuth/App Password no `.env.local` conforme [PUBLICADOR-MULTIPLATAFORMA-VIDEOS.md](./PUBLICADOR-MULTIPLATAFORMA-VIDEOS.md).
 10. ~~**Push Nativo de Sistema Operacional (VAPID Web Push):**~~ CONCLUÍDO em 2026-11-26 (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT=mailto:contato@nkloficial.com.br` gravadas no `.env.local` e sincronizadas na Vercel Production; `/api/notifications/push/config` verificado ao vivo com `enabled: true` no deploy `dpl_HzGuUdSDG79hCekYdj2eRjFJq81x`).
+
+## Execução manual pendente após esta entrega
+
+- [ ] **Item 3 — APIs de marketing (`bfd16b04`):** concluir manualmente o vínculo do vídeo nas APIs de marketing.
+- [ ] **Item 5 — Monetização, KDP, publicador e parcerias:** concluir manualmente as configurações e publicações externas descritas nesta checklist.
+
+## Curadoria musical futura
+
+- [ ] **Agrupar espaleiras iniciantes genéricas:** agrupar futuramente os modelos de entrada idênticos vendidos sob nomes diferentes.

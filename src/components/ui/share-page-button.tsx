@@ -49,11 +49,22 @@ export function SharePageButton({
       <button
         type="button"
         onClick={() => void share()}
-        className={`inline-flex min-h-11 items-center gap-2 rounded-md border border-neon/50 px-3 py-2 text-sm font-bold text-neon hover:border-neon hover:bg-neon/10 ${compact ? 'rounded-full' : ''}`}
+        className={
+          compact
+            ? 'inline-flex h-11 w-11 items-center justify-center rounded-full border border-neon/50 p-0 text-neon hover:border-neon hover:bg-neon/10'
+            : 'inline-flex min-h-11 items-center gap-2 rounded-md border border-neon/50 px-3 py-2 text-sm font-bold text-neon hover:border-neon hover:bg-neon/10'
+        }
         aria-label={`Compartilhar ${title}`}
+        title={title || 'Compartilhar página'}
       >
-        <Share2 size={16} aria-hidden="true" />
-        <span>{compact ? 'Compartilhar página' : 'Compartilhar'}</span>
+        {compact ? (
+          <Share2 size={18} aria-hidden="true" />
+        ) : (
+          <>
+            <Share2 size={16} aria-hidden="true" />
+            <span>Compartilhar</span>
+          </>
+        )}
       </button>
       {message && <span role="status" className="text-xs text-neon">{message}</span>}
     </span>

@@ -9,7 +9,7 @@ export const revalidate = 86400;
 export const metadata: Metadata = {
   title: 'Guia e Mapas de Timbre de Cordas e Equipamentos',
   description:
-    'Explore mapas interativos 2D de cordas, breus, cavaletes, espaleiras, queixeiras, arcos, estojos e tipos de instrumento com avaliações e links para lojas.',
+    'Explore 12 mapas interativos 2D de cordas, breus, cavaletes, espaleiras, queixeiras, arcos, estojos, tipos de instrumento, acessórios, surdinas, estandartes e espigões com avaliações e links para lojas.',
   alternates: { canonical: absoluteSiteUrl('/guia-de-cordas') },
 };
 
@@ -21,7 +21,7 @@ function SoundChartLoadingFallback() {
       className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 md:p-6"
     >
       <div className="flex flex-wrap gap-2">
-        {Array.from({ length: 8 }).map((_, idx) => (
+        {Array.from({ length: 12 }).map((_, idx) => (
           <div
             key={idx}
             className="h-9 w-28 animate-pulse rounded-xl border border-border bg-background/80"
@@ -68,9 +68,9 @@ export default async function GuiaDeCordasPage() {
           O Guia Definitivo e Mapas de Timbre
         </h1>
         <p className="text-sm md:text-base opacity-80 leading-relaxed">
-          Compare cordas, breus, cavaletes, espaleiras, queixeiras, arcos, estojos e tipos de
-          instrumento em mapas acústicos visuais com filtros sob demanda,
-          favoritos sincronizados e avaliações pessoais.
+          Compare 12 equipamentos em mapas visuais: cordas, breus, cavaletes, espaleiras,
+          queixeiras, arcos, estojos, tipos de instrumento, acessórios, surdinas, estandartes
+          e espigões, com filtros sob demanda, favoritos sincronizados e avaliações pessoais.
         </p>
       </header>
 

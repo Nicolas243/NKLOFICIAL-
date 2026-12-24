@@ -3,9 +3,16 @@
 import { asc, desc, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
-import { businessDirectory, stringsCatalog, userProfiles } from '@/db/schema';
+import {
+  businessDirectory,
+  musicChartPositionVotes,
+  musicItemSuggestions,
+  stringsCatalog,
+  userProfiles,
+} from '@/db/schema';
 import { normalizeStringCoreCategory } from '@/lib/music-sound-charts-data';
 import { createClient } from '@/lib/supabase/server';
+import { sql } from 'drizzle-orm';
 
 export type MusicAdminActionResult =
   | { ok: true; message: string; savedAt: string }
@@ -51,9 +58,33 @@ export type AdminBusinessDirectoryItem = {
   createdAt: string;
 };
 
+export type AdminMusicItemSuggestion = {
+  id: string;
+  tab: string;
+  instrument: string;
+  itemName: string;
+  brand: string | null;
+  estimatedPrice: string | null;
+  referenceUrl: string | null;
+  notes: string | null;
+  createdAt: string;
+};
+
+export type AdminMusicChartSummary = {
+  tab: string;
+  instrument: string;
+  itemId: string;
+  avgX: number;
+  avgY: number;
+  voteCount: number;
+};
+
 export type MusicAdminData = {
   strings: AdminStringItem[];
   directories: AdminBusinessDirectoryItem[];
+  suggestions: AdminMusicItemSuggestion[];
+  communityChartSummary: AdminMusicChartSummary[];
+  pendingMigration: boolean;
 };
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -142,6 +173,19 @@ function extractPgCode(error: unknown): string | null {
   return null;
 }
 
+async function queryWithMissingTableFallback<T>(
+  query: Promise<T>,
+): Promise<{ value: T | null; missingTable: boolean }> {
+  try {
+    return { value: await query, missingTable: false };
+  } catch (error) {
+    if (extractPgCode(error) === '42P01') {
+      return { value: null, missingTable: true };
+    }
+    throw error;
+  }
+}
+
 function toSafeAffiliateMap(value: unknown): Record<string, string> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   const result: Record<string, string> = {};
@@ -156,10 +200,49 @@ function toSafeAffiliateMap(value: unknown): Record<string, string> {
 export async function getMusicAdminData(): Promise<MusicAdminData> {
   await requireAdmin();
 
-  const [stringRows, directoryRows] = await Promise.all([
+  const [stringRows, directoryRows, suggestionsResult, chartSummaryResult] = await Promise.all([
     db.select().from(stringsCatalog).orderBy(asc(stringsCatalog.name)),
     db.select().from(businessDirectory).orderBy(desc(businessDirectory.createdAt)),
+    queryWithMissingTableFallback(
+      db
+        .select({
+          id: musicItemSuggestions.id,
+          tab: musicItemSuggestions.tab,
+          instrument: musicItemSuggestions.instrument,
+          itemName: musicItemSuggestions.itemName,
+          brand: musicItemSuggestions.brand,
+          estimatedPrice: musicItemSuggestions.estimatedPrice,
+          referenceUrl: musicItemSuggestions.referenceUrl,
+          notes: musicItemSuggestions.notes,
+          createdAt: musicItemSuggestions.createdAt,
+        })
+        .from(musicItemSuggestions)
+        .where(eq(musicItemSuggestions.status, 'pending'))
+        .orderBy(asc(musicItemSuggestions.createdAt))
+        .limit(100),
+    ),
+    queryWithMissingTableFallback(
+      db
+        .select({
+          tab: musicChartPositionVotes.tab,
+          instrument: musicChartPositionVotes.instrument,
+          itemId: musicChartPositionVotes.itemId,
+          avgX: sql<string>`avg(${musicChartPositionVotes.x})`,
+          avgY: sql<string>`avg(${musicChartPositionVotes.y})`,
+          voteCount: sql<number>`count(*)::int`,
+        })
+        .from(musicChartPositionVotes)
+        .groupBy(
+          musicChartPositionVotes.tab,
+          musicChartPositionVotes.instrument,
+          musicChartPositionVotes.itemId,
+        )
+        .orderBy(desc(sql`count(*)`))
+        .limit(20),
+    ),
   ]);
+  const suggestionRows = suggestionsResult.value ?? [];
+  const chartSummaryRows = chartSummaryResult.value ?? [];
 
   return {
     strings: stringRows.map((row) => ({
@@ -200,6 +283,57 @@ export async function getMusicAdminData(): Promise<MusicAdminData> {
       resolvedReportsCount: row.resolvedReportsCount,
       createdAt: row.createdAt.toISOString(),
     })),
+    suggestions: suggestionRows.map((row) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+    })),
+    communityChartSummary: chartSummaryRows.map((row) => ({
+      tab: row.tab,
+      instrument: row.instrument,
+      itemId: row.itemId,
+      avgX: Number(row.avgX),
+      avgY: Number(row.avgY),
+      voteCount: Number(row.voteCount),
+    })),
+    pendingMigration: suggestionsResult.missingTable || chartSummaryResult.missingTable,
+  };
+}
+
+export async function moderateMusicItemSuggestionAction(
+  id: string,
+  status: 'approved' | 'rejected',
+): Promise<MusicAdminActionResult> {
+  await requireAdmin();
+
+  if (!UUID_REGEX.test(id)) {
+    return { ok: false, error: 'Identificador de sugestão inválido.' };
+  }
+  if (status !== 'approved' && status !== 'rejected') {
+    return { ok: false, error: 'Status de moderação inválido.' };
+  }
+
+  try {
+    const updated = await db
+      .update(musicItemSuggestions)
+      .set({ status, reviewedAt: new Date() })
+      .where(eq(musicItemSuggestions.id, id))
+      .returning({ id: musicItemSuggestions.id });
+
+    if (updated.length === 0) {
+      return { ok: false, error: 'Sugestão musical não encontrada.' };
+    }
+  } catch (error) {
+    if (extractPgCode(error) === '42P01') {
+      return { ok: false, error: 'A fila de sugestões estará disponível após a migração do banco.' };
+    }
+    return { ok: false, error: 'Não foi possível atualizar a sugestão musical.' };
+  }
+
+  revalidatePath('/admin/musica');
+  return {
+    ok: true,
+    message: status === 'approved' ? 'Sugestão aprovada.' : 'Sugestão rejeitada.',
+    savedAt: nowLabel(),
   };
 }
 

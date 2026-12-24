@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Menu, X } from 'lucide-react'
+import { ChevronDown, Menu, X } from 'lucide-react'
 import { MUSIC_PORTAL_HOME } from '@/lib/income-portal'
 import {
   MUSIC_INSTRUMENTS,
@@ -12,7 +12,12 @@ import {
 } from '@/lib/music-instrument-context'
 import { useSelectedMusicInstrument } from '@/components/music/use-selected-instrument'
 
-type MenuItem = { href: string; label: string; instrument?: MusicInstrumentSlug }
+type MenuItem = {
+  href: string;
+  label: string;
+  instrument?: MusicInstrumentSlug;
+  children?: MenuItem[];
+}
 type MenuSection = { heading?: string; items: MenuItem[] }
 type MenuGroup = { label: string; sections: MenuSection[] }
 
@@ -68,6 +73,46 @@ function buildFallbackGroups(instrument: MusicInstrumentSlug): MenuGroup[] {
             { href: withMusicInstrumentHref('/guia-de-cordas?tab=arcos', instrument), label: 'Arcos' },
             { href: withMusicInstrumentHref('/guia-de-cordas?tab=estojos', instrument), label: 'Estojos (Cases)' },
             { href: withMusicInstrumentHref('/guia-de-cordas?tab=tipos-instrumento', instrument), label: 'Tipos de Instrumento' },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=acessorios', instrument),
+              label: 'Acessórios',
+              children: MUSIC_INSTRUMENTS.map((item) => ({
+                href: withMusicInstrumentHref('/guia-de-cordas?tab=acessorios', item.slug),
+                label: item.label,
+                instrument: item.slug,
+              })),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=surdinas', instrument),
+              label: 'Surdinas',
+              children: MUSIC_INSTRUMENTS.map((item) => ({
+                href: withMusicInstrumentHref('/guia-de-cordas?tab=surdinas', item.slug),
+                label: item.label,
+                instrument: item.slug,
+              })),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=estandartes', instrument),
+              label: 'Estandartes',
+              children: MUSIC_INSTRUMENTS.filter((item) =>
+                ['violino', 'viola', 'violoncelo', 'contrabaixo'].includes(item.slug)
+              ).map((item) => ({
+                href: withMusicInstrumentHref('/guia-de-cordas?tab=estandartes', item.slug),
+                label: item.label,
+                instrument: item.slug,
+              })),
+            },
+            {
+              href: withMusicInstrumentHref('/guia-de-cordas?tab=espigoes', instrument),
+              label: 'Espigões',
+              children: MUSIC_INSTRUMENTS.filter((item) =>
+                ['violoncelo', 'contrabaixo'].includes(item.slug)
+              ).map((item) => ({
+                href: withMusicInstrumentHref('/guia-de-cordas?tab=espigoes', item.slug),
+                label: item.label,
+                instrument: item.slug,
+              })),
+            },
           ],
         },
       ],
@@ -125,15 +170,22 @@ export function HomeMenuFallback() {
   const { instrument, setInstrument } = useSelectedMusicInstrument()
   const groups = useMemo(() => buildFallbackGroups(instrument), [instrument])
   const [open, setOpen] = useState(false)
+  const [activeSubmenu, setActiveSubmenu] = useState<string | null>(null)
   const [scrolled, setScrolled] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const fn = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false)
+        setActiveSubmenu(null)
+      }
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') {
+        setOpen(false)
+        setActiveSubmenu(null)
+      }
     }
     const onScroll = () => setScrolled(window.scrollY > 80)
     document.addEventListener('mousedown', fn)
@@ -203,19 +255,54 @@ export function HomeMenuFallback() {
                     </span>
                   )}
                   {section.items.map((item) => (
-                    <Link
-                      key={`${group.label}-${item.label}-${item.href}`}
-                      href={item.href}
-                      onClick={() => {
-                        if (item.instrument) {
-                          setInstrument(item.instrument)
-                        }
-                        setOpen(false)
-                      }}
-                      className="rounded px-1 py-0.5 text-sm opacity-85 transition-colors hover:bg-accent hover:text-neon hover:opacity-100"
-                    >
-                      {item.label}
-                    </Link>
+                    <div key={`${group.label}-${item.label}-${item.href}`} className="flex flex-col gap-0.5">
+                      <div className="flex items-center gap-1">
+                        <Link
+                          href={item.href}
+                          onClick={() => {
+                            if (item.instrument) setInstrument(item.instrument)
+                            setOpen(false)
+                            setActiveSubmenu(null)
+                          }}
+                          className="min-w-0 flex-1 rounded px-1 py-0.5 text-sm opacity-85 transition-colors hover:bg-accent hover:text-neon hover:opacity-100"
+                        >
+                          {item.label}
+                        </Link>
+                        {item.children && (
+                          <button
+                            type="button"
+                            aria-label={`${item.label} por instrumento`}
+                            aria-expanded={activeSubmenu === item.href}
+                            onClick={() => setActiveSubmenu((current) => current === item.href ? null : item.href)}
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-foreground/75 transition-colors hover:bg-accent hover:text-neon"
+                          >
+                            <ChevronDown
+                              size={14}
+                              aria-hidden="true"
+                              className={`transition-transform ${activeSubmenu === item.href ? 'rotate-180' : ''}`}
+                            />
+                          </button>
+                        )}
+                      </div>
+                      {item.children && activeSubmenu === item.href && (
+                        <div className="ml-2 flex flex-col gap-0.5 border-l border-border/70 pl-2">
+                          {item.children.map((child) => (
+                            <Link
+                              key={`${item.href}-${child.instrument ?? child.label}`}
+                              href={child.href}
+                              onClick={() => {
+                                if (child.instrument) setInstrument(child.instrument)
+                                setOpen(false)
+                                setActiveSubmenu(null)
+                              }}
+                              className="rounded px-1 py-0.5 text-sm opacity-85 transition-colors hover:bg-accent hover:text-neon hover:opacity-100"
+                            >
+                              {child.label}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
               ))}

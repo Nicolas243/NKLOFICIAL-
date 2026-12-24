@@ -14,12 +14,7 @@ import {
   StorePurchaseGrid,
 } from '@/components/music/music-store-links';
 
-const KNOWN_STORE_KEYS: readonly StoreKey[] = [
-  'amazon',
-  'mercado_livre',
-  'shopee',
-  'ebay',
-];
+const KNOWN_STORE_KEYS: readonly StoreKey[] = ['amazon', 'mercado_livre', 'shopee', 'ebay', 'aliexpress'];
 
 function slugifyProductName(name: string): string {
   return name
@@ -31,9 +26,9 @@ function slugifyProductName(name: string): string {
 }
 
 /**
- * CTA "Comprar" que exibe os 4 marketplaces oficiais (com logos e cores de marca)
+ * CTA "Comprar" que exibe os 5 marketplaces oficiais (com logos e cores de marca)
  * usando os shortlinks diretos do mapa unificado de afiliados do Portal NKL,
- * alem da 5a opcao de lojas parceiras de musica.
+ * alem da 6a opcao de lojas parceiras de musica.
  */
 export function AffiliateLinks({
   links,
@@ -150,6 +145,14 @@ export function AffiliateLinks({
                       <span className="block text-[10px] opacity-75">
                         {entry.isDirectAffiliate ? 'Parceiro NKL' : 'Busca direta'}
                       </span>
+                      {entry.warningBadge && (
+                        <span
+                          title="Atenção: marca frequentemente falsificada no AliExpress. Confira vendedor oficial e procedência antes de comprar."
+                          className="mt-0.5 inline-flex w-fit items-center rounded border border-amber-500/50 bg-amber-500/15 px-1 py-0.5 text-[9px] font-bold uppercase text-amber-800 dark:text-amber-300"
+                        >
+                          {entry.warningBadge}
+                        </span>
+                      )}
                     </span>
                   </span>
                   <ExternalLink
